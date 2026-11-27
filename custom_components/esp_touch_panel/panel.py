@@ -41,6 +41,8 @@ class PanelController:
             # That registration is the reliable "Panel is ready" signal; the firmware's own
             # connected event is dropped by ESPHome before the subscription exists.
             bus.async_listen(EVENT_SERVICE_REGISTERED, self._on_service_registered),
+            # The Panel asks for state every few seconds until it has some (see firmware).
+            bus.async_listen(f"esphome.{self.node}_needs_state", self._on_needs_state),
             bus.async_listen(f"esphome.{self.node}_ack", self._on_ack),
             bus.async_listen(f"esphome.{self.node}_tap", self._on_tap),
             async_track_state_change_event(
@@ -118,6 +120,10 @@ class PanelController:
             event.data.get("domain") == "esphome"
             and event.data.get("service") == self._set_tile_service
         ):
+            self._schedule_push()
+
+    async def _on_needs_state(self, event: Event) -> None:
+        if self._push_task is None or self._push_task.done():
             self._schedule_push()
 
     async def _on_state_change(self, event: Event) -> None:

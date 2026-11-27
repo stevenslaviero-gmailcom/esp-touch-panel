@@ -34,6 +34,29 @@ logger:
 debug:
   update_interval: 60s
 
+globals:
+  - id: have_state
+    type: bool
+    initial_value: "false"
+
+# Until the integration has pushed state, ask for it every 5 s. Home Assistant drops events
+# until it has subscribed after a connect, so a single announcement can be lost; repeating is
+# the simplest self-healing handshake. The integration answers each one with a full push.
+interval:
+  - interval: 5s
+    then:
+      - if:
+          condition:
+            and:
+              - api.connected:
+              - lambda: 'return !id(have_state);'
+          then:
+            - logger.log: "Asking Home Assistant for Tile state"
+            - homeassistant.event:
+                event: esphome.${event_prefix}_needs_state
+                data:
+                  panel: ${name}
+
 api:
   encryption:
     key: !secret api_key
@@ -60,6 +83,7 @@ api:
             }
             lv_obj_t *buttons[] = {id(tile_1), id(tile_2), id(tile_3), id(tile_4)};
             lv_obj_t *labels[] = {id(tile_1_label), id(tile_2_label), id(tile_3_label), id(tile_4_label)};
+            id(have_state) = true;
             lv_obj_t *btn = buttons[index - 1];
             lv_obj_t *lbl = labels[index - 1];
             std::string text = label + "\n" + value;

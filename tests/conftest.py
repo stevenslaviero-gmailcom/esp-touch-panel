@@ -41,6 +41,11 @@ class FakePanel:
         )
         await self.hass.async_block_till_done()
 
+    async def ask_for_state(self) -> None:
+        """A Panel with no Tile state announces it, repeatedly, until it gets some."""
+        self.hass.bus.async_fire("esphome.esp_touch_panel_needs_state", {"panel": NODE})
+        await self.hass.async_block_till_done(wait_background_tasks=True)
+
     def disconnect(self) -> None:
         if self.connected:
             self.hass.services.async_remove("esphome", f"{NODE}_set_tile")

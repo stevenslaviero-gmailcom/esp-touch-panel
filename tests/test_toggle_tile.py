@@ -117,3 +117,16 @@ async def test_push_is_resent_until_the_panel_acks(hass, fake_panel, monkeypatch
 
     assert len(fake_panel.tile_pushes) == 1
     assert fake_panel.tile_pushes[0]["is_on"] is True
+
+
+async def test_panel_asking_for_state_gets_a_push(hass, fake_panel):
+    hass.states.async_set(LIGHT, "on", {"friendly_name": "Lamp"})
+    await setup_panel(hass)
+    await fake_panel.connect()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    fake_panel.tile_pushes.clear()  # the Panel lost that push: it still has no state
+
+    await fake_panel.ask_for_state()
+
+    assert len(fake_panel.tile_pushes) == 1
+    assert fake_panel.tile_pushes[0]["is_on"] is True
