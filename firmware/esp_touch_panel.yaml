@@ -103,6 +103,8 @@ api:
 
 ota:
   - platform: esphome
+    # Reuses the API key, so plaintext uploads are refused (the Device Builder offers this otherwise).
+    encryption:
 
 wifi:
   ssid: !secret wifi_ssid
