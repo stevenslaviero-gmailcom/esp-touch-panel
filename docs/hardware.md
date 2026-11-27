@@ -32,14 +32,23 @@ No numeric discrepancy between the wiki and vendor code.
 | ES7210 | 0x40 | verified |
 | QMI8658 | 0x6B | verified |
 | PCF85063 | 0x51 | verified (library constant) |
-| CST9220 touch | 0x5A (from memory) | **unverified**; chip may report as CST9217 (same family) |
+| CST9220 touch | 0x5A | verified on hardware (chip ID 0x9220, project ID 0x542F) |
 
 ## Display and touch
 
 - CO5300, 480x480, QSPI, no offsets in vendor code. ESPHome `mipi_spi` has a board preset, `WAVESHARE-ESP32-S3-TOUCH-AMOLED-2.16` (ESPHome 2026.6+).
 - Brightness is command 0x51. Default rotation 0xA0.
 - Flush areas must start on even and end on odd coordinates; the vendor code rounds them.
-- Touch: ESPHome `cst9220` platform (2026.7+, long-press fix 2026.10+). Vendor code swaps XY; mirror settings differ between sources, so orientation needs a bench test.
+- Touch: ESPHome `cst9220` platform (2026.7+, long-press fix 2026.10+).
+
+## Verified on hardware (first boot, ESPHome 2026.11.1, 2026-11-27)
+
+- The `WAVESHARE-ESP32-S3-TOUCH-AMOLED-2.16` preset initialises the display with no offsets or rotation settings; 40 MHz quad SPI, rotation 0.
+- All six I2C devices respond: 0x18, 0x34, 0x40, 0x51, 0x5A, 0x6B. I2C ran at ESPHome's default 50 kHz.
+- Touch needs no swap or mirror settings: taps in the four Tile areas hit Tiles 1 to 4 in the right places, and top-edge taps read y of about 20 to 65.
+- PSRAM: 8 MB detected. Free internal heap at boot with the bring-up UI: about 147 KB.
+- Wi-Fi connected in about 5 s at around -50 dBm.
+- Minor: LVGL logged one 67 ms operation at start-up (limit 50 ms).
 
 ## Audio
 
@@ -63,7 +72,7 @@ No numeric discrepancy between the wiki and vendor code.
 
 ## Still unverified
 
-- CST92xx address and exact chip variant.
+- Touch coverage of the bottom edge: no logged touch had y above about 381, though tapping the bottom corners was asked for. Needs a retest with taps on the very bottom edge.
 - Whether the AXP2101 needs rail setup on this board.
 - ES7210 mic mapping and gain.
 - Pins 41, 17, 21, 13, 18 (wiki only).

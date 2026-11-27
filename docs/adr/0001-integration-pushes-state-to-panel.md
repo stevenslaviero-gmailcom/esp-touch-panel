@@ -9,4 +9,4 @@ Dashboards are built in Home Assistant, so the `esp_touch_panel` integration own
 ## Consequences
 
 - The Panel firmware is a generic Tile renderer; all Dashboard logic and entity knowledge live in the integration.
-- The size and rate of state pushed over the ESPHome API is unproven, so a prototype of this link comes before the full integration.
+- Prototype result (2026-11-27, branch `prototype/push-link`): the mechanism works. ESPHome user-defined actions accepted pushes of up to 32 KB in one message (49 ms round trip), 200 back-to-back Tile updates were all applied (about 70 per second), and a tap reached the harness and the answer was applied in about 20 to 25 ms. A single Tile round trip is about 10 ms with the Wi-Fi radio awake and 50 to 90 ms after idle gaps (Wi-Fi power saving). The Panel keeps no Layout across a reboot, so the integration must resend the full Layout whenever the Panel connects.
