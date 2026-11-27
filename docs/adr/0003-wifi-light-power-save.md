@@ -11,4 +11,4 @@ The firmware sets `wifi: power_save_mode: light` explicitly (ESPHome's default f
 
 - A tap after an idle period reaches Home Assistant tens of milliseconds later than during continuous use, which is below what a person notices for a Tile tap.
 - Battery life is the priority in the spec, so the saving is kept. Revisit if the on-device checklist for ticket 02 shows taps or pushes feeling slow, or once the battery indicator (ticket 05) lets the difference be measured. Voice streaming (later tickets) may need `none` while a conversation is active.
-- Not measured on the device in this ticket: the battery current difference between modes.
+- Checked on the device (2026-11-27, ticket 02): after a minute idle on battery, taps still updated the Tile quickly, so `light` was kept. The battery current difference between modes was not measured.
