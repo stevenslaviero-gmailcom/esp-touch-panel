@@ -40,6 +40,10 @@ _Avoid_: Clock, alarm
 A Tile showing a Home Assistant to-do list, such as the shopping list, whose items are ticked off by touch.
 _Avoid_: Shopping tile, checklist
 
+**Safe area**:
+The part of the screen clear of the rounded display corners, within which text and icons must stay readable.
+_Avoid_: Margin, padding
+
 **Quick settings**:
 The strip opened by swiping down from the top edge, holding brightness, mic mute and sleep.
 _Avoid_: Control centre, drawer

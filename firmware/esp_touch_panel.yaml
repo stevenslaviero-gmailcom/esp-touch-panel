@@ -6,6 +6,8 @@ substitutions:
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
+  # Display corners are rounded and clip content near them. Keep Status bar text this far from the left/right edges. Tune on the device.
+  safe_inset: "44"
 
 esphome:
   name: ${name}
@@ -105,7 +107,7 @@ lvgl:
               - label:
                   id: status_room
                   align: LEFT_MID
-                  x: 12
+                  x: ${safe_inset}
                   text: "Home"
                   text_color: 0xFFFFFF
               - label:
@@ -116,7 +118,7 @@ lvgl:
               - label:
                   id: status_battery
                   align: RIGHT_MID
-                  x: -12
+                  x: -${safe_inset}
                   text: "100%"
                   text_color: 0xFFFFFF
         # 2x2 grid of Cells below the Status bar: 4 x 1x1 Tiles

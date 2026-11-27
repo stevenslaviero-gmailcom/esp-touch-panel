@@ -49,6 +49,7 @@ No numeric discrepancy between the wiki and vendor code.
 - PSRAM: 8 MB detected. Free internal heap at boot with the bring-up UI: about 147 KB.
 - Wi-Fi connected in about 5 s at around -50 dBm.
 - Minor: LVGL logged one 67 ms operation at start-up (limit 50 ms).
+- **Rounded corners clip content.** Seen on the device: the first character at the top left and the % sign at the top right of the Status bar were cut off (about 12 px from the edge was not enough). Treat the corner regions as unusable: keep Status bar text inset (currently 44 px, to tune), and check that the bottom Tiles and the Dashboard bar are not clipped at the bottom corners. The Tile grid starts 8 px from the sides, so the Tile corners nearest the screen corners need checking too.
 
 ## Audio
 
