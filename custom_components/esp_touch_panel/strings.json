@@ -1,0 +1,15 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Panel",
+        "description": "Enter the ESPHome device name of the Panel and the entity for Tile 1.",
+        "data": {
+          "panel_name": "Panel name (ESPHome node name)",
+          "entity_id": "Tile 1 entity"
+        }
+      }
+    },
+    "abort": { "already_configured": "This Panel is already added." }
+  }
+}

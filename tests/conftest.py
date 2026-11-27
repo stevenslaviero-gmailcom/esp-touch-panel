@@ -1,0 +1,54 @@
+"""Fixtures: a fake Panel that speaks the same contract as the real firmware.
+
+Seam (ticket 01): the integration is observed only through what it pushes to the
+Panel (ESPHome user-defined action calls) and what it does after Panel events
+(service calls). Events are what the firmware fires via `homeassistant.event`.
+"""
+
+from __future__ import annotations
+
+import pytest
+from homeassistant.core import HomeAssistant, ServiceCall
+
+NODE = "esp_touch_panel"  # ESPHome node name with dashes as underscores
+
+
+class FakePanel:
+    """Stands in for the Panel as seen from Home Assistant."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.tile_pushes: list[dict] = []
+        self.connected = False
+        hass.services.async_register(
+            "esphome", f"{NODE}_set_tile", self._on_set_tile
+        )
+
+    async def _on_set_tile(self, call: ServiceCall) -> None:
+        self.tile_pushes.append(dict(call.data))
+        # The real Panel acks every push by sequence number.
+        self.hass.bus.async_fire(
+            "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
+        )
+
+    async def connect(self) -> None:
+        """The Panel (re)connects: the firmware fires a hello event."""
+        self.connected = True
+        self.hass.bus.async_fire("esphome.esp_touch_panel_connected", {"panel": NODE})
+        await self.hass.async_block_till_done()
+
+    async def tap(self, tile: int) -> None:
+        self.hass.bus.async_fire(
+            "esphome.esp_touch_panel_tap", {"panel": NODE, "tile": str(tile)}
+        )
+        await self.hass.async_block_till_done()
+
+
+@pytest.fixture(autouse=True)
+def _enable_custom_integrations(enable_custom_integrations):
+    return
+
+
+@pytest.fixture
+def fake_panel(hass: HomeAssistant) -> FakePanel:
+    return FakePanel(hass)

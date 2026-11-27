@@ -41,3 +41,25 @@ Capture the log from power-on until you've done all of the following:
 | `Tile N tapped` | Whether touches land on the right tiles |
 | Debug report | Reset reason, free heap, PSRAM size, so memory headroom is known before adding voice |
 | Boot errors | Display or touch init failures |
+
+## Ticket 01 checklist (walking skeleton: one toggle Tile)
+
+Install the integration (copy `custom_components/esp_touch_panel/` into Home Assistant's `config/custom_components/`, restart, then **Add integration → ESP Touch Panel** with the Panel's ESPHome name and a light). The Panel must already be added in the ESPHome integration, which exposes its actions to Home Assistant. Flash the new firmware, then with the Logs view open:
+
+- [ ] Tile 1 shows the light's name and On/Off, coloured amber when on.
+- [ ] Tap Tile 1: the light toggles and the Tile changes colour. The log shows `Tile 1 tapped` then `set_tile 1 ...`.
+- [ ] Change the light from Home Assistant: the Tile follows. The log shows a new `set_tile`.
+- [ ] Reset the Panel: after about 5 seconds the log shows `Home Assistant connected` then `set_tile`, with the Tile correct and no manual step.
+
+Bring back the log lines for these steps.
+
+## Running the automated tests
+
+```bash
+python3.13 -m venv .venv && .venv/bin/pip install pytest-homeassistant-custom-component
+.venv/bin/pytest
+# Firmware config check needs ESPHome in its own venv (its pins conflict with Home Assistant's):
+python3.13 -m venv .venv-esphome && .venv-esphome/bin/pip install esphome
+cp firmware/secrets.example.yaml firmware/secrets.yaml   # use a real base64 api_key
+.venv-esphome/bin/esphome config firmware/esp_touch_panel.yaml
+```

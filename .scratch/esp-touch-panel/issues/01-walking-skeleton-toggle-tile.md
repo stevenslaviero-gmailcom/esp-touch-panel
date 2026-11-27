@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** ready-for-human (code done; awaiting on-device log, see docs/testing.md ticket 01 checklist)
 
 - [ ] The integration is installable, and adding a Panel creates a device entry for it
 - [ ] The integration tests run against a fake Panel with no hardware, and cover: a Tile push for a given entity state, a tap producing the toggle service call, an entity change producing a new push, and the full state resent on every (re)connect

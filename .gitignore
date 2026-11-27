@@ -2,3 +2,5 @@
 .esphome/
 secrets.yaml
 __pycache__/
+.venv/
+.venv-esphome/

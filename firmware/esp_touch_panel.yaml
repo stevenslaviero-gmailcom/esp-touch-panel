@@ -1,5 +1,6 @@
-# ESP Touch Panel: milestone 2 bring-up.
-# Display + touch + a static Status bar and 2x2 Tiles. No voice, battery or integration yet.
+# ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
+# Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
+# No voice or battery yet.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
@@ -8,6 +9,8 @@ substitutions:
   status_bar_h: "40"
   # Display corners are rounded and clip content near them. Keep Status bar text this far from the left/right edges. Tune on the device.
   safe_inset: "44"
+  # HA event names are esphome.<node name with underscores>_<event>.
+  event_prefix: esp_touch_panel
 
 esphome:
   name: ${name}
@@ -34,6 +37,47 @@ debug:
 api:
   encryption:
     key: !secret api_key
+  # The integration resends every Tile on each connect: the Panel keeps nothing across a reboot.
+  on_client_connected:
+    - logger.log: "Home Assistant connected"
+    - homeassistant.event:
+        event: esphome.${event_prefix}_connected
+        data:
+          panel: ${name}
+  # Push one Tile: Tile number (1-4), label, value text, on/off flag, sequence number (acked back).
+  # Note: never name an input `on`; YAML reads it as true.
+  actions:
+    - action: set_tile
+      variables:
+        index: int
+        label: string
+        value: string
+        is_on: bool
+        seq: int
+      then:
+        - lambda: |-
+            if (index < 1 || index > 4) {
+              ESP_LOGW("tiles", "set_tile: bad index %d", index);
+              return;
+            }
+            lv_obj_t *buttons[] = {id(tile_1), id(tile_2), id(tile_3), id(tile_4)};
+            lv_obj_t *labels[] = {id(tile_1_label), id(tile_2_label), id(tile_3_label), id(tile_4_label)};
+            lv_obj_t *btn = buttons[index - 1];
+            lv_obj_t *lbl = labels[index - 1];
+            std::string text = label + "\n" + value;
+            lv_label_set_text(lbl, text.c_str());
+            lv_obj_set_style_bg_color(btn, lv_color_hex(is_on ? 0xF5B83D : 0x2B2F36), 0);
+            lv_obj_set_style_text_color(lbl, lv_color_hex(is_on ? 0x000000 : 0xFFFFFF), 0);
+            ESP_LOGI("tiles", "set_tile %d '%s' '%s' on=%d seq=%d", index, label.c_str(), value.c_str(), is_on, seq);
+        - if:
+            condition:
+              lambda: 'return index >= 1 && index <= 4;'
+            then:
+              - homeassistant.event:
+                  event: esphome.${event_prefix}_ack
+                  data:
+                    panel: ${name}
+                    seq: !lambda 'return to_string(seq);'
 
 ota:
   - platform: esphome
@@ -130,9 +174,14 @@ lvgl:
             height: 192
             styles: tile_style
             widgets:
-              - label: {text: "Tile 1", align: CENTER}
+              - label: {id: tile_1_label, text: "Tile 1", align: CENTER}
             on_click:
               - logger.log: "Tile 1 tapped"
+              - homeassistant.event:
+                  event: esphome.${event_prefix}_tap
+                  data:
+                    panel: ${name}
+                    tile: "1"
         - button:
             id: tile_2
             x: 244
@@ -141,9 +190,14 @@ lvgl:
             height: 192
             styles: tile_style
             widgets:
-              - label: {text: "Tile 2", align: CENTER}
+              - label: {id: tile_2_label, text: "Tile 2", align: CENTER}
             on_click:
               - logger.log: "Tile 2 tapped"
+              - homeassistant.event:
+                  event: esphome.${event_prefix}_tap
+                  data:
+                    panel: ${name}
+                    tile: "2"
         - button:
             id: tile_3
             x: 8
@@ -152,9 +206,14 @@ lvgl:
             height: 192
             styles: tile_style
             widgets:
-              - label: {text: "Tile 3", align: CENTER}
+              - label: {id: tile_3_label, text: "Tile 3", align: CENTER}
             on_click:
               - logger.log: "Tile 3 tapped"
+              - homeassistant.event:
+                  event: esphome.${event_prefix}_tap
+                  data:
+                    panel: ${name}
+                    tile: "3"
         - button:
             id: tile_4
             x: 244
@@ -163,6 +222,11 @@ lvgl:
             height: 192
             styles: tile_style
             widgets:
-              - label: {text: "Tile 4", align: CENTER}
+              - label: {id: tile_4_label, text: "Tile 4", align: CENTER}
             on_click:
               - logger.log: "Tile 4 tapped"
+              - homeassistant.event:
+                  event: esphome.${event_prefix}_tap
+                  data:
+                    panel: ${name}
+                    tile: "4"

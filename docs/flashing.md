@@ -1,6 +1,6 @@
 # Building and flashing the Panel
 
-Milestone 2 firmware: `firmware/esp_touch_panel.yaml`. It validates against ESPHome 2026.11.1 but has **not yet been compiled or run on the device**.
+Firmware (bring-up plus the ticket 01 Tile renderer; see the ticket 01 checklist in `docs/testing.md` once the integration is installed): `firmware/esp_touch_panel.yaml`. It validates against ESPHome 2026.11.1 but has **not yet been compiled or run on the device**.
 
 ## With the ESPHome Device Builder (Home Assistant add-on)
 
@@ -12,7 +12,7 @@ Milestone 2 firmware: `firmware/esp_touch_panel.yaml`. It validates against ESPH
 
 ## What to check on first boot
 
-- Screen shows a black background, a status line (Home / --:-- / 100%) and four tiles.
+- Screen shows a black background, a status line (Home / --:-- / 100%) and four tiles. Once the integration connects, Tile 1 shows the light's name and state instead of its placeholder text.
 - Tapping a tile logs `Tile N tapped` in the device logs. If taps land in the wrong place or are mirrored, touch orientation needs adjusting (vendor sources disagree on the mirror settings).
 - The I2C scan in the log lists the touch controller address. Expect AXP2101 `0x34`, ES8311 `0x18`, ES7210 `0x40`, QMI8658 `0x6B`, PCF85063 `0x51` and the touch chip (believed `0x5A`).
 - If the screen stays black or has a green edge line, see the offset and buffer notes in `docs/hardware.md`.
