@@ -2,19 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_SERVICE_REGISTERED
 from homeassistant.core import Event, HomeAssistant, State, callback
-from homeassistant.exceptions import ServiceNotFound
+from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import CONF_ENTITY_ID, CONF_PANEL_NAME
 
 _LOGGER = logging.getLogger(__name__)
 
+ACK_TIMEOUT = 2.0  # seconds to wait for the Panel to ack a push before resending
+MAX_ATTEMPTS = 5
 TILE_NUMBER = 1  # Tiles are numbered from 1, matching the firmware
 
 
@@ -26,6 +29,8 @@ class PanelController:
         self._seq = 0
         self.last_acked_seq = 0
         self._unsubs: list[Callable[[], None]] = []
+        self._push_task: asyncio.Task | None = None
+        self._ack_event = asyncio.Event()
 
     @callback
     def start(self) -> None:
@@ -43,7 +48,7 @@ class PanelController:
             ),
         ]
         if self.hass.services.has_service("esphome", self._set_tile_service):
-            self.hass.async_create_task(self._push_tile())
+            self._schedule_push()
 
     @property
     def _set_tile_service(self) -> str:
@@ -54,6 +59,31 @@ class PanelController:
         for unsub in self._unsubs:
             unsub()
         self._unsubs = []
+        if self._push_task:
+            self._push_task.cancel()
+
+    @callback
+    def _schedule_push(self) -> None:
+        """Push the current Tile state, replacing any push still waiting for its ack."""
+        if self._push_task:
+            self._push_task.cancel()
+        self._push_task = self.hass.async_create_background_task(
+            self._push_until_acked(), f"esp_touch_panel push {self.node}"
+        )
+
+    async def _push_until_acked(self) -> None:
+        """Resend until the Panel acks: right after a connect it may not be ready yet."""
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            self._ack_event.clear()
+            if not await self._push_tile():
+                return  # Panel offline: the next connect resends everything
+            try:
+                async with asyncio.timeout(ACK_TIMEOUT):
+                    await self._ack_event.wait()
+                return
+            except TimeoutError:
+                _LOGGER.debug("No ack from %s for push (attempt %d)", self.node, attempt)
+        _LOGGER.warning("Panel %s never acked the Tile push", self.node)
 
     async def _push_tile(self) -> bool:
         """Push Tile 1; False if the Panel's action is not available (Panel offline)."""
@@ -75,11 +105,12 @@ class PanelController:
                     "is_on": is_on,
                     "seq": self._seq,
                 },
-                blocking=False,
+                blocking=True,
             )
-        except ServiceNotFound:
-            _LOGGER.debug("Panel %s is not available; will resend on connect", self.node)
-            return False
+        except HomeAssistantError as err:
+            if not isinstance(err, ServiceNotFound):
+                _LOGGER.warning("Pushing a Tile to %s failed: %s", self.node, err)
+                return True  # service exists; let the ack timeout drive a retry
         return True
 
     async def _on_service_registered(self, event: Event) -> None:
@@ -87,13 +118,19 @@ class PanelController:
             event.data.get("domain") == "esphome"
             and event.data.get("service") == self._set_tile_service
         ):
-            await self._push_tile()
+            self._schedule_push()
 
     async def _on_state_change(self, event: Event) -> None:
-        await self._push_tile()
+        self._schedule_push()
 
     async def _on_ack(self, event: Event) -> None:
-        self.last_acked_seq = max(self.last_acked_seq, int(event.data["seq"]))
+        try:
+            seq = int(event.data["seq"])
+        except (KeyError, ValueError):
+            return
+        self.last_acked_seq = max(self.last_acked_seq, seq)
+        if seq >= self._seq:
+            self._ack_event.set()
 
     async def _on_tap(self, event: Event) -> None:
         try:

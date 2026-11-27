@@ -19,9 +19,13 @@ class FakePanel:
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.tile_pushes: list[dict] = []
+        self.ignore_next_pushes = 0  # simulate pushes the Panel is not yet ready for
         self.connected = False
 
     async def _on_set_tile(self, call: ServiceCall) -> None:
+        if self.ignore_next_pushes > 0:
+            self.ignore_next_pushes -= 1
+            return
         self.tile_pushes.append(dict(call.data))
         # The real Panel acks every push by sequence number.
         self.hass.bus.async_fire(

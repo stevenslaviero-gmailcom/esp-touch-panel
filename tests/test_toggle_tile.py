@@ -102,3 +102,18 @@ async def test_state_change_while_panel_offline_does_not_raise(hass):
     await setup_panel(hass)
     hass.states.async_set(LIGHT, "on", {"friendly_name": "Lamp"})
     await hass.async_block_till_done()
+
+
+async def test_push_is_resent_until_the_panel_acks(hass, fake_panel, monkeypatch):
+    from custom_components.esp_touch_panel import panel as panel_mod
+
+    monkeypatch.setattr(panel_mod, "ACK_TIMEOUT", 0.01)
+    hass.states.async_set(LIGHT, "on", {"friendly_name": "Lamp"})
+    await setup_panel(hass)
+    fake_panel.ignore_next_pushes = 2  # Panel not ready for the first two pushes
+
+    await fake_panel.connect()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert len(fake_panel.tile_pushes) == 1
+    assert fake_panel.tile_pushes[0]["is_on"] is True
