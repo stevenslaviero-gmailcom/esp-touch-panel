@@ -11,3 +11,7 @@
 - [ ] The top-edge swipe does not conflict with Status bar content or Tile taps
 - [ ] Pickup wake works, or the reason it does not is recorded in the hardware notes
 - [ ] Verified on the device, including that the battery draw is noticeably lower while asleep
+
+## Comments
+
+- 2026-11-27: The 30 second dim also serves as the owner's visible cue that the Panel is saving power (the Wi-Fi power-save setting, ADR 0003, shows nothing on screen). A separate 60 second battery-only dim was considered and dropped (ticket 18).
