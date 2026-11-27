@@ -1,0 +1,69 @@
+# ESP Touch Panel
+
+A battery-powered touch and voice device for Home Assistant. Its screen shows dashboards of controllable tiles, and it switches dashboards as it moves between rooms.
+
+## Language
+
+**Panel**:
+The physical device: touch screen, microphones, speaker and battery.
+_Avoid_: Satellite, display, gadget
+
+**Dashboard**:
+A named, user-configured screen of Tiles, built in Home Assistant and shown on the Panel.
+_Avoid_: Page, view, screen
+
+**Home dashboard**:
+The one Dashboard that is always present and shown when no Room is detected.
+_Avoid_: Home page, default screen
+
+**Layout**:
+The arrangement of Tiles on a Dashboard, in a 2×2 grid of Cells.
+_Avoid_: Template, grid
+
+**Cell**:
+One quarter of the Dashboard area; the unit a Tile occupies.
+_Avoid_: Square, slot, quadrant
+
+**Tile**:
+A touch target on a Dashboard that spans one, two or four Cells and represents one entity or function.
+_Avoid_: App, widget, button, card
+
+**Detail view**:
+A full-Dashboard-area view that opens from a Tile for fine control, such as heating.
+_Avoid_: Popup, modal, expanded tile
+
+**Timer tile**:
+A Tile showing the countdowns of timers set by voice on the Panel; a finished timer raises a full-screen alert until touched.
+_Avoid_: Clock, alarm
+
+**List tile**:
+A Tile showing a Home Assistant to-do list, such as the shopping list, whose items are ticked off by touch.
+_Avoid_: Shopping tile, checklist
+
+**Quick settings**:
+The strip opened by swiping down from the top edge, holding brightness, mic mute and sleep.
+_Avoid_: Control centre, drawer
+
+**Status bar**:
+The thin strip along the top of the screen showing Panel-wide information such as battery, time and weather.
+_Avoid_: Header, top bar
+
+**Dashboard bar**:
+The strip along the bottom showing which Dashboard is current and how many exist, used to swipe between them.
+_Avoid_: Tab bar, pager
+
+**Room**:
+A place in the home that the Panel can detect it is in, and which can be linked to a Dashboard.
+_Avoid_: Zone, area, location
+
+**Pin**:
+A user action that locks the current Dashboard so a change of Room does not switch it.
+_Avoid_: Lock, hold
+
+**Listening screen**:
+A full-screen icon that replaces the Dashboard from the moment the Wake word (or a touch or key press) starts voice capture until the reply has finished, then gives way back to the Dashboard.
+_Avoid_: Overlay, voice popup
+
+**Wake word**:
+The spoken phrase that starts voice capture; only listened for while the Panel is charging.
+_Avoid_: Hotword, trigger phrase

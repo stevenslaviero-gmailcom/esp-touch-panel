@@ -1,0 +1,70 @@
+# Hardware notes: Waveshare ESP32-S3-Touch-AMOLED-2.16
+
+Checked against the vendor source (repo `waveshareteam/ESP32-S3-Touch-AMOLED-2.16` and its BSP) and esphome.io. Items marked **unverified** need a bench test or the schematic. The vendor source was read through a summarising fetch tool, so spot-check raw files before relying on exact constants.
+
+## Pins
+
+| Function | GPIO | Status |
+|---|---|---|
+| I2C SDA / SCL | 15 / 14 | verified |
+| LCD QSPI SIO0-3 | 4, 5, 6, 7 | verified |
+| LCD SCLK / CS / RESET | 38 / 12 / 39 | verified |
+| Touch INT / RESET | 11 / 40 | verified |
+| I2S MCLK / BCLK / LRCK | 42 / 9 / 45 | verified |
+| I2S out (ES8311) / in (ES7210) | 8 / 10 | verified |
+| Speaker amp enable (PA_CTRL) | 46, active high | verified |
+| SD CMD / CLK / D0 | 1 / 2 / 3 (1-bit SDMMC) | verified |
+| SD CS | 41 | wiki only |
+| IMU INT1 / INT2 | 17 / 21 | wiki only |
+| RTC INT | 13 | wiki only |
+| User key | 18 | wiki only |
+| BOOT | 0 | consistent |
+| USB D- / D+ | 19 / 20 | wiki |
+
+No numeric discrepancy between the wiki and vendor code.
+
+## I2C addresses
+
+| Device | Address | Status |
+|---|---|---|
+| AXP2101 | 0x34 | verified |
+| ES8311 | 0x18 | verified |
+| ES7210 | 0x40 | verified |
+| QMI8658 | 0x6B | verified |
+| PCF85063 | 0x51 | verified (library constant) |
+| CST9220 touch | 0x5A (from memory) | **unverified**; chip may report as CST9217 (same family) |
+
+## Display and touch
+
+- CO5300, 480x480, QSPI, no offsets in vendor code. ESPHome `mipi_spi` has a board preset, `WAVESHARE-ESP32-S3-TOUCH-AMOLED-2.16` (ESPHome 2026.6+).
+- Brightness is command 0x51. Default rotation 0xA0.
+- Flush areas must start on even and end on odd coordinates; the vendor code rounds them.
+- Touch: ESPHome `cst9220` platform (2026.7+, long-press fix 2026.10+). Vendor code swaps XY; mirror settings differ between sources, so orientation needs a bench test.
+
+## Audio
+
+- Vendor examples run 16 kHz, 16-bit, MCLK 256x (4.096 MHz), standard I2S (not TDM), one shared I2S bus for both codecs.
+- ES8311 plays back; ES7210 captures. ES7210 mic-to-channel mapping is **unverified**.
+- ESPHome `voice_assistant` and `micro_wake_word` need a 16 kHz mono mic, which matches the vendor rate.
+
+## AXP2101 (battery)
+
+- No vendor example enables any rail; display and audio work on power-on defaults (an inference, not stated).
+- Registers (from XPowersLib): battery percent `0xA4` (-1 when no battery), charging state `STATUS2 0x01` bits 7:5 (1 charging, 2 discharging, 0 standby), battery voltage ADC `0x34/0x35` with the ADC enabled in `0x30` bit 0. Battery presence is `STATUS1 0x00` bit 3.
+- Not in core ESPHome, so the battery readout is a custom component (see CLAUDE.md decisions). Percentage can misreport on Waveshare AMOLED boards, so keep a voltage-curve fallback.
+
+## ESPHome support for the open questions
+
+| Question | Answer |
+|---|---|
+| QMI8658 motion sensor | Yes: `motion` platform, address 0x6B. Introducing version unverified, assume 2026.10 or earlier. Lift-to-wake is therefore feasible. |
+| Voice timers | Yes: `on_timer_started/updated/finished/cancelled` on `voice_assistant`. Timers arrived around 2024.6.0. |
+| Browser USB flashing | Yes, via Web Serial when the dashboard is served over HTTPS or localhost; plain HTTP redirects to web.esphome.io. Introducing version unverified. |
+
+## Still unverified
+
+- CST92xx address and exact chip variant.
+- Whether the AXP2101 needs rail setup on this board.
+- ES7210 mic mapping and gain.
+- Pins 41, 17, 21, 13, 18 (wiki only).
+- Whether Bluetooth beacon, LVGL, voice and wake word fit together in RAM (bench test in milestone 5/6).
