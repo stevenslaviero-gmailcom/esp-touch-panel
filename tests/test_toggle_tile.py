@@ -23,8 +23,8 @@ async def test_connect_pushes_tile_for_entity_state(hass, fake_panel):
     await setup_panel(hass)
     await fake_panel.connect()
 
-    assert len(fake_panel.tile_pushes) == 1
-    push = fake_panel.tile_pushes[0]
+    assert len(fake_panel.layout_pushes) == 1
+    push = fake_panel.tiles[1]
     assert push["index"] == 1
     assert push["label"] == "Lamp"
     assert push["value"] == "On"
@@ -40,7 +40,7 @@ async def test_adding_a_panel_creates_a_device_entry(hass, fake_panel):
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"panel_name": "esp-touch-panel", "entity_id": LIGHT},
+        {"panel_name": "esp-touch-panel"},
     )
     await hass.async_block_till_done()
 
@@ -72,9 +72,11 @@ async def test_entity_change_pushes_new_state_and_panel_acks(hass, fake_panel):
     hass.states.async_set(LIGHT, "on", {"friendly_name": "Lamp"})
     await hass.async_block_till_done()
 
-    assert [p["is_on"] for p in fake_panel.tile_pushes] == [False, True]
-    assert fake_panel.tile_pushes[-1]["value"] == "On"
-    assert hass.data["esp_touch_panel"][entry.entry_id].last_acked_seq == 2
+    tile_1 = [p for p in fake_panel.tile_pushes if p["index"] == 1]
+    assert [p["is_on"] for p in tile_1] == [False, True]
+    assert tile_1[-1]["value"] == "On"
+    last_seq = max(p["seq"] for p in fake_panel.tile_pushes)
+    assert hass.data["esp_touch_panel"][entry.entry_id].last_acked_seq == last_seq
 
 
 async def test_full_state_is_resent_on_every_reconnect(hass, fake_panel):
@@ -84,9 +86,10 @@ async def test_full_state_is_resent_on_every_reconnect(hass, fake_panel):
     await fake_panel.connect()
     await fake_panel.connect()  # Panel reset: it kept nothing
 
-    assert len(fake_panel.tile_pushes) == 2
-    assert fake_panel.tile_pushes[0]["is_on"] == fake_panel.tile_pushes[1]["is_on"] is True
-    assert fake_panel.tile_pushes[1]["seq"] > fake_panel.tile_pushes[0]["seq"]
+    assert len(fake_panel.layout_pushes) == 2
+    first, second = (p for p in fake_panel.tile_pushes if p["index"] == 1)
+    assert first["is_on"] == second["is_on"] is True
+    assert second["seq"] > first["seq"]
 
 
 async def test_panel_already_connected_when_integration_starts_gets_a_push(hass, fake_panel):
@@ -94,7 +97,7 @@ async def test_panel_already_connected_when_integration_starts_gets_a_push(hass,
     await fake_panel.connect()
     await setup_panel(hass)
 
-    assert len(fake_panel.tile_pushes) == 1
+    assert len(fake_panel.layout_pushes) == 1
 
 
 async def test_state_change_while_panel_offline_does_not_raise(hass):
@@ -110,13 +113,13 @@ async def test_push_is_resent_until_the_panel_acks(hass, fake_panel, monkeypatch
     monkeypatch.setattr(panel_mod, "ACK_TIMEOUT", 0.01)
     hass.states.async_set(LIGHT, "on", {"friendly_name": "Lamp"})
     await setup_panel(hass)
-    fake_panel.ignore_next_pushes = 2  # Panel not ready for the first two pushes
+    fake_panel.ignore_next_pushes = 2  # Panel ignores the first two actions it is sent
 
     await fake_panel.connect()
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert len(fake_panel.tile_pushes) == 1
-    assert fake_panel.tile_pushes[0]["is_on"] is True
+    assert len(fake_panel.layout_pushes) == 1
+    assert fake_panel.tiles[1]["is_on"] is True
 
 
 async def test_panel_asking_for_state_gets_a_push(hass, fake_panel):
@@ -124,9 +127,10 @@ async def test_panel_asking_for_state_gets_a_push(hass, fake_panel):
     await setup_panel(hass)
     await fake_panel.connect()
     await hass.async_block_till_done(wait_background_tasks=True)
-    fake_panel.tile_pushes.clear()  # the Panel lost that push: it still has no state
+    fake_panel.layout_pushes.clear()  # the Panel lost that push: it still has no state
+    fake_panel.tile_pushes.clear()
 
     await fake_panel.ask_for_state()
 
-    assert len(fake_panel.tile_pushes) == 1
-    assert fake_panel.tile_pushes[0]["is_on"] is True
+    assert len(fake_panel.layout_pushes) == 1
+    assert fake_panel.tiles[1]["is_on"] is True

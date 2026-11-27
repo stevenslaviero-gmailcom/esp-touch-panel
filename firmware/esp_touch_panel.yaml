@@ -9,6 +9,12 @@ substitutions:
   status_bar_h: "40"
   # Display corners are rounded and clip content near them. Keep Status bar text this far from the left/right edges. Tune on the device.
   safe_inset: "44"
+  # Cells: 2x2 grid between the Status bar and the bottom edge.
+  grid_x: "8"
+  grid_y: "48"
+  cell_w: "228"
+  cell_h: "192"
+  cell_gap: "8"
   # HA event names are esphome.<node name with underscores>_<event>.
   event_prefix: esp_touch_panel
 
@@ -65,9 +71,41 @@ api:
   # ESPHome drops events until the client has subscribed, which is after on_client_connected.
   on_client_connected:
     - logger.log: "Home Assistant connected"
+  # Push the Layout: Cell rectangles of the visible Tiles as flat [col, row, cols, rows, ...] in Tile
+  # order; Tiles beyond the list are hidden. Sent before the Tiles on every (re)connect.
+  # A Cell is ${cell_w} x ${cell_h} px with a ${cell_gap} px gap, below the Status bar.
+  #
   # Push one Tile: Tile number (1-4), label, value text, on/off flag, sequence number (acked back).
   # Note: never name an input `on`; YAML reads it as true.
   actions:
+    - action: set_layout
+      variables:
+        rects: int[]
+        seq: int
+      then:
+        - lambda: |-
+            lv_obj_t *buttons[] = {id(tile_1), id(tile_2), id(tile_3), id(tile_4)};
+            size_t visible = rects.size() / 4;
+            for (size_t i = 0; i < 4; i++) {
+              if (i >= visible) {
+                lv_obj_add_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
+                continue;
+              }
+              int col = rects[i * 4], row = rects[i * 4 + 1];
+              int cols = rects[i * 4 + 2], rows = rects[i * 4 + 3];
+              lv_obj_remove_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_pos(buttons[i], ${grid_x} + col * (${cell_w} + ${cell_gap}),
+                             ${grid_y} + row * (${cell_h} + ${cell_gap}));
+              lv_obj_set_size(buttons[i], cols * ${cell_w} + (cols - 1) * ${cell_gap},
+                              rows * ${cell_h} + (rows - 1) * ${cell_gap});
+            }
+            ESP_LOGI("tiles", "set_layout %d tiles seq=%d free_internal=%u min_free_ever=%u", (int) visible, seq,
+                     (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
+        - homeassistant.event:
+            event: esphome.${event_prefix}_ack
+            data:
+              panel: ${name}
+              seq: !lambda 'return to_string(seq);'
     - action: set_tile
       variables:
         index: int
@@ -107,6 +145,8 @@ ota:
     encryption:
 
 wifi:
+  # Light power saving (ESPHome's default, set explicitly): see ADR 0003 for the trade-off.
+  power_save_mode: light
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   ap:

@@ -19,8 +19,29 @@ class FakePanel:
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.tile_pushes: list[dict] = []
+        self.layout_pushes: list[dict] = []
         self.ignore_next_pushes = 0  # simulate pushes the Panel is not yet ready for
         self.connected = False
+
+    @property
+    def layout(self) -> list[tuple[int, int, int, int]]:
+        """The Cell rectangles (col, row, cols, rows) of the last pushed Layout."""
+        flat = self.layout_pushes[-1]["rects"]
+        return [tuple(flat[i : i + 4]) for i in range(0, len(flat), 4)]
+
+    @property
+    def tiles(self) -> dict[int, dict]:
+        """The latest push for each Tile number."""
+        return {p["index"]: p for p in self.tile_pushes}
+
+    async def _on_set_layout(self, call: ServiceCall) -> None:
+        if self.ignore_next_pushes > 0:
+            self.ignore_next_pushes -= 1
+            return
+        self.layout_pushes.append(dict(call.data))
+        self.hass.bus.async_fire(
+            "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
+        )
 
     async def _on_set_tile(self, call: ServiceCall) -> None:
         if self.ignore_next_pushes > 0:
@@ -39,6 +60,9 @@ class FakePanel:
         self.hass.services.async_register(
             "esphome", f"{NODE}_set_tile", self._on_set_tile
         )
+        self.hass.services.async_register(
+            "esphome", f"{NODE}_set_layout", self._on_set_layout
+        )
         await self.hass.async_block_till_done()
 
     async def ask_for_state(self) -> None:
@@ -49,6 +73,7 @@ class FakePanel:
     def disconnect(self) -> None:
         if self.connected:
             self.hass.services.async_remove("esphome", f"{NODE}_set_tile")
+            self.hass.services.async_remove("esphome", f"{NODE}_set_layout")
             self.connected = False
 
     async def tap(self, tile: int) -> None:

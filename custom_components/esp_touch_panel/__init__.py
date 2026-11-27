@@ -30,7 +30,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     controller.start()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = controller
     entry.async_on_unload(controller.stop)
+    # Editing the Layout or Tile entities reloads the entry, which pushes the new Layout.
+    entry.async_on_unload(entry.add_update_listener(_reload_on_update))
     return True
+
+
+async def _reload_on_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

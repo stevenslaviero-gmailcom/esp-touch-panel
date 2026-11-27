@@ -12,25 +12,26 @@ from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .const import CONF_ENTITY_ID, CONF_PANEL_NAME
+from .const import CONF_PANEL_NAME
+from .layout import PRESETS, dashboard_from_entry
 
 _LOGGER = logging.getLogger(__name__)
 
 ACK_TIMEOUT = 2.0  # seconds to wait for the Panel to ack a push before resending
 MAX_ATTEMPTS = 5
-TILE_NUMBER = 1  # Tiles are numbered from 1, matching the firmware
 
 
 class PanelController:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
-        self.entity_id: str = entry.data[CONF_ENTITY_ID]
+        self.layout, self.tiles = dashboard_from_entry(entry.data, entry.options)
         self.node: str = entry.data[CONF_PANEL_NAME].replace("-", "_")
         self._seq = 0
         self.last_acked_seq = 0
         self._unsubs: list[Callable[[], None]] = []
         self._push_task: asyncio.Task | None = None
         self._ack_event = asyncio.Event()
+        self._pending: set[int] = set()  # seqs of the current push not yet acked
 
     @callback
     def start(self) -> None:
@@ -46,7 +47,9 @@ class PanelController:
             bus.async_listen(f"esphome.{self.node}_ack", self._on_ack),
             bus.async_listen(f"esphome.{self.node}_tap", self._on_tap),
             async_track_state_change_event(
-                self.hass, [self.entity_id], self._on_state_change
+                self.hass,
+                [e for e in self.tiles if e],
+                self._on_state_change,
             ),
         ]
         if self.hass.services.has_service("esphome", self._set_tile_service):
@@ -55,6 +58,10 @@ class PanelController:
     @property
     def _set_tile_service(self) -> str:
         return f"{self.node}_set_tile"
+
+    @property
+    def _set_layout_service(self) -> str:
+        return f"{self.node}_set_layout"
 
     @callback
     def stop(self) -> None:
@@ -76,49 +83,67 @@ class PanelController:
     async def _push_until_acked(self) -> None:
         """Resend until the Panel acks: right after a connect it may not be ready yet."""
         for attempt in range(1, MAX_ATTEMPTS + 1):
-            self._ack_event.clear()
-            if not await self._push_tile():
+            self._pending = set()
+            if not await self._push_all():
                 return  # Panel offline: the next connect resends everything
             try:
                 async with asyncio.timeout(ACK_TIMEOUT):
-                    await self._ack_event.wait()
+                    while self._pending:  # every message must arrive, not just the last
+                        self._ack_event.clear()
+                        await self._ack_event.wait()
                 return
             except TimeoutError:
                 _LOGGER.debug("No ack from %s for push (attempt %d)", self.node, attempt)
-        _LOGGER.warning("Panel %s never acked the Tile push", self.node)
+        _LOGGER.warning("Panel %s never acked the push", self.node)
 
-    async def _push_tile(self) -> bool:
-        """Push Tile 1; False if the Panel's action is not available (Panel offline)."""
-        state: State | None = self.hass.states.get(self.entity_id)
-        is_on = state is not None and state.state == "on"
+    async def _push_all(self) -> bool:
+        """Push the Layout then every Tile; False if the Panel is offline."""
+        rects = [n for rect in PRESETS[self.layout] for n in rect]
+        if not await self._call("set_layout", {"rects": rects}):
+            return False
+        for number, entity_id in enumerate(self.tiles, start=1):
+            if not await self._call("set_tile", self._tile_payload(number, entity_id)):
+                return False
+        return True
+
+    def _tile_payload(self, number: int, entity_id: str | None) -> dict:
+        if entity_id is None:
+            return {"index": number, "label": "Not set", "value": "", "is_on": False}
+        state: State | None = self.hass.states.get(entity_id)
         if state is None or state.state in ("unavailable", "unknown"):
-            value = "Unavailable"
+            value, is_on = "Unavailable", False
         else:
+            is_on = state.state == "on"
             value = "On" if is_on else "Off"
+        return {
+            "index": number,
+            "label": state.name if state else entity_id,
+            "value": value,
+            "is_on": is_on,
+        }
+
+    async def _call(self, action: str, data: dict) -> bool:
+        """Call one of the Panel's actions; False if it is not available (Panel offline)."""
         self._seq += 1
+        self._pending.add(self._seq)
         try:
             await self.hass.services.async_call(
                 "esphome",
-                self._set_tile_service,
-                {
-                    "index": TILE_NUMBER,
-                    "label": (state.name if state else self.entity_id),
-                    "value": value,
-                    "is_on": is_on,
-                    "seq": self._seq,
-                },
+                f"{self.node}_{action}",
+                {**data, "seq": self._seq},
                 blocking=True,
             )
+        except ServiceNotFound:
+            self._pending.discard(self._seq)
+            return False
         except HomeAssistantError as err:
-            if not isinstance(err, ServiceNotFound):
-                _LOGGER.warning("Pushing a Tile to %s failed: %s", self.node, err)
-                return True  # service exists; let the ack timeout drive a retry
+            _LOGGER.warning("Calling %s on %s failed: %s", action, self.node, err)
         return True
 
     async def _on_service_registered(self, event: Event) -> None:
         if (
             event.data.get("domain") == "esphome"
-            and event.data.get("service") == self._set_tile_service
+            and event.data.get("service") in (self._set_tile_service, self._set_layout_service)
         ):
             self._schedule_push()
 
@@ -135,17 +160,17 @@ class PanelController:
         except (KeyError, ValueError):
             return
         self.last_acked_seq = max(self.last_acked_seq, seq)
-        if seq >= self._seq:
-            self._ack_event.set()
+        self._pending.discard(seq)
+        self._ack_event.set()
 
     async def _on_tap(self, event: Event) -> None:
         try:
             tile = int(event.data["tile"])
         except (KeyError, ValueError):
             return
-        if tile != TILE_NUMBER:
+        if not 1 <= tile <= len(self.tiles) or not (entity_id := self.tiles[tile - 1]):
             return
-        domain = self.entity_id.split(".", 1)[0]
+        domain = entity_id.split(".", 1)[0]
         await self.hass.services.async_call(
-            domain, "toggle", {"entity_id": self.entity_id}, blocking=False
+            domain, "toggle", {"entity_id": entity_id}, blocking=False
         )

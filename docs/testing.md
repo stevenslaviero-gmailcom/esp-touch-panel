@@ -53,6 +53,17 @@ Install the integration (copy `custom_components/esp_touch_panel/` into Home Ass
 
 Bring back the log lines for these steps.
 
+## Ticket 02 checklist (Layouts configured in Home Assistant)
+
+Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart. An existing Panel entry keeps working (it shows as the four-Tile Layout with its one entity on Tile 1). Flash the new firmware, then with the Logs view open:
+
+- [ ] **Settings → Devices & services → ESP Touch Panel → Configure**: choose "Four Tiles", pick lights or switches for the Tiles, submit. The Panel shows four Tiles with the right names, with no reflash. Tiles left empty show "Not set".
+- [ ] Repeat for each Layout (two side by side, two stacked, large Tile left/right/top/bottom, one Tile filling the screen). Check each Tile sits where described, nothing overlaps the Status bar, and no stray Tile is left showing from the previous Layout.
+- [ ] Tap every Tile in a few Layouts: each toggles its own entity.
+- [ ] Submitting a Layout with no entities is refused with an error.
+- [ ] Memory: in the log, each Layout change prints `set_layout N tiles ... free_internal=... min_free_ever=...`. Bring back those lines for a reset (first push) and for a switch between two Layouts, plus the 60-second diagnostics report. Record the numbers in the ticket.
+- [ ] Wi-Fi power-save: with the Panel idle for a minute, tap a Tile and watch how long the light takes to change. Note anything that feels slow (the decision is in ADR 0003).
+
 ## Running the automated tests
 
 ```bash
