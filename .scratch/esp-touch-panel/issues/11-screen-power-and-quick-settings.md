@@ -1,0 +1,13 @@
+# 11: Screen power and Quick settings
+
+**What to build:** The screen dims after 30 seconds without touch and sleeps after 2 minutes, waking on a touch or key press. A swipe down from the top edge opens Quick settings with a brightness slider and a sleep button. Waking when the Panel is picked up is included if the motion sensor is usable; if it is not, record why.
+
+**Blocked by:** 03 (Status bar inside the Safe area)
+
+**Status:** ready-for-agent
+
+- [ ] Dim and sleep happen at the stated times and wake on touch and on the key
+- [ ] Quick settings open from a top-edge swipe, and brightness and sleep work
+- [ ] The top-edge swipe does not conflict with Status bar content or Tile taps
+- [ ] Pickup wake works, or the reason it does not is recorded in the hardware notes
+- [ ] Verified on the device, including that the battery draw is noticeably lower while asleep
