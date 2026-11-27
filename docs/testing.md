@@ -49,7 +49,7 @@ Install the integration (copy `custom_components/esp_touch_panel/` into Home Ass
 - [ ] Tile 1 shows the light's name and On/Off, coloured amber when on.
 - [ ] Tap Tile 1: the light toggles and the Tile changes colour. The log shows `Tile 1 tapped` then `set_tile 1 ...`.
 - [ ] Change the light from Home Assistant: the Tile follows. The log shows a new `set_tile`.
-- [ ] Reset the Panel: after about 5 seconds the log shows `Home Assistant connected` then `set_tile`, with the Tile correct and no manual step.
+- [ ] Reset the Panel: after about 5 seconds the log shows `Home Assistant connected` then, within a few seconds, `set_tile`, with the Tile correct and no manual step.
 
 Bring back the log lines for these steps.
 

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from collections.abc import Callable
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EVENT_SERVICE_REGISTERED
 from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.exceptions import ServiceNotFound
 from homeassistant.helpers.event import async_track_state_change_event
@@ -15,8 +15,6 @@ from .const import CONF_ENTITY_ID, CONF_PANEL_NAME
 
 _LOGGER = logging.getLogger(__name__)
 
-CONNECT_RETRIES = 5
-CONNECT_RETRY_DELAY = 1.0  # seconds; the ESPHome integration registers actions shortly after connect
 TILE_NUMBER = 1  # Tiles are numbered from 1, matching the firmware
 
 
@@ -33,13 +31,23 @@ class PanelController:
     def start(self) -> None:
         bus = self.hass.bus
         self._unsubs = [
-            bus.async_listen(f"esphome.{self.node}_connected", self._on_connected),
+            # The ESPHome integration registers the Panel's actions as services each time it
+            # connects (after subscribing, so the Panel's events are no longer dropped).
+            # That registration is the reliable "Panel is ready" signal; the firmware's own
+            # connected event is dropped by ESPHome before the subscription exists.
+            bus.async_listen(EVENT_SERVICE_REGISTERED, self._on_service_registered),
             bus.async_listen(f"esphome.{self.node}_ack", self._on_ack),
             bus.async_listen(f"esphome.{self.node}_tap", self._on_tap),
             async_track_state_change_event(
                 self.hass, [self.entity_id], self._on_state_change
             ),
         ]
+        if self.hass.services.has_service("esphome", self._set_tile_service):
+            self.hass.async_create_task(self._push_tile())
+
+    @property
+    def _set_tile_service(self) -> str:
+        return f"{self.node}_set_tile"
 
     @callback
     def stop(self) -> None:
@@ -59,7 +67,7 @@ class PanelController:
         try:
             await self.hass.services.async_call(
                 "esphome",
-                f"{self.node}_set_tile",
+                self._set_tile_service,
                 {
                     "index": TILE_NUMBER,
                     "label": (state.name if state else self.entity_id),
@@ -74,12 +82,12 @@ class PanelController:
             return False
         return True
 
-    async def _on_connected(self, event: Event) -> None:
-        for _ in range(CONNECT_RETRIES):
-            if await self._push_tile():
-                return
-            await asyncio.sleep(CONNECT_RETRY_DELAY)
-        _LOGGER.warning("Panel %s connected but its set_tile action never appeared", self.node)
+    async def _on_service_registered(self, event: Event) -> None:
+        if (
+            event.data.get("domain") == "esphome"
+            and event.data.get("service") == self._set_tile_service
+        ):
+            await self._push_tile()
 
     async def _on_state_change(self, event: Event) -> None:
         await self._push_tile()

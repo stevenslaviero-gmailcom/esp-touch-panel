@@ -37,13 +37,11 @@ debug:
 api:
   encryption:
     key: !secret api_key
-  # The integration resends every Tile on each connect: the Panel keeps nothing across a reboot.
+  # The integration resends every Tile when Home Assistant registers this device's actions (the
+  # Panel keeps nothing across a reboot). A firmware "connected" event does not work for this:
+  # ESPHome drops events until the client has subscribed, which is after on_client_connected.
   on_client_connected:
     - logger.log: "Home Assistant connected"
-    - homeassistant.event:
-        event: esphome.${event_prefix}_connected
-        data:
-          panel: ${name}
   # Push one Tile: Tile number (1-4), label, value text, on/off flag, sequence number (acked back).
   # Note: never name an input `on`; YAML reads it as true.
   actions:

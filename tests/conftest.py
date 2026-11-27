@@ -20,9 +20,6 @@ class FakePanel:
         self.hass = hass
         self.tile_pushes: list[dict] = []
         self.connected = False
-        hass.services.async_register(
-            "esphome", f"{NODE}_set_tile", self._on_set_tile
-        )
 
     async def _on_set_tile(self, call: ServiceCall) -> None:
         self.tile_pushes.append(dict(call.data))
@@ -32,10 +29,18 @@ class FakePanel:
         )
 
     async def connect(self) -> None:
-        """The Panel (re)connects: the firmware fires a hello event."""
+        """The Panel (re)connects: ESPHome registers its actions as services."""
+        self.disconnect()
         self.connected = True
-        self.hass.bus.async_fire("esphome.esp_touch_panel_connected", {"panel": NODE})
+        self.hass.services.async_register(
+            "esphome", f"{NODE}_set_tile", self._on_set_tile
+        )
         await self.hass.async_block_till_done()
+
+    def disconnect(self) -> None:
+        if self.connected:
+            self.hass.services.async_remove("esphome", f"{NODE}_set_tile")
+            self.connected = False
 
     async def tap(self, tile: int) -> None:
         self.hass.bus.async_fire(

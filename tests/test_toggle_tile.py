@@ -89,22 +89,12 @@ async def test_full_state_is_resent_on_every_reconnect(hass, fake_panel):
     assert fake_panel.tile_pushes[1]["seq"] > fake_panel.tile_pushes[0]["seq"]
 
 
-async def test_push_is_retried_when_panel_actions_appear_after_connect(hass, monkeypatch):
-    from custom_components.esp_touch_panel import panel as panel_mod
-    from tests.conftest import FakePanel
-
-    monkeypatch.setattr(panel_mod, "CONNECT_RETRY_DELAY", 0)
+async def test_panel_already_connected_when_integration_starts_gets_a_push(hass, fake_panel):
     hass.states.async_set(LIGHT, "on", {"friendly_name": "Lamp"})
+    await fake_panel.connect()
     await setup_panel(hass)
 
-    # Panel fires connected before the ESPHome integration has registered its action.
-    hass.bus.async_fire("esphome.esp_touch_panel_connected", {})
-    await hass.async_block_till_done()
-    fake = FakePanel(hass)
-    hass.bus.async_fire("esphome.esp_touch_panel_connected", {})
-    await hass.async_block_till_done()
-
-    assert len(fake.tile_pushes) >= 1
+    assert len(fake_panel.tile_pushes) == 1
 
 
 async def test_state_change_while_panel_offline_does_not_raise(hass):
