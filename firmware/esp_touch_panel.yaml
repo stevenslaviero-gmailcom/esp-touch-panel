@@ -1,6 +1,6 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# No voice or battery yet.
+# No voice or battery yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi).
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
@@ -9,6 +9,10 @@ substitutions:
   status_bar_h: "40"
   # Display corners are rounded and clip content near them. Keep Status bar text this far from the left/right edges. Tune on the device.
   safe_inset: "44"
+  # Weather label (right edge 130 px in, 90 px wide) stays clear of the centred clock. It sits left of the Wi-Fi label; fixed width so a long condition is cut with "..."
+  # instead of running into the clock. Tune on the device.
+  weather_x: "130"
+  weather_w: "90"
   # Cells: 2x2 grid between the Status bar and the bottom edge.
   grid_x: "8"
   grid_y: "48"
@@ -106,6 +110,27 @@ api:
             data:
               panel: ${name}
               seq: !lambda 'return to_string(seq);'
+    # Status bar values only Home Assistant knows: Room name, weather condition, temperature.
+    # The Panel reads the time and Wi-Fi strength itself. Empty weather hides the weather label.
+    - action: set_status
+      variables:
+        room: string
+        weather: string
+        temperature: string
+        seq: int
+      then:
+        - lambda: |-
+            lv_label_set_text(id(status_room), room.c_str());
+            // Temperature first: a long condition is cut at the end, never the temperature.
+            std::string w = temperature;
+            if (!weather.empty()) w += (w.empty() ? "" : " ") + weather;
+            lv_label_set_text(id(status_weather), w.c_str());
+            ESP_LOGI("status", "set_status room='%s' weather='%s' seq=%d", room.c_str(), w.c_str(), seq);
+        - homeassistant.event:
+            event: esphome.${event_prefix}_ack
+            data:
+              panel: ${name}
+              seq: !lambda 'return to_string(seq);'
     - action: set_tile
       variables:
         index: int
@@ -138,6 +163,35 @@ api:
                   data:
                     panel: ${name}
                     seq: !lambda 'return to_string(seq);'
+
+# Clock for the Status bar, kept in step with Home Assistant's time zone.
+time:
+  - platform: homeassistant
+    id: ha_time
+    on_time_sync:
+      - lambda: |-
+          auto t = id(ha_time).now();
+          lv_label_set_text(id(status_time), t.strftime("%H:%M").c_str());
+    on_time:
+      - seconds: 0
+        then:
+          - lambda: |-
+              auto t = id(ha_time).now();
+              lv_label_set_text(id(status_time), t.strftime("%H:%M").c_str());
+
+sensor:
+  - platform: wifi_signal
+    id: wifi_dbm
+    update_interval: 10s
+    on_value:
+      - lambda: |-
+          // Rough mapping: -50 dBm or better is full, -100 dBm or worse is empty.
+          int pct = (int) (2 * (x + 100));
+          if (pct > 100) pct = 100;
+          if (pct < 0) pct = 0;
+          char buf[24];
+          snprintf(buf, sizeof(buf), LV_SYMBOL_WIFI " %d%%", pct);
+          lv_label_set_text(id(status_wifi), buf);
 
 ota:
   - platform: esphome
@@ -202,7 +256,7 @@ lvgl:
     - id: home
       bg_color: 0x000000
       widgets:
-        # Status bar (static placeholders for now)
+        # Status bar: Room left, time centre, weather and Wi-Fi right; all inside the Safe area.
         - obj:
             x: 0
             y: 0
@@ -224,10 +278,19 @@ lvgl:
                   text: "--:--"
                   text_color: 0xFFFFFF
               - label:
-                  id: status_battery
+                  id: status_wifi
                   align: RIGHT_MID
                   x: -${safe_inset}
-                  text: "100%"
+                  text: ""
+                  text_color: 0xFFFFFF
+              - label:
+                  id: status_weather
+                  align: RIGHT_MID
+                  x: -${weather_x}
+                  width: ${weather_w}
+                  long_mode: DOT
+                  text_align: RIGHT
+                  text: ""
                   text_color: 0xFFFFFF
         # 2x2 grid of Cells below the Status bar: 4 x 1x1 Tiles
         - button:

@@ -12,8 +12,16 @@ from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .const import CONF_PANEL_NAME
+from .const import CONF_PANEL_NAME, CONF_WEATHER, ROOM_PLACEHOLDER
 from .layout import PRESETS, dashboard_from_entry
+
+# Home Assistant weather conditions whose state string is not already readable.
+CONDITION_NAMES = {
+    "partlycloudy": "Partly cloudy",
+    "clear-night": "Clear night",
+    "lightning-rainy": "Thunderstorm, rain",
+    "snowy-rainy": "Sleet",
+}
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,6 +33,7 @@ class PanelController:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.layout, self.tiles = dashboard_from_entry(entry.data, entry.options)
+        self.weather: str | None = entry.options.get(CONF_WEATHER)
         self.node: str = entry.data[CONF_PANEL_NAME].replace("-", "_")
         self._seq = 0
         self.last_acked_seq = 0
@@ -42,13 +51,14 @@ class PanelController:
             # That registration is the reliable "Panel is ready" signal; the firmware's own
             # connected event is dropped by ESPHome before the subscription exists.
             bus.async_listen(EVENT_SERVICE_REGISTERED, self._on_service_registered),
+            bus.async_listen(EVENT_SERVICE_REGISTERED, self._on_status_service_registered),
             # The Panel asks for state every few seconds until it has some (see firmware).
             bus.async_listen(f"esphome.{self.node}_needs_state", self._on_needs_state),
             bus.async_listen(f"esphome.{self.node}_ack", self._on_ack),
             bus.async_listen(f"esphome.{self.node}_tap", self._on_tap),
             async_track_state_change_event(
                 self.hass,
-                [e for e in self.tiles if e],
+                [e for e in (*self.tiles, self.weather) if e],
                 self._on_state_change,
             ),
         ]
@@ -98,6 +108,8 @@ class PanelController:
 
     async def _push_all(self) -> bool:
         """Push the Layout then every Tile; False if the Panel is offline."""
+        # Firmware older than ticket 03 has no set_status: skip it rather than block the Tiles.
+        await self._call("set_status", self._status_payload())
         rects = [n for rect in PRESETS[self.layout] for n in rect]
         if not await self._call("set_layout", {"rects": rects}):
             return False
@@ -105,6 +117,19 @@ class PanelController:
             if not await self._call("set_tile", self._tile_payload(number, entity_id)):
                 return False
         return True
+
+    def _status_payload(self) -> dict:
+        """Status bar values the Panel cannot know itself (it reads time and Wi-Fi locally)."""
+        weather = temperature = ""
+        state = self.hass.states.get(self.weather) if self.weather else None
+        if state is not None and state.state not in ("unavailable", "unknown"):
+            weather = CONDITION_NAMES.get(state.state) or state.state.replace("-", " ").capitalize()
+            if (temp := state.attributes.get("temperature")) is not None:
+                try:
+                    temperature = f"{round(float(temp))}°"
+                except (TypeError, ValueError, OverflowError):
+                    pass
+        return {"room": ROOM_PLACEHOLDER, "weather": weather, "temperature": temperature}
 
     def _tile_payload(self, number: int, entity_id: str | None) -> dict:
         if entity_id is None:
@@ -143,9 +168,18 @@ class PanelController:
     async def _on_service_registered(self, event: Event) -> None:
         if (
             event.data.get("domain") == "esphome"
-            and event.data.get("service") in (self._set_tile_service, self._set_layout_service)
+            and event.data.get("service")
+            in (self._set_tile_service, self._set_layout_service)
         ):
             self._schedule_push()
+
+    async def _on_status_service_registered(self, event: Event) -> None:
+        """set_status may register after the first push ran: send it alone, without resending Tiles."""
+        if (
+            event.data.get("domain") == "esphome"
+            and event.data.get("service") == f"{self.node}_set_status"
+        ):
+            await self._call("set_status", self._status_payload())
 
     async def _on_needs_state(self, event: Event) -> None:
         if self._push_task is None or self._push_task.done():

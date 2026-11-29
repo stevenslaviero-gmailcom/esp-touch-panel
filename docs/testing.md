@@ -64,6 +64,17 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [ ] Memory: in the log, each Layout change prints `set_layout N tiles ... free_internal=... min_free_ever=...`. Bring back those lines for a reset (first push) and for a switch between two Layouts, plus the 60-second diagnostics report. Record the numbers in the ticket.
 - [ ] Wi-Fi power-save: with the Panel idle for a minute, tap a Tile and watch how long the light takes to change. Note anything that feels slow (the decision is in ADR 0003).
 
+## Ticket 03 checklist (Status bar inside the Safe area)
+
+Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart. Under **Configure**, pick a weather entity (the new optional field on the first page), submit, then flash the new firmware and, with the Logs view open:
+
+- [ ] Status bar shows the Room (`Home`), the time (24 h, correct time zone), the weather condition with temperature, and Wi-Fi strength. The log shows `set_status room='Home' weather='...'`.
+- [ ] Nothing in the Status bar is clipped at either top corner. If it is, raise `safe_inset` (and `weather_x`) in the YAML and reflash; note the final values in `docs/hardware.md`.
+- [ ] A long condition ("14° Partly cloudy") does not run into the clock; it is cut with "..." instead. Adjust `weather_w` if needed.
+- [ ] Change the weather entity's state in Developer tools: the Status bar follows.
+- [ ] Look at the bottom Tiles in the four-Tile Layout: no Tile corner is clipped by the rounded display corners. If one is, increase `grid_x` / reduce the Cell size and record the fix.
+- [ ] Tap the very bottom edge at the left, centre and right (as low as you can, on the screen edge, not just the Tiles). Bring back the `touch x=... y=...` lines and note which taps registered; the highest y seen is the answer.
+
 ## Running the automated tests
 
 ```bash

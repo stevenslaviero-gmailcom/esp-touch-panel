@@ -17,6 +17,7 @@ from .const import (
     CONF_LAYOUT,
     CONF_PANEL_NAME,
     CONF_TILES,
+    CONF_WEATHER,
     DEFAULT_PANEL_NAME,
     DOMAIN,
 )
@@ -54,6 +55,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
 
     def __init__(self) -> None:
         self._layout = DEFAULT_LAYOUT
+        self._weather: str | None = None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -61,10 +63,12 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         current, _ = dashboard_from_entry(self.config_entry.data, self.config_entry.options)
         if user_input is not None:
             self._layout = user_input[CONF_LAYOUT]
+            self._weather = user_input.get(CONF_WEATHER)
             return await self.async_step_tiles()
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
                 {
                     vol.Required(CONF_LAYOUT, default=current): selector.SelectSelector(
                         selector.SelectSelectorConfig(
@@ -72,8 +76,13 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                             translation_key="layout",
                             mode=selector.SelectSelectorMode.DROPDOWN,
                         )
-                    )
+                    ),
+                    vol.Optional(CONF_WEATHER): selector.EntitySelector(
+                        selector.EntitySelectorConfig(domain="weather")
+                    ),
                 }
+                ),
+                {CONF_WEATHER: self.config_entry.options.get(CONF_WEATHER)},
             ),
         )
 
@@ -88,9 +97,10 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             if error := validate(self._layout, tiles):
                 errors["base"] = error
             else:
-                return self.async_create_entry(
-                    data={CONF_LAYOUT: self._layout, CONF_TILES: tiles}
-                )
+                data = {CONF_LAYOUT: self._layout, CONF_TILES: tiles}
+                if self._weather:
+                    data[CONF_WEATHER] = self._weather
+                return self.async_create_entry(data=data)
         _, current = dashboard_from_entry(self.config_entry.data, self.config_entry.options)
         current = (current + [None] * count)[:count]
         picker = selector.EntitySelector(

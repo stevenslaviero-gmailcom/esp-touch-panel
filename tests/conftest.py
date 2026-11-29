@@ -20,6 +20,7 @@ class FakePanel:
         self.hass = hass
         self.tile_pushes: list[dict] = []
         self.layout_pushes: list[dict] = []
+        self.status_pushes: list[dict] = []
         self.ignore_next_pushes = 0  # simulate pushes the Panel is not yet ready for
         self.connected = False
 
@@ -39,6 +40,15 @@ class FakePanel:
             self.ignore_next_pushes -= 1
             return
         self.layout_pushes.append(dict(call.data))
+        self.hass.bus.async_fire(
+            "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
+        )
+
+    async def _on_set_status(self, call: ServiceCall) -> None:
+        if self.ignore_next_pushes > 0:
+            self.ignore_next_pushes -= 1
+            return
+        self.status_pushes.append(dict(call.data))
         self.hass.bus.async_fire(
             "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
         )
@@ -63,7 +73,18 @@ class FakePanel:
         self.hass.services.async_register(
             "esphome", f"{NODE}_set_layout", self._on_set_layout
         )
+        self.hass.services.async_register(
+            "esphome", f"{NODE}_set_status", self._on_set_status
+        )
         await self.hass.async_block_till_done()
+
+    async def connect_old_firmware(self) -> None:
+        """Connect a Panel whose firmware predates set_status (only set_tile and set_layout)."""
+        self.disconnect()
+        self.connected = True
+        self.hass.services.async_register("esphome", f"{NODE}_set_tile", self._on_set_tile)
+        self.hass.services.async_register("esphome", f"{NODE}_set_layout", self._on_set_layout)
+        await self.hass.async_block_till_done(wait_background_tasks=True)
 
     async def ask_for_state(self) -> None:
         """A Panel with no Tile state announces it, repeatedly, until it gets some."""
@@ -74,6 +95,7 @@ class FakePanel:
         if self.connected:
             self.hass.services.async_remove("esphome", f"{NODE}_set_tile")
             self.hass.services.async_remove("esphome", f"{NODE}_set_layout")
+            self.hass.services.async_remove("esphome", f"{NODE}_set_status")
             self.connected = False
 
     async def tap(self, tile: int) -> None:

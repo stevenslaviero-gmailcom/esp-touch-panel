@@ -51,6 +51,10 @@ No numeric discrepancy between the wiki and vendor code.
 - Minor: LVGL logged one 67 ms operation at start-up (limit 50 ms).
 - **Rounded corners clip content.** Seen on the device: the first character at the top left and the % sign at the top right of the Status bar were cut off (about 12 px from the edge was not enough). Treat the corner regions as unusable: keep Status bar text inset (currently 44 px, to tune), and check that the bottom Tiles and the Dashboard bar are not clipped at the bottom corners. The Tile grid starts 8 px from the sides, so the Tile corners nearest the screen corners need checking too.
 
+## Status bar and Safe area (ticket 03)
+
+Status bar layout: Room left at `safe_inset` (44 px), time centred, weather and temperature then Wi-Fi strength right-aligned, with the weather label a fixed 90 px wide. **Unverified on the device:** the final `safe_inset`, `weather_x` and `weather_w`, bottom-corner clipping of the bottom Tiles, and bottom-edge touch. Record the tuned values and the highest touch y here once checked (see the ticket 03 checklist in `docs/testing.md`).
+
 ## Audio
 
 - Vendor examples run 16 kHz, 16-bit, MCLK 256x (4.096 MHz), standard I2S (not TDM), one shared I2S bus for both codecs.

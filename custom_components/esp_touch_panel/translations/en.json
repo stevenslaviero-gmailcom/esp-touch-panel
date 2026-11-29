@@ -14,7 +14,7 @@
       "init": {
         "title": "Layout",
         "description": "Choose how Tiles fill the screen.",
-        "data": { "layout": "Layout" }
+        "data": { "layout": "Layout", "weather": "Weather entity (shown in the Status bar)" }
       },
       "tiles": {
         "title": "Tiles",
