@@ -35,7 +35,7 @@ async def test_status_pushes_home_room_and_weather_with_temperature(hass, fake_p
 
     status = fake_panel.status_pushes[-1]
     assert status["room"] == "Home"  # placeholder until room detection exists
-    assert status["weather"] == "Partly cloudy"
+    assert status["condition"] == "partlycloudy"
     assert status["temperature"] == "14°"
 
 
@@ -48,7 +48,7 @@ async def test_weather_change_pushes_new_status(hass, fake_panel):
     await hass.async_block_till_done()
 
     status = fake_panel.status_pushes[-1]
-    assert (status["weather"], status["temperature"]) == ("Rainy", "9°")
+    assert (status["condition"], status["temperature"]) == ("rainy", "9°")
 
 
 async def test_no_weather_entity_pushes_empty_weather(hass, fake_panel):
@@ -57,7 +57,7 @@ async def test_no_weather_entity_pushes_empty_weather(hass, fake_panel):
 
     status = fake_panel.status_pushes[-1]
     assert status["room"] == "Home"
-    assert status["weather"] == ""
+    assert status["condition"] == ""
     assert status["temperature"] == ""
 
 
@@ -67,7 +67,7 @@ async def test_unavailable_weather_pushes_empty_weather(hass, fake_panel):
     await fake_panel.connect()
 
     status = fake_panel.status_pushes[-1]
-    assert (status["weather"], status["temperature"]) == ("", "")
+    assert (status["condition"], status["temperature"]) == ("", "")
 
 
 async def test_weather_without_temperature_still_shows_condition(hass, fake_panel):
@@ -76,7 +76,7 @@ async def test_weather_without_temperature_still_shows_condition(hass, fake_pane
     await fake_panel.connect()
 
     status = fake_panel.status_pushes[-1]
-    assert (status["weather"], status["temperature"]) == ("Fog", "")
+    assert (status["condition"], status["temperature"]) == ("fog", "")
 
 
 async def test_options_flow_accepts_a_weather_entity(hass):

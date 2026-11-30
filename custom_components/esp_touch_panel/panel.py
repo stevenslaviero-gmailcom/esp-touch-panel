@@ -15,14 +15,6 @@ from homeassistant.helpers.event import async_track_state_change_event
 from .const import CONF_PANEL_NAME, CONF_WEATHER, ROOM_PLACEHOLDER
 from .layout import PRESETS, dashboard_from_entry
 
-# Home Assistant weather conditions whose state string is not already readable.
-CONDITION_NAMES = {
-    "partlycloudy": "Partly cloudy",
-    "clear-night": "Clear night",
-    "lightning-rainy": "Thunderstorm, rain",
-    "snowy-rainy": "Sleet",
-}
-
 _LOGGER = logging.getLogger(__name__)
 
 ACK_TIMEOUT = 2.0  # seconds to wait for the Panel to ack a push before resending
@@ -120,16 +112,16 @@ class PanelController:
 
     def _status_payload(self) -> dict:
         """Status bar values the Panel cannot know itself (it reads time and Wi-Fi locally)."""
-        weather = temperature = ""
+        condition = temperature = ""
         state = self.hass.states.get(self.weather) if self.weather else None
         if state is not None and state.state not in ("unavailable", "unknown"):
-            weather = CONDITION_NAMES.get(state.state) or state.state.replace("-", " ").capitalize()
+            condition = state.state  # the Panel maps this to an icon
             if (temp := state.attributes.get("temperature")) is not None:
                 try:
                     temperature = f"{round(float(temp))}°"
                 except (TypeError, ValueError, OverflowError):
                     pass
-        return {"room": ROOM_PLACEHOLDER, "weather": weather, "temperature": temperature}
+        return {"room": ROOM_PLACEHOLDER, "condition": condition, "temperature": temperature}
 
     def _tile_payload(self, number: int, entity_id: str | None) -> dict:
         if entity_id is None:
