@@ -12,8 +12,8 @@ substitutions:
   # Weather: temperature (right edge weather_x in, temp_w wide) with its icon just left of it. Both stay
   # clear of the centred clock.
   weather_x: "130"
-  temp_w: "56"
-  icon_x: "190"
+  temp_w: "36"
+  icon_x: "170"  # = weather_x + temp_w + 4, so the icon's right edge touches the temperature box
   # Cells: 2x2 grid between the Status bar and the bottom edge.
   grid_x: "8"
   grid_y: "48"
