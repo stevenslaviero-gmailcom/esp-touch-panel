@@ -13,7 +13,7 @@ substitutions:
   # Right to left: battery (drawn horizontally in the corner), battery number, Wi-Fi icon, weather icon, temperature.
   batt_nub_x: "44"   # the battery's terminal nub (3 px wide): its right edge (= safe_inset)
   batt_x: "47"       # the battery body (26 x 14 px): its right edge = batt_nub_x + 3
-  bolt_x: "53"       # the vertical bolt (14 px wide) centred on the body: batt_x + 13 - 7
+  bolt_x: "40"       # the bolt labels are 40 px wide, centred on the body: batt_x + 13 - 20
   batt_num_x: "78"   # the battery number's right edge = batt_x + 26 + 5; the number is 30 px wide
   wifi_x: "112"      # the Wi-Fi icon's right edge = batt_num_x + 30 + 4
   icon_x: "140"      # the weather icon's right edge = wifi_x + 24 + 4
@@ -83,7 +83,7 @@ script:
       - lambda: |-
           float pct = id(battery_pct).state;
           lv_obj_t *parts[] = {id(status_battery_body), id(status_battery_nub), id(status_battery_fill),
-                               id(status_battery_bolt), id(status_battery)};
+                               id(status_battery_bolt), id(status_battery_bolt_outline), id(status_battery)};
           if (std::isnan(pct)) {
             for (lv_obj_t *o : parts) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
             return;
@@ -96,7 +96,9 @@ script:
           if (w < 1) w = 1;
           lv_obj_set_width(id(status_battery_fill), w);
           lv_obj_set_style_bg_color(id(status_battery_fill), lv_color_hex(low ? 0xFF4D4D : 0x3DDC63), 0);
-          lv_label_set_text(id(status_battery_bolt), id(battery_usb).state ? "\U000F0241" : "");
+          const char *bolt = id(battery_usb).state ? "\U000F0241" : "";
+          lv_label_set_text(id(status_battery_bolt), bolt);
+          lv_label_set_text(id(status_battery_bolt_outline), bolt);
           char buf[8];
           snprintf(buf, sizeof(buf), "%d", (int) pct);
           lv_label_set_text(id(status_battery), buf);
@@ -313,10 +315,16 @@ font:
     glyphs: ["\U000F0599", "\U000F0594", "\U000F0595", "\U000F0590", "\U000F0591", "\U000F0592", "\U000F0593", "\U000F067E", "\U000F0596", "\U000F0597", "\U000F0598", "\U000F067F", "\U000F059D", "\U000F059E", "\U000F05D6",
              "\U000F0928", "\U000F0925", "\U000F091F"]
 
-  # The charging bolt drawn over the battery icon: smaller than the icon.
+  # The charging bolt drawn over the battery, taller than it: a yellow bolt on a larger black one, which
+  # reads as a black outline.
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_bolt
-    size: 14
+    size: 26
+    bpp: 4
+    glyphs: ["\U000F0241"]
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_bolt_outline
+    size: 32
     bpp: 4
     glyphs: ["\U000F0241"]
 
@@ -457,9 +465,20 @@ lvgl:
                         bg_opa: COVER
                         border_width: 0
               - label:
+                  id: status_battery_bolt_outline
+                  align: RIGHT_MID
+                  x: -${bolt_x}
+                  width: 40
+                  text_align: CENTER
+                  text_font: mdi_bolt_outline
+                  text: ""
+                  text_color: 0x000000
+              - label:
                   id: status_battery_bolt
                   align: RIGHT_MID
                   x: -${bolt_x}
+                  width: 40
+                  text_align: CENTER
                   text_font: mdi_bolt
                   text: ""
                   text_color: 0xFFD21F
