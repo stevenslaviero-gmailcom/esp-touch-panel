@@ -74,7 +74,7 @@ script:
           lv_label_set_text(id(status_offline), offline ? LV_SYMBOL_WARNING : "");
           ESP_LOGI("status", "offline=%d", offline);
 
-  # Battery in the Status bar: an icon that empties with the charge (red below 15%), a yellow bolt on
+  # Battery in the Status bar: an icon that empties with the charge (green, red below 15%), a yellow bolt on
   # it while USB power is connected, and the number beside it (no % sign). Nothing when no battery is fitted.
   - id: update_battery
     then:
@@ -92,14 +92,15 @@ script:
                                          "\U000F0079"};
           int step = ((int) pct + 5) / 10;  // nearest ten
           if (step > 10) step = 10;
-          lv_color_t colour = lv_color_hex(pct < 15 ? 0xFF4D4D : 0xFFFFFF);
+          // Icon green, red below 15%; the number is white, red below 15%.
+          bool low = pct < 15;
           lv_label_set_text(id(status_battery_icon), levels[step]);
-          lv_obj_set_style_text_color(id(status_battery_icon), colour, 0);
+          lv_obj_set_style_text_color(id(status_battery_icon), lv_color_hex(low ? 0xFF4D4D : 0x3DDC63), 0);
           lv_label_set_text(id(status_battery_bolt), id(battery_usb).state ? "\U000F0241" : "");
           char buf[8];
           snprintf(buf, sizeof(buf), "%d", (int) pct);
           lv_label_set_text(id(status_battery), buf);
-          lv_obj_set_style_text_color(id(status_battery), colour, 0);
+          lv_obj_set_style_text_color(id(status_battery), lv_color_hex(low ? 0xFF4D4D : 0xFFFFFF), 0);
 
 globals:
   - id: have_state
