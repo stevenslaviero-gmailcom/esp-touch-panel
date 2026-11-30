@@ -89,7 +89,7 @@ Bring back the log lines for these steps.
 
 ## Ticket 05 checklist (Battery indicator)
 
-Flash the new firmware (the integration is unchanged). The Panel must be added in the ESPHome integration, which exposes its sensors. With the Logs view open and a battery fitted:
+First copy `firmware/components/axp2101_battery/` (all four files) to `/config/esphome/components/axp2101_battery/` on the Home Assistant server; the Device Builder refuses to save the YAML without it ("Could not find directory '/config/esphome/components'"). Then flash the new firmware (the integration is unchanged). The Panel must be added in the ESPHome integration, which exposes its sensors. With the Logs view open and a battery fitted:
 
 - [ ] Status bar shows the battery percentage left of the clock, inside the Safe area and clear of the Room name and clock. The log shows `raw status1=... status2=... chip_pct=... vbat=... mV -> ...` every 10 seconds.
 - [ ] On battery (USB unplugged): no bolt; `usb=0 charging=0`. Plug USB in: the bolt appears within about 10 seconds and the log shows `usb=1` (and `charging=1` until full).
