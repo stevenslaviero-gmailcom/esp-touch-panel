@@ -45,6 +45,24 @@ logger:
 debug:
   update_interval: 60s
 
+# Offline look: Tiles greyed and deaf to touch, offline icon in the Status bar. The last known
+# state stays on screen. Cleared by the first push from Home Assistant after a (re)connect, which
+# proves it is listening again (events fired earlier are dropped by ESPHome).
+script:
+  - id: set_offline
+    parameters:
+      offline: bool
+    then:
+      - lambda: |-
+          lv_obj_t *buttons[] = {id(tile_1), id(tile_2), id(tile_3), id(tile_4)};
+          for (lv_obj_t *btn : buttons) {
+            lv_obj_set_style_opa(btn, offline ? LV_OPA_40 : LV_OPA_COVER, 0);
+            if (offline) lv_obj_remove_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+            else lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+          }
+          lv_label_set_text(id(status_offline), offline ? LV_SYMBOL_WARNING : "");
+          ESP_LOGI("status", "offline=%d", offline);
+
 globals:
   - id: have_state
     type: bool
@@ -71,11 +89,24 @@ interval:
 api:
   encryption:
     key: !secret api_key
+  # Never reboot because Home Assistant has been away (the default is 15 min): a reboot would
+  # lose the last known state that the offline look keeps on screen.
+  reboot_timeout: 0s
   # The integration resends every Tile when Home Assistant registers this device's actions (the
   # Panel keeps nothing across a reboot). A firmware "connected" event does not work for this:
   # ESPHome drops events until the client has subscribed, which is after on_client_connected.
   on_client_connected:
     - logger.log: "Home Assistant connected"
+  # Home Assistant went away (stopped, restarting, network): grey out, and ask for state again
+  # once it is back, in case it restarted with nothing to push yet.
+  on_client_disconnected:
+    - logger.log: "Home Assistant disconnected"
+    - globals.set:
+        id: have_state
+        value: "false"
+    - script.execute:
+        id: set_offline
+        offline: true
   # Push the Layout: Cell rectangles of the visible Tiles as flat [col, row, cols, rows, ...] in Tile
   # order; Tiles beyond the list are hidden. Sent before the Tiles on every (re)connect.
   # A Cell is ${cell_w} x ${cell_h} px with a ${cell_gap} px gap, below the Status bar.
@@ -88,6 +119,9 @@ api:
         rects: int[]
         seq: int
       then:
+        - script.execute:
+            id: set_offline
+            offline: false
         - lambda: |-
             lv_obj_t *buttons[] = {id(tile_1), id(tile_2), id(tile_3), id(tile_4)};
             size_t visible = rects.size() / 4;
@@ -120,6 +154,9 @@ api:
         temperature: string
         seq: int
       then:
+        - script.execute:
+            id: set_offline
+            offline: false
         - lambda: |-
             lv_label_set_text(id(status_room), room.c_str());
             // Temperature first: a long condition is cut at the end, never the temperature.
@@ -149,6 +186,9 @@ api:
         is_on: bool
         seq: int
       then:
+        - script.execute:
+            id: set_offline
+            offline: false
         - lambda: |-
             if (index < 1 || index > 4) {
               ESP_LOGW("tiles", "set_tile: bad index %d", index);
@@ -274,6 +314,12 @@ lvgl:
   pages:
     - id: home
       bg_color: 0x000000
+      # Start in the offline look: until Home Assistant has pushed something the Tiles are placeholders.
+      # (Runs once the widgets exist, unlike an on_boot hook.)
+      on_load:
+        - script.execute:
+            id: set_offline
+            offline: true
       widgets:
         # Status bar: Room left, time centre, weather and Wi-Fi right; all inside the Safe area.
         - obj:
@@ -291,6 +337,12 @@ lvgl:
                   x: ${safe_inset}
                   text: "Home"
                   text_color: 0xFFFFFF
+              - label:
+                  id: status_offline
+                  align: CENTER
+                  x: -60
+                  text: ""
+                  text_color: 0xFF6B6B
               - label:
                   id: status_time
                   align: CENTER

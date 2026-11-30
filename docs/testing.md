@@ -74,6 +74,19 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [ ] Look at the bottom Tiles in the four-Tile Layout: no Tile corner is clipped by the rounded display corners. If one is, increase `grid_x` / reduce the Cell size and record the fix.
 - [ ] Tap the very bottom edge at the left, centre and right (as low as you can, on the screen edge, not just the Tiles). Bring back the `touch x=... y=...` lines and note which taps registered; the highest y seen is the answer.
 
+## Ticket 04 checklist (Offline state and reconnect)
+
+Flash the new firmware (the integration is unchanged). With the Logs view open:
+
+- [ ] Stop Home Assistant (or the ESPHome integration's connection, for example by unplugging the network). Within a few seconds the log shows `Home Assistant disconnected` then `offline=1`; the Tiles keep their last state but are greyed, a warning icon appears left of the clock, and tapping a Tile does nothing (no `Tile N tapped` line).
+- [ ] Leave it offline for over 15 minutes: the Panel does not reboot (`api.reboot_timeout` is off) and still shows the last state.
+- [ ] Start Home Assistant again: without touching the Panel, the log shows `Home Assistant connected`, then `set_layout`, `set_status` and `set_tile` lines, then `offline=0`. Tiles are un-greyed and show current state, and taps work.
+- [ ] Change a light while the Panel is offline, then bring Home Assistant back: the Tile shows the new state.
+- [ ] Reset the Panel with Home Assistant running: it boots greyed with the icon, then recovers to the right Layout and state with no manual step.
+- [ ] Reset the Panel while Home Assistant is down, then start Home Assistant: same recovery.
+
+Bring back the log lines for these steps.
+
 ## Running the automated tests
 
 ```bash
