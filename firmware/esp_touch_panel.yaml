@@ -1,6 +1,6 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# No voice or battery yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi).
+# No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
@@ -22,6 +22,13 @@ substitutions:
   cell_gap: "8"
   # HA event names are esphome.<node name with underscores>_<event>.
   event_prefix: esp_touch_panel
+
+# The AXP2101 battery readout lives in this repository (not in core ESPHome).
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [axp2101_battery]
 
 esphome:
   name: ${name}
@@ -62,6 +69,21 @@ script:
           }
           lv_label_set_text(id(status_offline), offline ? LV_SYMBOL_WARNING : "");
           ESP_LOGI("status", "offline=%d", offline);
+
+  # Battery text in the Status bar: percentage, with a charging bolt while USB power is connected,
+  # red below 15%. No text when no battery is fitted.
+  - id: update_battery
+    then:
+      - lambda: |-
+          float pct = id(battery_pct).state;
+          if (std::isnan(pct)) {
+            lv_label_set_text(id(status_battery), "");
+            return;
+          }
+          char buf[16];
+          snprintf(buf, sizeof(buf), "%s%d%%", id(battery_usb).state ? LV_SYMBOL_CHARGE : "", (int) pct);
+          lv_label_set_text(id(status_battery), buf);
+          lv_obj_set_style_text_color(id(status_battery), lv_color_hex(pct < 15 ? 0xFF4D4D : 0xFFFFFF), 0);
 
 globals:
   - id: have_state
@@ -229,6 +251,26 @@ time:
               auto t = id(ha_time).now();
               lv_label_set_text(id(status_time), t.strftime("%H:%M").c_str());
 
+# Battery: percentage, voltage and charging state are also exposed to Home Assistant by the native
+# API, so they appear on the Panel's device entry.
+axp2101_battery:
+  id: battery
+  update_interval: 10s
+  percentage:
+    id: battery_pct
+    name: Battery
+    on_value:
+      - script.execute: update_battery
+  voltage:
+    name: Battery voltage
+  charging:
+    name: Battery charging
+  usb_power:
+    id: battery_usb
+    name: USB power
+    on_state:
+      - script.execute: update_battery
+
 sensor:
   - platform: wifi_signal
     id: wifi_dbm
@@ -335,12 +377,22 @@ lvgl:
                   id: status_room
                   align: LEFT_MID
                   x: ${safe_inset}
+                  width: 64
+                  long_mode: CLIP
                   text: "Home"
+                  text_color: 0xFFFFFF
+              - label:
+                  id: status_battery
+                  align: LEFT_MID
+                  x: 112
+                  width: 64
+                  long_mode: CLIP
+                  text: ""
                   text_color: 0xFFFFFF
               - label:
                   id: status_offline
                   align: CENTER
-                  x: -60
+                  x: -45
                   text: ""
                   text_color: 0xFF6B6B
               - label:

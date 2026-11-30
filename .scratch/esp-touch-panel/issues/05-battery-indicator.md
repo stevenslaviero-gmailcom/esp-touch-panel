@@ -6,8 +6,12 @@
 
 **Status:** ready-for-agent
 
-- [ ] The conversion from register values to percentage and charging state is a pure function with unit tests, including the fallback curve and the no-battery case
-- [ ] The Status bar shows percentage, the charging bolt appears when USB power is connected, and the indicator turns red below 15%
+- [x] The conversion from register values to percentage and charging state is a pure function with unit tests, including the fallback curve and the no-battery case
+- [x] (code; config validates, not yet seen on device) The Status bar shows percentage, the charging bolt appears when USB power is connected, and the indicator turns red below 15%
 - [ ] Readings are checked on the device across charging and discharging and compared with a known voltage
 - [ ] Whether rail setup is required is determined and recorded in the hardware notes
-- [ ] The percentage is available to the integration for the Panel's device entry
+- [x] (code; to confirm in Home Assistant) The percentage is available to the integration for the Panel's device entry
+
+## Comments
+
+- 2026-11-30: Implemented: `firmware/components/axp2101_battery/` (pure `battery.h` with tests in `tests/firmware`), Status bar label, sensors exposed to Home Assistant through the native API. `esphome config` passes; a full compile could not run here (toolchain download blocked). Remaining on the device: readings vs a known voltage, red below 15%, rail-setup answer, layout of the battery text in the Status bar. Checklist in `docs/testing.md`.

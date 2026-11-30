@@ -69,6 +69,13 @@ Status bar layout: Room left at `safe_inset` (44 px), time centred, then the tem
 - Registers (from XPowersLib): battery percent `0xA4` (-1 when no battery), charging state `STATUS2 0x01` bits 7:5 (1 charging, 2 discharging, 0 standby), battery voltage ADC `0x34/0x35` with the ADC enabled in `0x30` bit 0. Battery presence is `STATUS1 0x00` bit 3.
 - Not in core ESPHome, so the battery readout is a custom component (see CLAUDE.md decisions). Percentage can misreport on Waveshare AMOLED boards, so keep a voltage-curve fallback.
 
+### Battery readout (ticket 05)
+
+- Component: `firmware/components/axp2101_battery/`. The conversion (`battery.h`) is a pure function with C++ unit tests (`tests/firmware`). It uses the chip's percentage unless it is missing or, while discharging, differs from the voltage curve by more than 25 points; while charging the voltage is inflated, so only an invalid chip value is replaced. "USB power" (the bolt) is `STATUS1` bit 5 (VBUS good); "charging" is `STATUS2` bits 7:5 = 1.
+- The component only enables the battery voltage ADC (`0x30` bit 0). It touches no power rails.
+- **Rail setup: not yet determined.** The component logs the raw registers every 10 s (`raw status1=... chip_pct=... vbat=...`). Settle it on the device: if the readings are sane with no rail setup (battery present, plausible voltage, percentage tracking it), no setup is needed; record the result here.
+- Exposed to Home Assistant by the native API on the Panel's ESPHome device: `Battery` (percentage), `Battery voltage`, `Battery charging`, `USB power`.
+
 ## ESPHome support for the open questions
 
 | Question | Answer |
@@ -80,7 +87,7 @@ Status bar layout: Room left at `safe_inset` (44 px), time centred, then the tem
 ## Still unverified
 
 - Touch coverage of the bottom edge: no logged touch had y above about 381, though tapping the bottom corners was asked for. Needs a retest with taps on the very bottom edge.
-- Whether the AXP2101 needs rail setup on this board.
+- Whether the AXP2101 needs rail setup on this board (readout checklist: ticket 05 in `docs/testing.md`).
 - ES7210 mic mapping and gain.
 - Pins 41, 17, 21, 13, 18 (wiki only).
 - Whether Bluetooth beacon, LVGL, voice and wake word fit together in RAM (bench test in milestone 5/6).

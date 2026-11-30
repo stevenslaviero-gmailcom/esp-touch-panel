@@ -87,6 +87,18 @@ Flash the new firmware (the integration is unchanged). With the Logs view open:
 
 Bring back the log lines for these steps.
 
+## Ticket 05 checklist (Battery indicator)
+
+Flash the new firmware (the integration is unchanged). The Panel must be added in the ESPHome integration, which exposes its sensors. With the Logs view open and a battery fitted:
+
+- [ ] Status bar shows the battery percentage left of the clock, inside the Safe area and clear of the Room name and clock. The log shows `raw status1=... status2=... chip_pct=... vbat=... mV -> ...` every 10 seconds.
+- [ ] On battery (USB unplugged): no bolt; `usb=0 charging=0`. Plug USB in: the bolt appears within about 10 seconds and the log shows `usb=1` (and `charging=1` until full).
+- [ ] Measure the battery voltage with a multimeter at the battery connector (or any known reading) and compare with the logged `vbat`. Bring back both numbers.
+- [ ] Compare the shown percentage with the voltage: if the log says `(voltage curve)`, the chip's percentage disagreed. Bring back a few `chip_pct` / `vbat` pairs from fully charged, mid, and low.
+- [ ] Red below 15%: discharge to under 15%, or temporarily test by editing the threshold in the `update_battery` script. The text turns red.
+- [ ] Rail setup: were the readings sane with no rail setup? Record the answer in `docs/hardware.md`.
+- [ ] In Home Assistant, the Panel's device page shows Battery, Battery voltage, Battery charging and USB power, and the Battery value matches the screen.
+
 ## Running the automated tests
 
 ```bash
@@ -97,3 +109,5 @@ python3.13 -m venv .venv-esphome && .venv-esphome/bin/pip install esphome
 cp firmware/secrets.example.yaml firmware/secrets.yaml   # use a real base64 api_key
 .venv-esphome/bin/esphome config firmware/esp_touch_panel.yaml
 ```
+
+The battery conversion tests (`tests/firmware`) compile a small C++ program and need `c++`, `g++` or `clang++`.
