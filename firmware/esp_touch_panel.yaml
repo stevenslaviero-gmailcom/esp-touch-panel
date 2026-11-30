@@ -11,8 +11,13 @@ substitutions:
   safe_inset: "44"
   # Weather: temperature with its icon just right of it, both clear of the centred clock.
   # Order left to right: clock, temperature, weather icon, Wi-Fi.
-  icon_x: "130"  # the icon's right edge, this far in from the right edge
-  temp_x: "158"  # = icon_x + 28 (24 px icon + 4 px gap): the temperature's right edge
+  # Right to left: Wi-Fi icon, battery icon, battery number, weather icon, temperature.
+  wifi_x: "44"   # the Wi-Fi icon's right edge (= safe_inset); the icon is 24 px wide
+  batt_x: "72"   # the battery icon's right edge = wifi_x + 24 + 4
+  bolt_x: "77"   # the bolt (14 px) centred on the battery icon (24 px): batt_x + 5
+  batt_num_x: "102"  # the battery number's right edge = batt_x + 24 + 6
+  icon_x: "136"  # the weather icon's right edge = batt_num_x + 30 (number width) + 4
+  temp_x: "164"  # = icon_x + 28 (24 px icon + 4 px gap): the temperature's right edge
   temp_w: "36"
   # Cells: 2x2 grid between the Status bar and the bottom edge.
   grid_x: "8"
@@ -70,20 +75,32 @@ script:
           lv_label_set_text(id(status_offline), offline ? LV_SYMBOL_WARNING : "");
           ESP_LOGI("status", "offline=%d", offline);
 
-  # Battery text in the Status bar: percentage, with a charging bolt while USB power is connected,
-  # red below 15%. No text when no battery is fitted.
+  # Battery in the Status bar: an icon that empties with the charge (red below 15%), a yellow bolt on
+  # it while USB power is connected, and the number beside it (no % sign). Nothing when no battery is fitted.
   - id: update_battery
     then:
       - lambda: |-
           float pct = id(battery_pct).state;
           if (std::isnan(pct)) {
+            lv_label_set_text(id(status_battery_icon), "");
+            lv_label_set_text(id(status_battery_bolt), "");
             lv_label_set_text(id(status_battery), "");
             return;
           }
-          char buf[16];
-          snprintf(buf, sizeof(buf), "%s%d%%", id(battery_usb).state ? LV_SYMBOL_CHARGE : "", (int) pct);
+          // Material Design Icons: battery-outline (empty), battery-10 .. battery-90, battery (full).
+          static const char *levels[] = {"\U000F008E", "\U000F007A", "\U000F007B", "\U000F007C", "\U000F007D",
+                                         "\U000F007E", "\U000F007F", "\U000F0080", "\U000F0081", "\U000F0082",
+                                         "\U000F0079"};
+          int step = ((int) pct + 5) / 10;  // nearest ten
+          if (step > 10) step = 10;
+          lv_color_t colour = lv_color_hex(pct < 15 ? 0xFF4D4D : 0xFFFFFF);
+          lv_label_set_text(id(status_battery_icon), levels[step]);
+          lv_obj_set_style_text_color(id(status_battery_icon), colour, 0);
+          lv_label_set_text(id(status_battery_bolt), id(battery_usb).state ? "\U000F0241" : "");
+          char buf[8];
+          snprintf(buf, sizeof(buf), "%d", (int) pct);
           lv_label_set_text(id(status_battery), buf);
-          lv_obj_set_style_text_color(id(status_battery), lv_color_hex(pct < 15 ? 0xFF4D4D : 0xFFFFFF), 0);
+          lv_obj_set_style_text_color(id(status_battery), colour, 0);
 
 globals:
   - id: have_state
@@ -183,7 +200,7 @@ api:
             lv_label_set_text(id(status_room), room.c_str());
             // Temperature first: a long condition is cut at the end, never the temperature.
             lv_label_set_text(id(status_temp), temperature.c_str());
-            // Home Assistant weather condition -> Material Design Icons glyph (see the mdi_weather font).
+            // Home Assistant weather condition -> Material Design Icons glyph (see the mdi font).
             static const struct { const char *cond; const char *glyph; } icons[] = {
                 {"sunny", "\U000F0599"}, {"clear-night", "\U000F0594"}, {"partlycloudy", "\U000F0595"},
                 {"cloudy", "\U000F0590"}, {"fog", "\U000F0591"}, {"hail", "\U000F0592"},
@@ -281,18 +298,27 @@ sensor:
           int pct = (int) (2 * (x + 100));
           if (pct > 100) pct = 100;
           if (pct < 0) pct = 0;
-          char buf[24];
-          snprintf(buf, sizeof(buf), LV_SYMBOL_WIFI " %d%%", pct);
-          lv_label_set_text(id(status_wifi), buf);
+          // Three steps shown as an icon: 66-100% full, 33-65% two thirds, under 33% just the base.
+          // Material Design Icons wifi-strength-4 / -3 / -1.
+          const char *icon = pct >= 66 ? "\U000F0928" : (pct >= 33 ? "\U000F0925" : "\U000F091F");
+          lv_label_set_text(id(status_wifi), icon);
 
-# Weather icons for the Status bar: only the glyphs used are compiled in. The font is downloaded
+# Icons for the Status bar (weather, Wi-Fi, battery): only the glyphs used are compiled in. The font is downloaded
 # by the build (Device Builder), like any web font.
 font:
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
-    id: mdi_weather
+    id: mdi
     size: 24
     bpp: 4
-    glyphs: ["\U000F0599", "\U000F0594", "\U000F0595", "\U000F0590", "\U000F0591", "\U000F0592", "\U000F0593", "\U000F067E", "\U000F0596", "\U000F0597", "\U000F0598", "\U000F067F", "\U000F059D", "\U000F059E", "\U000F05D6"]
+    glyphs: ["\U000F0599", "\U000F0594", "\U000F0595", "\U000F0590", "\U000F0591", "\U000F0592", "\U000F0593", "\U000F067E", "\U000F0596", "\U000F0597", "\U000F0598", "\U000F067F", "\U000F059D", "\U000F059E", "\U000F05D6",
+             "\U000F0928", "\U000F0925", "\U000F091F",
+             "\U000F008E", "\U000F007A", "\U000F007B", "\U000F007C", "\U000F007D", "\U000F007E", "\U000F007F", "\U000F0080", "\U000F0081", "\U000F0082", "\U000F0079"]
+  # The charging bolt drawn over the battery icon: smaller than the icon.
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_bolt
+    size: 14
+    bpp: 4
+    glyphs: ["\U000F0241"]
 
 ota:
   - platform: esphome
@@ -377,22 +403,12 @@ lvgl:
                   id: status_room
                   align: LEFT_MID
                   x: ${safe_inset}
-                  width: 64
-                  long_mode: CLIP
                   text: "Home"
-                  text_color: 0xFFFFFF
-              - label:
-                  id: status_battery
-                  align: LEFT_MID
-                  x: 112
-                  width: 64
-                  long_mode: CLIP
-                  text: ""
                   text_color: 0xFFFFFF
               - label:
                   id: status_offline
                   align: CENTER
-                  x: -45
+                  x: -60
                   text: ""
                   text_color: 0xFF6B6B
               - label:
@@ -403,7 +419,30 @@ lvgl:
               - label:
                   id: status_wifi
                   align: RIGHT_MID
-                  x: -${safe_inset}
+                  x: -${wifi_x}
+                  text_font: mdi
+                  text: ""
+                  text_color: 0xFFFFFF
+              - label:
+                  id: status_battery_icon
+                  align: RIGHT_MID
+                  x: -${batt_x}
+                  text_font: mdi
+                  text: ""
+                  text_color: 0xFFFFFF
+              - label:
+                  id: status_battery_bolt
+                  align: RIGHT_MID
+                  x: -${bolt_x}
+                  text_font: mdi_bolt
+                  text: ""
+                  text_color: 0xFFD21F
+              - label:
+                  id: status_battery
+                  align: RIGHT_MID
+                  x: -${batt_num_x}
+                  width: 30
+                  text_align: RIGHT
                   text: ""
                   text_color: 0xFFFFFF
               - label:
@@ -418,7 +457,7 @@ lvgl:
                   id: status_weather_icon
                   align: RIGHT_MID
                   x: -${icon_x}
-                  text_font: mdi_weather
+                  text_font: mdi
                   text: ""
                   text_color: 0xFFFFFF
         # 2x2 grid of Cells below the Status bar: 4 x 1x1 Tiles
