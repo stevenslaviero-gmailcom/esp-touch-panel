@@ -53,7 +53,7 @@ No numeric discrepancy between the wiki and vendor code.
 
 ## Status bar and Safe area (ticket 03)
 
-Status bar layout: Room left at `safe_inset` (44 px), time centred, then a weather icon and the temperature, then Wi-Fi strength, right-aligned. Weather icons are Material Design Icons glyphs (font `mdi_weather`, downloaded at build time) chosen from Home Assistant's weather condition.
+Status bar layout: Room left at `safe_inset` (44 px), time centred, then the temperature, a weather icon, then Wi-Fi strength, right-aligned. Weather icons are Material Design Icons glyphs (font `mdi_weather`, downloaded at build time) chosen from Home Assistant's weather condition.
 
 **Verified on the device (2026-11-30):** `safe_inset` 44 px keeps the Status bar clear of both top corners; the bottom Tiles are not clipped at the bottom corners; touch registers along the very bottom edge, with a highest touch y of 479 (the last row of the 480 px screen), so the earlier y=381 ceiling was just where taps had landed. The icon layout (`icon_x`, `temp_w`) is untested on the device.
 

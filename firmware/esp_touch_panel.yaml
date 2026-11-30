@@ -9,11 +9,11 @@ substitutions:
   status_bar_h: "40"
   # Display corners are rounded and clip content near them. Keep Status bar text this far from the left/right edges. Tune on the device.
   safe_inset: "44"
-  # Weather: temperature (right edge weather_x in, temp_w wide) with its icon just left of it. Both stay
-  # clear of the centred clock.
-  weather_x: "130"
+  # Weather: temperature with its icon just right of it, both clear of the centred clock.
+  # Order left to right: clock, temperature, weather icon, Wi-Fi.
+  icon_x: "130"  # the icon's right edge, this far in from the right edge
+  temp_x: "158"  # = icon_x + 28 (24 px icon + 4 px gap): the temperature's right edge
   temp_w: "36"
-  icon_x: "170"  # = weather_x + temp_w + 4, so the icon's right edge touches the temperature box
   # Cells: 2x2 grid between the Status bar and the bottom edge.
   grid_x: "8"
   grid_y: "48"
@@ -305,7 +305,7 @@ lvgl:
               - label:
                   id: status_temp
                   align: RIGHT_MID
-                  x: -${weather_x}
+                  x: -${temp_x}
                   width: ${temp_w}
                   text_align: RIGHT
                   text: ""

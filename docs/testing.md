@@ -69,8 +69,8 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart. Under **Configure**, pick a weather entity (the new optional field on the first page), submit, then flash the new firmware and, with the Logs view open:
 
 - [ ] Status bar shows the Room (`Home`), the time (24 h, correct time zone), the weather condition with temperature, and Wi-Fi strength. The log shows `set_status room='Home' weather='...'`.
-- [ ] Nothing in the Status bar is clipped at either top corner. If it is, raise `safe_inset` (and `weather_x`) in the YAML and reflash; note the final values in `docs/hardware.md`.
-- [ ] The weather shows as an icon beside the temperature (no words), clear of the clock and Wi-Fi. Change the weather entity's state in Developer tools (for example `sunny`, `rainy`, `snowy`, `fog`, `clear-night`): the icon follows. The first build downloads the icon font, so it needs internet access. Adjust `icon_x` / `temp_w` if it is cramped.
+- [ ] Nothing in the Status bar is clipped at either top corner. If it is, raise `safe_inset` (and `icon_x`) in the YAML and reflash; note the final values in `docs/hardware.md`.
+- [ ] The weather shows as an icon to the right of the temperature (no words), clear of the clock and Wi-Fi. Change the weather entity's state in Developer tools (for example `sunny`, `rainy`, `snowy`, `fog`, `clear-night`): the icon follows. The first build downloads the icon font, so it needs internet access. Adjust `icon_x` / `temp_x` / `temp_w` if it is cramped.
 - [ ] Look at the bottom Tiles in the four-Tile Layout: no Tile corner is clipped by the rounded display corners. If one is, increase `grid_x` / reduce the Cell size and record the fix.
 - [ ] Tap the very bottom edge at the left, centre and right (as low as you can, on the screen edge, not just the Tiles). Bring back the `touch x=... y=...` lines and note which taps registered; the highest y seen is the answer.
 
