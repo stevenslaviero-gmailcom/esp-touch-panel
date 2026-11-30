@@ -11,12 +11,12 @@ substitutions:
   safe_inset: "44"
   # Weather: temperature with its icon just right of it, both clear of the centred clock.
   # Order left to right: clock, temperature, weather icon, Wi-Fi.
-  # Right to left: Wi-Fi icon, battery icon, battery number, weather icon, temperature.
-  wifi_x: "44"   # the Wi-Fi icon's right edge (= safe_inset); the icon is 24 px wide
-  batt_x: "72"   # the battery icon's right edge = wifi_x + 24 + 4
-  bolt_x: "77"   # the bolt (14 px) centred on the battery icon (24 px): batt_x + 5
-  batt_num_x: "102"  # the battery number's right edge = batt_x + 24 + 6
-  icon_x: "136"  # the weather icon's right edge = batt_num_x + 30 (number width) + 4
+  # Right to left: battery icon (in the corner), battery number, Wi-Fi icon, weather icon, temperature.
+  batt_x: "44"   # the battery icon's right edge (= safe_inset); the icon is 24 px wide
+  bolt_x: "49"   # the bolt (14 px) centred on the battery icon (24 px): batt_x + 5
+  batt_num_x: "74"  # the battery number's right edge = batt_x + 24 + 6; the number is 30 px wide
+  wifi_x: "108"  # the Wi-Fi icon's right edge = batt_num_x + 30 + 4
+  icon_x: "136"  # the weather icon's right edge = wifi_x + 24 + 4
   temp_x: "164"  # = icon_x + 28 (24 px icon + 4 px gap): the temperature's right edge
   temp_w: "36"
   # Cells: 2x2 grid between the Status bar and the bottom edge.
