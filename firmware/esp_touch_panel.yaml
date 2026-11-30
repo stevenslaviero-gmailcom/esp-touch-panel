@@ -10,13 +10,14 @@ substitutions:
   # Display corners are rounded and clip content near them. Keep Status bar text this far from the left/right edges. Tune on the device.
   safe_inset: "44"
   # Weather: temperature with its icon just right of it, both clear of the centred clock.
-  # Right to left: battery icon (in the corner), battery number, Wi-Fi icon, weather icon, temperature.
-  batt_x: "44"   # the battery icon's right edge (= safe_inset); the icon is 24 px wide
-  bolt_x: "49"   # the bolt (14 px) centred on the battery icon (24 px): batt_x + 5
-  batt_num_x: "74"  # the battery number's right edge = batt_x + 24 + 6; the number is 30 px wide
-  wifi_x: "108"  # the Wi-Fi icon's right edge = batt_num_x + 30 + 4
-  icon_x: "136"  # the weather icon's right edge = wifi_x + 24 + 4
-  temp_x: "164"  # = icon_x + 28 (24 px icon + 4 px gap): the temperature's right edge
+  # Right to left: battery (drawn horizontally in the corner), battery number, Wi-Fi icon, weather icon, temperature.
+  batt_nub_x: "44"   # the battery's terminal nub (3 px wide): its right edge (= safe_inset)
+  batt_x: "47"       # the battery body (26 x 14 px): its right edge = batt_nub_x + 3
+  bolt_x: "53"       # the vertical bolt (14 px wide) centred on the body: batt_x + 13 - 7
+  batt_num_x: "78"   # the battery number's right edge = batt_x + 26 + 5; the number is 30 px wide
+  wifi_x: "112"      # the Wi-Fi icon's right edge = batt_num_x + 30 + 4
+  icon_x: "140"      # the weather icon's right edge = wifi_x + 24 + 4
+  temp_x: "168"      # = icon_x + 28 (24 px icon + 4 px gap): the temperature's right edge
   temp_w: "36"
   # Cells: 2x2 grid between the Status bar and the bottom edge.
   grid_x: "8"
@@ -74,28 +75,27 @@ script:
           lv_label_set_text(id(status_offline), offline ? LV_SYMBOL_WARNING : "");
           ESP_LOGI("status", "offline=%d", offline);
 
-  # Battery in the Status bar: an icon that empties with the charge (green, red below 15%), a yellow bolt on
-  # it while USB power is connected, and the number beside it (no % sign). Nothing when no battery is fitted.
+  # Battery in the Status bar: a horizontal battery whose fill shrinks with the charge (green, red below
+  # 15%), a yellow bolt on it while USB power is connected, and the number beside it (no % sign).
+  # Nothing is shown when no battery is fitted.
   - id: update_battery
     then:
       - lambda: |-
           float pct = id(battery_pct).state;
+          lv_obj_t *parts[] = {id(status_battery_body), id(status_battery_nub), id(status_battery_fill),
+                               id(status_battery_bolt), id(status_battery)};
           if (std::isnan(pct)) {
-            lv_label_set_text(id(status_battery_icon), "");
-            lv_label_set_text(id(status_battery_bolt), "");
-            lv_label_set_text(id(status_battery), "");
+            for (lv_obj_t *o : parts) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
             return;
           }
-          // Material Design Icons: battery-outline (empty), battery-10 .. battery-90, battery (full).
-          static const char *levels[] = {"\U000F008E", "\U000F007A", "\U000F007B", "\U000F007C", "\U000F007D",
-                                         "\U000F007E", "\U000F007F", "\U000F0080", "\U000F0081", "\U000F0082",
-                                         "\U000F0079"};
-          int step = ((int) pct + 5) / 10;  // nearest ten
-          if (step > 10) step = 10;
-          // Icon green, red below 15%; the number is white, red below 15%.
+          for (lv_obj_t *o : parts) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
           bool low = pct < 15;
-          lv_label_set_text(id(status_battery_icon), levels[step]);
-          lv_obj_set_style_text_color(id(status_battery_icon), lv_color_hex(low ? 0xFF4D4D : 0x3DDC63), 0);
+          // Inside the body's 2 px border the fill area is 22 px wide.
+          int w = ((int) pct * 22 + 50) / 100;
+          if (w > 22) w = 22;
+          if (w < 1) w = 1;
+          lv_obj_set_width(id(status_battery_fill), w);
+          lv_obj_set_style_bg_color(id(status_battery_fill), lv_color_hex(low ? 0xFF4D4D : 0x3DDC63), 0);
           lv_label_set_text(id(status_battery_bolt), id(battery_usb).state ? "\U000F0241" : "");
           char buf[8];
           snprintf(buf, sizeof(buf), "%d", (int) pct);
@@ -303,7 +303,7 @@ sensor:
           const char *icon = pct >= 66 ? "\U000F0928" : (pct >= 33 ? "\U000F0925" : "\U000F091F");
           lv_label_set_text(id(status_wifi), icon);
 
-# Icons for the Status bar (weather, Wi-Fi, battery): only the glyphs used are compiled in. The font is downloaded
+# Icons for the Status bar (weather, Wi-Fi, charging bolt): only the glyphs used are compiled in. The font is downloaded
 # by the build (Device Builder), like any web font.
 font:
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
@@ -311,8 +311,8 @@ font:
     size: 24
     bpp: 4
     glyphs: ["\U000F0599", "\U000F0594", "\U000F0595", "\U000F0590", "\U000F0591", "\U000F0592", "\U000F0593", "\U000F067E", "\U000F0596", "\U000F0597", "\U000F0598", "\U000F067F", "\U000F059D", "\U000F059E", "\U000F05D6",
-             "\U000F0928", "\U000F0925", "\U000F091F",
-             "\U000F008E", "\U000F007A", "\U000F007B", "\U000F007C", "\U000F007D", "\U000F007E", "\U000F007F", "\U000F0080", "\U000F0081", "\U000F0082", "\U000F0079"]
+             "\U000F0928", "\U000F0925", "\U000F091F"]
+
   # The charging bolt drawn over the battery icon: smaller than the icon.
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_bolt
@@ -423,13 +423,39 @@ lvgl:
                   text_font: mdi
                   text: ""
                   text_color: 0xFFFFFF
-              - label:
-                  id: status_battery_icon
+              - obj:
+                  id: status_battery_nub
+                  align: RIGHT_MID
+                  x: -${batt_nub_x}
+                  width: 3
+                  height: 6
+                  radius: 1
+                  bg_color: 0xFFFFFF
+                  border_width: 0
+                  hidden: true
+              - obj:
+                  id: status_battery_body
                   align: RIGHT_MID
                   x: -${batt_x}
-                  text_font: mdi
-                  text: ""
-                  text_color: 0xFFFFFF
+                  width: 26
+                  height: 14
+                  radius: 3
+                  bg_opa: TRANSP
+                  border_width: 2
+                  border_color: 0xFFFFFF
+                  pad_all: 0
+                  scrollable: false
+                  hidden: true
+                  widgets:
+                    - obj:
+                        id: status_battery_fill
+                        align: LEFT_MID
+                        width: 1
+                        height: 10
+                        radius: 1
+                        bg_color: 0x3DDC63
+                        bg_opa: COVER
+                        border_width: 0
               - label:
                   id: status_battery_bolt
                   align: RIGHT_MID
@@ -445,6 +471,7 @@ lvgl:
                   text_align: RIGHT
                   text: ""
                   text_color: 0xFFFFFF
+                  hidden: true
               - label:
                   id: status_temp
                   align: RIGHT_MID
