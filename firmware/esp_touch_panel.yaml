@@ -10,7 +10,6 @@ substitutions:
   # Display corners are rounded and clip content near them. Keep Status bar text this far from the left/right edges. Tune on the device.
   safe_inset: "44"
   # Weather: temperature with its icon just right of it, both clear of the centred clock.
-  # Order left to right: clock, temperature, weather icon, Wi-Fi.
   # Right to left: battery icon (in the corner), battery number, Wi-Fi icon, weather icon, temperature.
   batt_x: "44"   # the battery icon's right edge (= safe_inset); the icon is 24 px wide
   bolt_x: "49"   # the bolt (14 px) centred on the battery icon (24 px): batt_x + 5
