@@ -8,6 +8,8 @@ events into service calls. The Panel never learns entity IDs.
 
 from __future__ import annotations
 
+import logging
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -16,6 +18,7 @@ from .const import CONF_PANEL_NAME, DOMAIN
 from .panel import PanelController
 
 PLATFORMS: list[str] = []
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -26,6 +29,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         manufacturer="ESP Touch Panel",
         model="Waveshare ESP32-S3 Touch AMOLED 2.16",
     )
+    _LOGGER.info("ESP Touch Panel integration %s", await _version(hass))
     controller = PanelController(hass, entry)
     controller.start()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = controller
@@ -42,3 +46,9 @@ async def _reload_on_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN].pop(entry.entry_id, None)
     return True
+
+
+async def _version(hass: HomeAssistant) -> str:
+    from homeassistant.loader import async_get_integration
+
+    return str((await async_get_integration(hass, DOMAIN)).version)

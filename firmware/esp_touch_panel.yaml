@@ -4,6 +4,8 @@
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
+  # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
+  fw_version: "0.6.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -41,6 +43,12 @@ esphome:
   name: ${name}
   friendly_name: ${friendly_name}
   min_version: "2026.10.0"
+  # Shown as the device's firmware version in Home Assistant, and logged at boot.
+  project:
+    name: esp_touch_panel.firmware
+    version: ${fw_version}
+  on_boot:
+    - logger.log: "ESP Touch Panel firmware ${fw_version}"
 
 esp32:
   board: esp32-s3-devkitc-1
