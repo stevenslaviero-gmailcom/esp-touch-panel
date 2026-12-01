@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.8.0"
+  fw_version: "0.8.1"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -425,9 +425,9 @@ api:
                 // Current value as a small marker on the ring: 270 degrees from 135, clockwise.
                 if (has_current && current >= range_min && current <= range_max) {
                   float deg = 135.0f + 270.0f * (current - range_min) / (range_max - range_min);
-                  float r = 93.0f;  // the ring's centre line (ring 200 wide, 14 thick)
+                  float r = 107.0f;  // the ring's centre line (ring 232 wide, 18 thick)
                   lv_obj_set_pos(id(detail_marker), 232 + (int) lroundf(r * cosf(deg * 0.0174533f)) - 6,
-                                 152 + (int) lroundf(r * sinf(deg * 0.0174533f)) - 6);
+                                 162 + (int) lroundf(r * sinf(deg * 0.0174533f)) - 6);
                 } else {
                   lv_obj_add_flag(id(detail_marker), LV_OBJ_FLAG_HIDDEN);
                 }
@@ -436,7 +436,7 @@ api:
               lv_obj_t *labels[] = {id(mode_1_label), id(mode_2_label), id(mode_3_label),
                                     id(mode_4_label), id(mode_5_label), id(mode_6_label)};
               // Up to three buttons per row, each row centred in the 464 px wide view.
-              const int w = 120, h = 44, gap = 8;
+              const int w = 120, h = 36, gap = 6;
               int count = modes.size() > 6 ? 6 : modes.size();
               for (int i = 0; i < 6; i++) {
                 if (i >= count) {
@@ -446,7 +446,7 @@ api:
                 int row = i / 3, in_row = (count - row * 3) > 3 ? 3 : (count - row * 3);
                 int x = (464 - (in_row * w + (in_row - 1) * gap)) / 2 + (i % 3) * (w + gap);
                 lv_obj_remove_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
-                lv_obj_set_pos(buttons[i], x, 292 + row * (h + gap));
+                lv_obj_set_pos(buttons[i], x, 314 + row * (h + gap));
                 lv_label_set_text(labels[i], modes[i].c_str());
                 bool active = i == mode_index;
                 lv_obj_set_style_bg_color(buttons[i], lv_color_hex(active ? 0xF5B83D : 0x2B2F36), 0);
@@ -996,13 +996,13 @@ lvgl:
                   border_width: 0
                   hidden: true
                   clickable: false
-              # Arc control: open ring (gap at the bottom) with a handle, centred at (232, 152) in this view.
+              # Arc control: open ring (gap at the bottom) with a handle, centred at (232, 162) in this view.
               - arc:
                   id: detail_arc
-                  x: 132
-                  y: 52
-                  width: 200
-                  height: 200
+                  x: 116
+                  y: 46
+                  width: 232
+                  height: 232
                   start_angle: 135
                   end_angle: 45
                   adjustable: true
@@ -1010,14 +1010,14 @@ lvgl:
                   max_value: 1
                   value: 0
                   hidden: true
-                  arc_width: 14
+                  arc_width: 18
                   arc_color: 0x2B2F36
                   indicator:
-                    arc_width: 14
+                    arc_width: 18
                     arc_color: 0x6B7280
                   knob:
                     bg_color: 0x6B7280
-                    pad_all: 4
+                    pad_all: 6
                   on_value:
                     - lambda: |-
                         float v = id(arc_min) + x * id(arc_step);
@@ -1033,28 +1033,28 @@ lvgl:
               - label:
                   id: detail_status
                   align: TOP_MID
-                  y: 96
+                  y: 106
                   text: ""
                   text_color: 0x9AA0A8
               - label:
                   id: detail_setpoint
                   align: TOP_MID
-                  y: 128
+                  y: 134
                   text_font: montserrat_48
                   text: ""
                   text_color: 0xFFFFFF
               - label:
                   id: detail_note
                   align: TOP_MID
-                  y: 188
+                  y: 194
                   text: ""
                   text_color: 0x9AA0A8
               - button:
                   id: detail_minus
-                  x: 164
-                  y: 234
-                  width: 64
-                  height: 50
+                  x: 156
+                  y: 258
+                  width: 72
+                  height: 48
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -1067,9 +1067,9 @@ lvgl:
               - button:
                   id: detail_plus
                   x: 236
-                  y: 234
-                  width: 64
-                  height: 50
+                  y: 258
+                  width: 72
+                  height: 48
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -1082,9 +1082,9 @@ lvgl:
               - button:
                   id: mode_1
                   x: 0
-                  y: 292
+                  y: 314
                   width: 120
-                  height: 44
+                  height: 36
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -1097,9 +1097,9 @@ lvgl:
               - button:
                   id: mode_2
                   x: 0
-                  y: 292
+                  y: 314
                   width: 120
-                  height: 44
+                  height: 36
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -1112,9 +1112,9 @@ lvgl:
               - button:
                   id: mode_3
                   x: 0
-                  y: 292
+                  y: 314
                   width: 120
-                  height: 44
+                  height: 36
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -1127,9 +1127,9 @@ lvgl:
               - button:
                   id: mode_4
                   x: 0
-                  y: 292
+                  y: 314
                   width: 120
-                  height: 44
+                  height: 36
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -1142,9 +1142,9 @@ lvgl:
               - button:
                   id: mode_5
                   x: 0
-                  y: 292
+                  y: 314
                   width: 120
-                  height: 44
+                  height: 36
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -1157,9 +1157,9 @@ lvgl:
               - button:
                   id: mode_6
                   x: 0
-                  y: 292
+                  y: 314
                   width: 120
-                  height: 44
+                  height: 36
                   styles: tile_style
                   hidden: true
                   widgets:
