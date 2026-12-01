@@ -12,8 +12,8 @@ from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .const import CONF_PANEL_NAME, CONF_WEATHER, ROOM_PLACEHOLDER
-from .layout import PRESETS, dashboard_from_entry
+from .const import CONF_LAYOUT, CONF_NAME, CONF_PANEL_NAME, CONF_TILES, CONF_WEATHER, ROOM_PLACEHOLDER
+from .layout import PRESETS, dashboards_from_entry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,8 +24,10 @@ MAX_ATTEMPTS = 5
 class PanelController:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
-        self.layout, self.tiles = dashboard_from_entry(entry.data, entry.options)
+        self.dashboards = dashboards_from_entry(entry.data, entry.options)
+        self.current = 0  # index of the Dashboard the Panel shows; Home is 0
         self.weather: str | None = entry.options.get(CONF_WEATHER)
+        self._entities = {e for d in self.dashboards for e in d[CONF_TILES] if e}
         self.node: str = entry.data[CONF_PANEL_NAME].replace("-", "_")
         self._seq = 0
         self.last_acked_seq = 0
@@ -48,14 +50,23 @@ class PanelController:
             bus.async_listen(f"esphome.{self.node}_needs_state", self._on_needs_state),
             bus.async_listen(f"esphome.{self.node}_ack", self._on_ack),
             bus.async_listen(f"esphome.{self.node}_tap", self._on_tap),
+            bus.async_listen(f"esphome.{self.node}_swipe", self._on_swipe),
             async_track_state_change_event(
                 self.hass,
-                [e for e in (*self.tiles, self.weather) if e],
+                [*self._entities, *([self.weather] if self.weather else [])],
                 self._on_state_change,
             ),
         ]
         if self.hass.services.has_service("esphome", self._set_tile_service):
             self._schedule_push()
+
+    @property
+    def layout(self) -> str:
+        return self.dashboards[self.current][CONF_LAYOUT]
+
+    @property
+    def tiles(self) -> list[str | None]:
+        return self.dashboards[self.current][CONF_TILES]
 
     @property
     def _set_tile_service(self) -> str:
@@ -108,7 +119,13 @@ class PanelController:
         for number, entity_id in enumerate(self.tiles, start=1):
             if not await self._call("set_tile", self._tile_payload(number, entity_id)):
                 return False
+        # Last: the Panel tags taps with this index, so it must not change before the Tiles do.
+        await self._call("set_dashboards", self._dashboards_payload())
         return True
+
+    def _dashboards_payload(self) -> dict:
+        """The Dashboard list for the Dashboard bar, and which one the Panel is showing."""
+        return {"names": [d[CONF_NAME] for d in self.dashboards], "current": self.current}
 
     def _status_payload(self) -> dict:
         """Status bar values the Panel cannot know itself (it reads time and Wi-Fi locally)."""
@@ -166,19 +183,33 @@ class PanelController:
             self._schedule_push()
 
     async def _on_status_service_registered(self, event: Event) -> None:
-        """set_status may register after the first push ran: send it alone, without resending Tiles."""
-        if (
-            event.data.get("domain") == "esphome"
-            and event.data.get("service") == f"{self.node}_set_status"
-        ):
+        """set_status / set_dashboards may register after the first push ran: send each alone."""
+        if event.data.get("domain") != "esphome":
+            return
+        service = event.data.get("service")
+        if service == f"{self.node}_set_status":
             await self._call("set_status", self._status_payload())
+        elif service == f"{self.node}_set_dashboards":
+            await self._call("set_dashboards", self._dashboards_payload())
 
     async def _on_needs_state(self, event: Event) -> None:
         if self._push_task is None or self._push_task.done():
             self._schedule_push()
 
     async def _on_state_change(self, event: Event) -> None:
-        self._schedule_push()
+        # Only what is on screen matters; other Dashboards are pushed fresh when reached.
+        if event.data["entity_id"] in (*self.tiles, self.weather):
+            self._schedule_push()
+
+    async def _on_swipe(self, event: Event) -> None:
+        """Swipe left shows the next Dashboard, right the previous; the ends do not wrap."""
+        step = {"left": 1, "right": -1}.get(event.data.get("direction"))
+        if step is None:
+            return
+        target = self.current + step
+        if 0 <= target < len(self.dashboards):
+            self.current = target
+            self._schedule_push()
 
     async def _on_ack(self, event: Event) -> None:
         try:
@@ -193,6 +224,9 @@ class PanelController:
         try:
             tile = int(event.data["tile"])
         except (KeyError, ValueError):
+            return
+        # A tap made just before a swipe took effect belongs to the Dashboard the user saw.
+        if str(event.data.get("dashboard", self.current)) != str(self.current):
             return
         if not 1 <= tile <= len(self.tiles) or not (entity_id := self.tiles[tile - 1]):
             return

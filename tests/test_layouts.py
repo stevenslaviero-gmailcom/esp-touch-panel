@@ -110,10 +110,18 @@ async def test_editing_options_changes_the_panel_without_reconnect(hass, fake_pa
     assert fake_panel.tiles[1]["label"] == LAMPS[2]
 
 
+async def _edit_home(hass, entry):
+    """Open Configure > Edit a Dashboard > Home; returns the Dashboard step's form."""
+    flow = hass.config_entries.options
+    result = await flow.async_init(entry.entry_id)
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "edit_dashboard"})
+    return await flow.async_configure(result["flow_id"], {"dashboard": "0"})
+
+
 async def _options_flow(hass, entry, layout, tiles):
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _edit_home(hass, entry)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"layout": layout}
+        result["flow_id"], {"name": "Home", "layout": layout}
     )
     assert result["step_id"] == "tiles"
     return await hass.config_entries.options.async_configure(
@@ -135,9 +143,9 @@ async def test_owner_picks_a_layout_and_entities_in_the_options_flow(hass, fake_
 
 async def test_options_flow_asks_for_one_entity_per_tile_of_the_layout(hass):
     entry = await setup_panel(hass, "four", [LAMPS[0]])
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _edit_home(hass, entry)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"layout": "stacked"}
+        result["flow_id"], {"name": "Home", "layout": "stacked"}
     )
 
     assert list(result["data_schema"].schema) == ["tile_1", "tile_2"]
@@ -150,7 +158,7 @@ async def test_a_layout_with_no_entities_is_rejected(hass):
 
     assert result["type"] == "form"
     assert result["errors"] == {"base": "no_tiles"}
-    assert entry.options["layout"] == "four"  # unchanged
+    assert "dashboards" not in entry.options  # unchanged
 
 
 async def test_an_entity_the_toggle_tile_cannot_drive_is_rejected(hass):

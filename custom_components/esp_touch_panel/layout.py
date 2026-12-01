@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from .const import CONF_ENTITY_ID, CONF_LAYOUT, CONF_TILES
+from .const import CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_TILES, HOME_NAME
 
 Rect = tuple[int, int, int, int]  # col, row, cols, rows, in Cells
 
@@ -21,6 +21,7 @@ PRESETS: dict[str, tuple[Rect, ...]] = {
     "single": ((0, 0, 2, 2),),
 }
 DEFAULT_LAYOUT = "four"
+MAX_DASHBOARDS = 8
 
 # Entity domains the toggle Tile can drive (other Tile types arrive in later tickets).
 TOGGLE_DOMAINS = ("light", "switch", "input_boolean", "fan")
@@ -39,15 +40,45 @@ def validate(layout: str, tiles: list[str | None]) -> str | None:
     return None
 
 
-def dashboard_from_entry(
+def validate_dashboards(dashboards: list[dict[str, Any]]) -> str | None:
+    """Return an error key if this Dashboard list is invalid, else None."""
+    if not dashboards:
+        return "no_dashboards"
+    if len(dashboards) > MAX_DASHBOARDS:
+        return "too_many_dashboards"
+    for dashboard in dashboards:
+        if not str(dashboard.get(CONF_NAME, "")).strip():
+            return "name_required"
+        if error := validate(dashboard.get(CONF_LAYOUT, ""), list(dashboard.get(CONF_TILES, []))):
+            return error
+    return None
+
+
+def _fit(layout: str, tiles: list[str | None]) -> list[str | None]:
+    tiles = list(tiles) + [None] * (len(PRESETS[layout]) - len(tiles))
+    return tiles[: len(PRESETS[layout])]
+
+
+def dashboards_from_entry(
     data: Mapping[str, Any], options: Mapping[str, Any]
-) -> tuple[str, list[str | None]]:
-    """The configured (layout, entity per Tile). Ticket-01 entries had one entity in data."""
-    if CONF_LAYOUT in options:
-        layout = options[CONF_LAYOUT]
-        tiles = list(options.get(CONF_TILES, []))
+) -> list[dict[str, Any]]:
+    """The configured Dashboards, Home first: [{name, layout, tiles}, ...].
+
+    Entries from before ticket 06 held one Layout in the options (or, from ticket 01, one
+    entity in the data); that is the Home dashboard.
+    """
+    if CONF_DASHBOARDS in options:
+        raw = options[CONF_DASHBOARDS]
+    elif CONF_LAYOUT in options:
+        raw = [{CONF_NAME: HOME_NAME, CONF_LAYOUT: options[CONF_LAYOUT],
+                CONF_TILES: options.get(CONF_TILES, [])}]
     else:
-        layout = DEFAULT_LAYOUT
-        tiles = [data.get(CONF_ENTITY_ID)]
-    tiles += [None] * (len(PRESETS[layout]) - len(tiles))
-    return layout, tiles[: len(PRESETS[layout])]
+        raw = [{CONF_NAME: HOME_NAME, CONF_LAYOUT: DEFAULT_LAYOUT,
+                CONF_TILES: [data.get(CONF_ENTITY_ID)]}]
+    result = []
+    for d in raw:
+        layout = d[CONF_LAYOUT] if d[CONF_LAYOUT] in PRESETS else DEFAULT_LAYOUT
+        result.append(
+            {CONF_NAME: d[CONF_NAME], CONF_LAYOUT: layout, CONF_TILES: _fit(layout, d[CONF_TILES])}
+        )
+    return result

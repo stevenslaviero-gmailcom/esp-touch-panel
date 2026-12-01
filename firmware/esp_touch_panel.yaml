@@ -19,6 +19,8 @@ substitutions:
   icon_x: "140"      # the weather icon's right edge = wifi_x + 24 + 4
   temp_x: "168"      # = icon_x + 28 (24 px icon + 4 px gap): the temperature's right edge
   temp_w: "36"
+  # Dashboard bar: the dots' top edge, in the strip below the Cells (they end at y=440).
+  dots_y: "455"
   # Cells: 2x2 grid between the Status bar and the bottom edge.
   grid_x: "8"
   grid_y: "48"
@@ -75,6 +77,78 @@ script:
           lv_label_set_text(id(status_offline), offline ? LV_SYMBOL_WARNING : "");
           ESP_LOGI("status", "offline=%d", offline);
 
+  # A swipe left or right asks the integration for the next or previous Dashboard (it owns which is current
+  # and what each shows). The Panel changes nothing until the new Layout and Tiles are pushed.
+  - id: swipe
+    parameters:
+      direction: string
+    then:
+      - logger.log:
+          format: "swipe %s"
+          args: ['direction.c_str()']
+      - homeassistant.event:
+          event: esphome.${event_prefix}_swipe
+          data:
+            panel: ${name}
+            direction: !lambda 'return direction;'
+
+  # Remember where a Tile was pressed.
+  - id: note_press
+    then:
+      - lambda: |-
+          lv_point_t p;
+          lv_indev_get_point(lv_indev_active(), &p);
+          id(press_x) = p.x;
+          id(press_y) = p.y;
+
+  # A Tile was released: a tap if the finger stayed put, else it was the start of a swipe and is not a tap.
+  - id: tile_released
+    parameters:
+      tile: int
+    then:
+      - lambda: |-
+          lv_point_t p;
+          lv_indev_get_point(lv_indev_active(), &p);
+          int moved = abs(p.x - id(press_x)) + abs(p.y - id(press_y));
+          if (moved > 24) {
+            ESP_LOGI("tiles", "Tile %d release moved %d px: a swipe, not a tap", tile, moved);
+            return;
+          }
+          ESP_LOGI("tiles", "Tile %d tapped (dashboard %d)", tile, id(current_dashboard));
+          id(send_tap).execute(tile);
+
+  - id: send_tap
+    parameters:
+      tile: int
+    then:
+      - homeassistant.event:
+          event: esphome.${event_prefix}_tap
+          data:
+            panel: ${name}
+            tile: !lambda 'return to_string(tile);'
+            dashboard: !lambda 'return to_string(id(current_dashboard));'
+
+  # Dashboard bar: one dot per Dashboard (up to 8), the current one bright, centred along the bottom.
+  - id: update_dashboard_bar
+    parameters:
+      count: int
+      current: int
+    then:
+      - lambda: |-
+          lv_obj_t *dots[] = {id(dot_1), id(dot_2), id(dot_3), id(dot_4),
+                              id(dot_5), id(dot_6), id(dot_7), id(dot_8)};
+          const int size = 10, gap = 10;
+          int total = count * size + (count - 1) * gap;
+          for (int i = 0; i < 8; i++) {
+            if (i >= count) {
+              lv_obj_add_flag(dots[i], LV_OBJ_FLAG_HIDDEN);
+              continue;
+            }
+            lv_obj_remove_flag(dots[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_pos(dots[i], (480 - total) / 2 + i * (size + gap), ${dots_y});
+            lv_obj_set_style_bg_color(dots[i], lv_color_hex(i == current ? 0xFFFFFF : 0x4A4F57), 0);
+          }
+
   # Battery in the Status bar: a horizontal battery whose fill shrinks with the charge (green, red below
   # 15%), a yellow bolt on it while USB power is connected, and the number beside it (no % sign).
   # Nothing is shown when no battery is fitted.
@@ -108,6 +182,18 @@ globals:
   - id: have_state
     type: bool
     initial_value: "false"
+  # The Dashboard being shown (index, Home = 0), as last pushed by set_dashboards. Sent with every tap
+  # so the integration can ignore a tap made on a Dashboard that a swipe has just replaced.
+  - id: current_dashboard
+    type: int
+    initial_value: "0"
+  # Where the finger went down on a Tile, to tell a tap from a swipe that started on it.
+  - id: press_x
+    type: int
+    initial_value: "0"
+  - id: press_y
+    type: int
+    initial_value: "0"
 
 # Until the integration has pushed state, ask for it every 5 s. Home Assistant drops events
 # until it has subscribed after a connect, so a single announcement can be lost; repeating is
@@ -181,6 +267,28 @@ api:
             }
             ESP_LOGI("tiles", "set_layout %d tiles seq=%d free_internal=%u min_free_ever=%u", (int) visible, seq,
                      (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
+        - homeassistant.event:
+            event: esphome.${event_prefix}_ack
+            data:
+              panel: ${name}
+              seq: !lambda 'return to_string(seq);'
+    # The Dashboard list for the Dashboard bar: names (for later use) and the index being shown.
+    - action: set_dashboards
+      variables:
+        names: string[]
+        current: int
+        seq: int
+      then:
+        - script.execute:
+            id: set_offline
+            offline: false
+        - lambda: |-
+            id(current_dashboard) = current;
+            ESP_LOGI("dashboards", "set_dashboards %d dashboards, showing %d seq=%d", (int) names.size(), current, seq);
+        - script.execute:
+            id: update_dashboard_bar
+            count: !lambda 'return names.size();'
+            current: !lambda 'return current;'
         - homeassistant.event:
             event: esphome.${event_prefix}_ack
             data:
@@ -506,6 +614,104 @@ lvgl:
                   text_font: mdi
                   text: ""
                   text_color: 0xFFFFFF
+        # Dashboard bar: dots along the bottom, one per Dashboard, the current one bright (see update_dashboard_bar).
+        - obj:
+            id: dot_1
+            width: 10
+            height: 10
+            radius: 5
+            bg_color: 0x4A4F57
+            bg_opa: COVER
+            border_width: 0
+            hidden: true
+            clickable: false
+        - obj:
+            id: dot_2
+            width: 10
+            height: 10
+            radius: 5
+            bg_color: 0x4A4F57
+            bg_opa: COVER
+            border_width: 0
+            hidden: true
+            clickable: false
+        - obj:
+            id: dot_3
+            width: 10
+            height: 10
+            radius: 5
+            bg_color: 0x4A4F57
+            bg_opa: COVER
+            border_width: 0
+            hidden: true
+            clickable: false
+        - obj:
+            id: dot_4
+            width: 10
+            height: 10
+            radius: 5
+            bg_color: 0x4A4F57
+            bg_opa: COVER
+            border_width: 0
+            hidden: true
+            clickable: false
+        - obj:
+            id: dot_5
+            width: 10
+            height: 10
+            radius: 5
+            bg_color: 0x4A4F57
+            bg_opa: COVER
+            border_width: 0
+            hidden: true
+            clickable: false
+        - obj:
+            id: dot_6
+            width: 10
+            height: 10
+            radius: 5
+            bg_color: 0x4A4F57
+            bg_opa: COVER
+            border_width: 0
+            hidden: true
+            clickable: false
+        - obj:
+            id: dot_7
+            width: 10
+            height: 10
+            radius: 5
+            bg_color: 0x4A4F57
+            bg_opa: COVER
+            border_width: 0
+            hidden: true
+            clickable: false
+        - obj:
+            id: dot_8
+            width: 10
+            height: 10
+            radius: 5
+            bg_color: 0x4A4F57
+            bg_opa: COVER
+            border_width: 0
+            hidden: true
+            clickable: false
+        # Swipes on the gaps between Tiles and the bottom strip. Tiles carry their own swipe triggers.
+        - obj:
+            id: swipe_area
+            x: 0
+            y: ${status_bar_h}
+            width: 480
+            height: 440
+            bg_opa: TRANSP
+            border_width: 0
+            on_swipe_left:
+              - script.execute:
+                  id: swipe
+                  direction: left
+            on_swipe_right:
+              - script.execute:
+                  id: swipe
+                  direction: right
         # 2x2 grid of Cells below the Status bar: 4 x 1x1 Tiles
         - button:
             id: tile_1
@@ -516,13 +722,20 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_1_label, text: "Tile 1", align: CENTER}
-            on_click:
-              - logger.log: "Tile 1 tapped"
-              - homeassistant.event:
-                  event: esphome.${event_prefix}_tap
-                  data:
-                    panel: ${name}
-                    tile: "1"
+            on_press:
+              - script.execute: note_press
+            on_release:
+              - script.execute:
+                  id: tile_released
+                  tile: 1
+            on_swipe_left:
+              - script.execute:
+                  id: swipe
+                  direction: left
+            on_swipe_right:
+              - script.execute:
+                  id: swipe
+                  direction: right
         - button:
             id: tile_2
             x: 244
@@ -532,13 +745,20 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_2_label, text: "Tile 2", align: CENTER}
-            on_click:
-              - logger.log: "Tile 2 tapped"
-              - homeassistant.event:
-                  event: esphome.${event_prefix}_tap
-                  data:
-                    panel: ${name}
-                    tile: "2"
+            on_press:
+              - script.execute: note_press
+            on_release:
+              - script.execute:
+                  id: tile_released
+                  tile: 2
+            on_swipe_left:
+              - script.execute:
+                  id: swipe
+                  direction: left
+            on_swipe_right:
+              - script.execute:
+                  id: swipe
+                  direction: right
         - button:
             id: tile_3
             x: 8
@@ -548,13 +768,20 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_3_label, text: "Tile 3", align: CENTER}
-            on_click:
-              - logger.log: "Tile 3 tapped"
-              - homeassistant.event:
-                  event: esphome.${event_prefix}_tap
-                  data:
-                    panel: ${name}
-                    tile: "3"
+            on_press:
+              - script.execute: note_press
+            on_release:
+              - script.execute:
+                  id: tile_released
+                  tile: 3
+            on_swipe_left:
+              - script.execute:
+                  id: swipe
+                  direction: left
+            on_swipe_right:
+              - script.execute:
+                  id: swipe
+                  direction: right
         - button:
             id: tile_4
             x: 244
@@ -564,10 +791,17 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_4_label, text: "Tile 4", align: CENTER}
-            on_click:
-              - logger.log: "Tile 4 tapped"
-              - homeassistant.event:
-                  event: esphome.${event_prefix}_tap
-                  data:
-                    panel: ${name}
-                    tile: "4"
+            on_press:
+              - script.execute: note_press
+            on_release:
+              - script.execute:
+                  id: tile_released
+                  tile: 4
+            on_swipe_left:
+              - script.execute:
+                  id: swipe
+                  direction: left
+            on_swipe_right:
+              - script.execute:
+                  id: swipe
+                  direction: right

@@ -4,20 +4,65 @@
       "user": {
         "title": "Add a Panel",
         "description": "Enter the ESPHome device name of the Panel. You choose its Layout and Tile entities afterwards, under Configure.",
-        "data": { "panel_name": "Panel name (ESPHome node name)" }
+        "data": {
+          "panel_name": "Panel name (ESPHome node name)"
+        }
       }
     },
-    "abort": { "already_configured": "This Panel is already added." }
+    "abort": {
+      "already_configured": "This Panel is already added."
+    }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Layout",
-        "description": "Choose how Tiles fill the screen.",
-        "data": { "layout": "Layout", "weather": "Weather entity (shown in the Status bar)" }
+        "title": "Dashboards",
+        "description": "Home is always the first Dashboard. You can have up to 8.",
+        "menu_options": {
+          "add_dashboard": "Add a Dashboard",
+          "edit_dashboard": "Edit or rename a Dashboard",
+          "remove_dashboard": "Remove a Dashboard",
+          "move_dashboard": "Change the order of Dashboards",
+          "weather": "Weather entity for the Status bar"
+        }
+      },
+      "weather": {
+        "title": "Weather",
+        "data": {
+          "weather": "Weather entity (shown in the Status bar)"
+        }
+      },
+      "edit_dashboard": {
+        "title": "Edit a Dashboard",
+        "data": {
+          "dashboard": "Dashboard"
+        }
+      },
+      "remove_dashboard": {
+        "title": "Remove a Dashboard",
+        "description": "Home cannot be removed.",
+        "data": {
+          "dashboard": "Dashboard"
+        }
+      },
+      "move_dashboard": {
+        "title": "Change the order",
+        "description": "Home always stays first. Pick a Dashboard and the position to move it to.",
+        "data": {
+          "dashboard": "Dashboard",
+          "position": "New position"
+        }
+      },
+      "dashboard": {
+        "title": "Dashboard",
+        "description": "Name the Dashboard and choose how Tiles fill the screen.",
+        "data": {
+          "name": "Name",
+          "layout": "Layout"
+        }
       },
       "tiles": {
-        "title": "Tiles",
+        "title": "Tiles of {name}",
         "description": "Pick the entity for each of the {count} Tiles, in reading order (left to right, then top to bottom; for side-by-side layouts, left then right). Leave a Tile empty to show \"Not set\".",
         "data": {
           "tile_1": "Tile 1",
@@ -31,7 +76,10 @@
       "no_tiles": "Pick an entity for at least one Tile.",
       "unsupported_entity": "That entity cannot be shown on a toggle Tile.",
       "wrong_tile_count": "The number of Tiles does not match the Layout.",
-      "unknown_layout": "Unknown Layout."
+      "unknown_layout": "Unknown Layout.",
+      "name_required": "Give the Dashboard a name.",
+      "too_many_dashboards": "There can be at most 8 Dashboards.",
+      "no_dashboards": "There must be at least one Dashboard."
     }
   },
   "selector": {

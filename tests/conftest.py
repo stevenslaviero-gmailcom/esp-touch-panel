@@ -21,6 +21,7 @@ class FakePanel:
         self.tile_pushes: list[dict] = []
         self.layout_pushes: list[dict] = []
         self.status_pushes: list[dict] = []
+        self.dashboard_pushes: list[dict] = []
         self.ignore_next_pushes = 0  # simulate pushes the Panel is not yet ready for
         self.connected = False
 
@@ -29,6 +30,12 @@ class FakePanel:
         """The Cell rectangles (col, row, cols, rows) of the last pushed Layout."""
         flat = self.layout_pushes[-1]["rects"]
         return [tuple(flat[i : i + 4]) for i in range(0, len(flat), 4)]
+
+    @property
+    def dashboards(self) -> dict:
+        """The last pushed Dashboard list: {"names": [...], "current": index}."""
+        push = self.dashboard_pushes[-1]
+        return {"names": list(push["names"]), "current": push["current"]}
 
     @property
     def tiles(self) -> dict[int, dict]:
@@ -49,6 +56,15 @@ class FakePanel:
             self.ignore_next_pushes -= 1
             return
         self.status_pushes.append(dict(call.data))
+        self.hass.bus.async_fire(
+            "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
+        )
+
+    async def _on_set_dashboards(self, call: ServiceCall) -> None:
+        if self.ignore_next_pushes > 0:
+            self.ignore_next_pushes -= 1
+            return
+        self.dashboard_pushes.append(dict(call.data))
         self.hass.bus.async_fire(
             "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
         )
@@ -76,6 +92,9 @@ class FakePanel:
         self.hass.services.async_register(
             "esphome", f"{NODE}_set_status", self._on_set_status
         )
+        self.hass.services.async_register(
+            "esphome", f"{NODE}_set_dashboards", self._on_set_dashboards
+        )
         await self.hass.async_block_till_done()
 
     async def connect_old_firmware(self) -> None:
@@ -96,13 +115,25 @@ class FakePanel:
             self.hass.services.async_remove("esphome", f"{NODE}_set_tile")
             self.hass.services.async_remove("esphome", f"{NODE}_set_layout")
             self.hass.services.async_remove("esphome", f"{NODE}_set_status")
+            self.hass.services.async_remove("esphome", f"{NODE}_set_dashboards")
             self.connected = False
 
-    async def tap(self, tile: int) -> None:
+    async def tap(self, tile: int, dashboard: int | None = None) -> None:
+        """Tap a Tile; like the firmware, report which Dashboard the Panel was showing."""
+        if dashboard is None:
+            dashboard = self.dashboards["current"] if self.dashboard_pushes else 0
         self.hass.bus.async_fire(
-            "esphome.esp_touch_panel_tap", {"panel": NODE, "tile": str(tile)}
+            "esphome.esp_touch_panel_tap",
+            {"panel": NODE, "tile": str(tile), "dashboard": str(dashboard)},
         )
         await self.hass.async_block_till_done()
+
+    async def swipe(self, direction: str) -> None:
+        """The user swipes the screen: "left" goes to the next Dashboard, "right" the previous."""
+        self.hass.bus.async_fire(
+            "esphome.esp_touch_panel_swipe", {"panel": NODE, "direction": direction}
+        )
+        await self.hass.async_block_till_done(wait_background_tasks=True)
 
 
 @pytest.fixture(autouse=True)

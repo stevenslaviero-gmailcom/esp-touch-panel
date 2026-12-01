@@ -14,14 +14,25 @@ from homeassistant.config_entries import (
 from homeassistant.helpers import selector
 
 from .const import (
+    CONF_DASHBOARDS,
     CONF_LAYOUT,
+    CONF_NAME,
     CONF_PANEL_NAME,
     CONF_TILES,
     CONF_WEATHER,
     DEFAULT_PANEL_NAME,
     DOMAIN,
+    HOME_NAME,
 )
-from .layout import DEFAULT_LAYOUT, PRESETS, TOGGLE_DOMAINS, dashboard_from_entry, validate
+from .layout import (
+    DEFAULT_LAYOUT,
+    MAX_DASHBOARDS,
+    PRESETS,
+    TOGGLE_DOMAINS,
+    dashboards_from_entry,
+    validate,
+    validate_dashboards,
+)
 
 
 class EspTouchPanelConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -40,7 +51,7 @@ class EspTouchPanelConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_create_entry(
                 title=user_input[CONF_PANEL_NAME],
                 data=user_input,
-                options={CONF_LAYOUT: DEFAULT_LAYOUT, CONF_TILES: [None] * 4},
+                options={CONF_DASHBOARDS: [{CONF_NAME: HOME_NAME, CONF_LAYOUT: DEFAULT_LAYOUT, CONF_TILES: [None] * 4}]},
             )
         return self.async_show_form(
             step_id="user",
@@ -51,57 +62,137 @@ class EspTouchPanelConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class EspTouchPanelOptionsFlow(OptionsFlow):
-    """Pick a Layout preset, then an entity for each of its Tiles."""
+    """Manage Dashboards: add, edit (rename, Layout, Tile entities), remove, reorder; set the weather.
+
+    Home is always the first Dashboard: it cannot be removed or moved, and nothing goes before it.
+    Each Configure session makes one change and saves the whole Dashboard list.
+    """
 
     def __init__(self) -> None:
+        self._dashboards: list[dict[str, Any]] | None = None
+        self._editing: int | None = None  # index being edited; None while adding
+        self._name = ""
         self._layout = DEFAULT_LAYOUT
-        self._weather: str | None = None
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> Any:
-        current, _ = dashboard_from_entry(self.config_entry.data, self.config_entry.options)
+    @property
+    def dashboards(self) -> list[dict[str, Any]]:
+        if self._dashboards is None:
+            self._dashboards = dashboards_from_entry(
+                self.config_entry.data, self.config_entry.options
+            )
+        return self._dashboards
+
+    def _save(self) -> Any:
+        data = {CONF_DASHBOARDS: self.dashboards}
+        if weather := self.config_entry.options.get(CONF_WEATHER):
+            data[CONF_WEATHER] = weather
+        return self.async_create_entry(data=data)
+
+    def _choices(self, first: int = 0) -> selector.SelectSelector:
+        """Dashboards by index (as text), from `first`: Home (0) is left out where it is protected."""
+        return selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[
+                    {"value": str(i), "label": d[CONF_NAME]}
+                    for i, d in enumerate(self.dashboards)
+                    if i >= first
+                ],
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        )
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> Any:
+        options = []
+        if len(self.dashboards) < MAX_DASHBOARDS:
+            options.append("add_dashboard")
+        options.append("edit_dashboard")
+        if len(self.dashboards) > 1:
+            options += ["remove_dashboard", "move_dashboard"]
+        options.append("weather")
+        return self.async_show_menu(step_id="init", menu_options=options)
+
+    async def async_step_weather(self, user_input: dict[str, Any] | None = None) -> Any:
         if user_input is not None:
-            self._layout = user_input[CONF_LAYOUT]
-            self._weather = user_input.get(CONF_WEATHER)
-            return await self.async_step_tiles()
+            data = {CONF_DASHBOARDS: self.dashboards}
+            if weather := user_input.get(CONF_WEATHER):
+                data[CONF_WEATHER] = weather
+            return self.async_create_entry(data=data)
         return self.async_show_form(
-            step_id="init",
+            step_id="weather",
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema(
+                    {
+                        vol.Optional(CONF_WEATHER): selector.EntitySelector(
+                            selector.EntitySelectorConfig(domain="weather")
+                        )
+                    }
+                ),
+                {CONF_WEATHER: self.config_entry.options.get(CONF_WEATHER)},
+            ),
+        )
+
+    async def async_step_add_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
+        self._editing = None
+        self._name = f"Dashboard {len(self.dashboards) + 1}"
+        self._layout = DEFAULT_LAYOUT
+        return await self.async_step_dashboard()
+
+    async def async_step_edit_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
+        if user_input is not None:
+            self._editing = int(user_input["dashboard"])
+            self._name = self.dashboards[self._editing][CONF_NAME]
+            self._layout = self.dashboards[self._editing][CONF_LAYOUT]
+            return await self.async_step_dashboard()
+        return self.async_show_form(
+            step_id="edit_dashboard",
+            data_schema=vol.Schema({vol.Required("dashboard"): self._choices()}),
+        )
+
+    async def async_step_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
+        """Name and Layout of the Dashboard being added or edited."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not user_input[CONF_NAME].strip():
+                errors["base"] = "name_required"
+            else:
+                self._name = user_input[CONF_NAME].strip()
+                self._layout = user_input[CONF_LAYOUT]
+                return await self.async_step_tiles()
+        return self.async_show_form(
+            step_id="dashboard",
+            errors=errors,
+            data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_LAYOUT, default=current): selector.SelectSelector(
+                    vol.Required(CONF_NAME, default=self._name): str,
+                    vol.Required(CONF_LAYOUT, default=self._layout): selector.SelectSelector(
                         selector.SelectSelectorConfig(
                             options=list(PRESETS),
                             translation_key="layout",
                             mode=selector.SelectSelectorMode.DROPDOWN,
                         )
                     ),
-                    vol.Optional(CONF_WEATHER): selector.EntitySelector(
-                        selector.EntitySelectorConfig(domain="weather")
-                    ),
                 }
-                ),
-                {CONF_WEATHER: self.config_entry.options.get(CONF_WEATHER)},
             ),
         )
 
-    async def async_step_tiles(
-        self, user_input: dict[str, Any] | None = None
-    ) -> Any:
+    async def async_step_tiles(self, user_input: dict[str, Any] | None = None) -> Any:
         count = len(PRESETS[self._layout])
         keys = [f"tile_{i}" for i in range(1, count + 1)]
         errors: dict[str, str] = {}
         if user_input is not None:
             tiles = [user_input.get(key) for key in keys]
-            if error := validate(self._layout, tiles):
+            dashboard = {CONF_NAME: self._name, CONF_LAYOUT: self._layout, CONF_TILES: tiles}
+            updated = list(self.dashboards)
+            if self._editing is None:
+                updated.append(dashboard)
+            else:
+                updated[self._editing] = dashboard
+            if error := validate(self._layout, tiles) or validate_dashboards(updated):
                 errors["base"] = error
             else:
-                data = {CONF_LAYOUT: self._layout, CONF_TILES: tiles}
-                if self._weather:
-                    data[CONF_WEATHER] = self._weather
-                return self.async_create_entry(data=data)
-        _, current = dashboard_from_entry(self.config_entry.data, self.config_entry.options)
+                self._dashboards = updated
+                return self._save()
+        current = [] if self._editing is None else self.dashboards[self._editing][CONF_TILES]
         current = (current + [None] * count)[:count]
         picker = selector.EntitySelector(
             selector.EntitySelectorConfig(domain=list(TOGGLE_DOMAINS))
@@ -112,5 +203,35 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             step_id="tiles",
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors=errors,
-            description_placeholders={"count": str(count)},
+            description_placeholders={"count": str(count), "name": self._name},
+        )
+
+    async def async_step_remove_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
+        if user_input is not None:
+            del self.dashboards[int(user_input["dashboard"])]
+            return self._save()
+        return self.async_show_form(
+            step_id="remove_dashboard",
+            data_schema=vol.Schema({vol.Required("dashboard"): self._choices(first=1)}),
+        )
+
+    async def async_step_move_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
+        """Move a Dashboard to a position (1-based). Home is position 1 and stays there."""
+        if user_input is not None:
+            moved = self.dashboards.pop(int(user_input["dashboard"]))
+            self.dashboards.insert(int(user_input["position"]) - 1, moved)
+            return self._save()
+        positions = [str(p) for p in range(2, len(self.dashboards) + 1)]
+        return self.async_show_form(
+            step_id="move_dashboard",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("dashboard"): self._choices(first=1),
+                    vol.Required("position"): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=positions, mode=selector.SelectSelectorMode.DROPDOWN
+                        )
+                    ),
+                }
+            ),
         )

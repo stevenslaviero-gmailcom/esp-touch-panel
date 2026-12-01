@@ -85,10 +85,10 @@ async def test_options_flow_accepts_a_weather_entity(hass):
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"layout": "four", "weather": WEATHER}
+        result["flow_id"], {"next_step_id": "weather"}
     )
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"tile_1": "light.lamp"}
+        result["flow_id"], {"weather": WEATHER}
     )
 
     assert result["type"] == "create_entry"
