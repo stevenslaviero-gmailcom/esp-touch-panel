@@ -125,6 +125,20 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Disable or remove a sensor, scene or script entity (or point a Tile at a missing one): the Tile shows "Unavailable".
 - [x] A light Tile on the same Dashboard still toggles.
 
+## Ticket 08 checklist (Detail view and the climate Tile)
+
+Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.8.0`), then flash the new firmware (0.7.0; the boot log shows `ESP Touch Panel firmware 0.7.0`). Under **Configure**, put a climate entity on a Dashboard next to a light. With the Logs view open:
+
+- [ ] The climate Tile shows its name with the mode and setpoint (for example `Heat 20°`), amber when not off.
+- [ ] Tap it: a Detail view fills the Dashboard area with the name, `Now N°`, the setpoint large between `-` and `+`, and a button per mode with the current one amber. Nothing is clipped at the rounded corners (the back button top-left, the second row of mode buttons at the bottom); if it is, inset the view or the controls and record the fix. The log shows `set_detail kind='climate'`.
+- [ ] `+` and `-` change the setpoint by one step; check the entity in Home Assistant, and that the screen follows. It stops at the entity's min and max.
+- [ ] A mode button changes the mode in Home Assistant and the amber button moves.
+- [ ] Change the setpoint or mode from Home Assistant itself: the open Detail view updates.
+- [ ] Swiping or touching where Tiles are does nothing while it is open. `< Back` returns to the Dashboard with the Tiles current.
+- [ ] Open it, stop Home Assistant: the view greys and does not respond; start it again: the Detail view is still open and current.
+- [ ] Reset the Panel with a Detail view open: it comes back showing the same Detail view (the integration keeps it open), and `< Back` still works.
+- [ ] A light Tile on the same Dashboard still toggles.
+
 ## Running the automated tests
 
 ```bash

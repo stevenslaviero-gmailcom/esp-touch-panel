@@ -13,12 +13,27 @@ from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import CONF_LAYOUT, CONF_NAME, CONF_PANEL_NAME, CONF_TILES, CONF_WEATHER, ROOM_PLACEHOLDER
-from .layout import PRESETS, RUN_DOMAINS, SENSOR_DOMAINS, dashboards_from_entry
+from .layout import DETAIL_DOMAINS, PRESETS, RUN_DOMAINS, SENSOR_DOMAINS, dashboards_from_entry
 
 _LOGGER = logging.getLogger(__name__)
 
 ACK_TIMEOUT = 2.0  # seconds to wait for the Panel to ack a push before resending
 MAX_ATTEMPTS = 5
+MAX_MODES = 6  # mode buttons the Panel's Detail view has room for
+
+HVAC_MODE_NAMES = {
+    "off": "Off", "heat": "Heat", "cool": "Cool", "heat_cool": "Heat/Cool",
+    "auto": "Auto", "dry": "Dry", "fan_only": "Fan",
+}
+
+
+def _mode_name(mode: str) -> str:
+    return HVAC_MODE_NAMES.get(mode, mode.replace("_", " ").capitalize())
+
+
+def _temp(value: float) -> str:
+    """A temperature without a pointless trailing .0."""
+    return f"{round(float(value), 1):g}"
 
 
 class PanelController:
@@ -26,6 +41,10 @@ class PanelController:
         self.hass = hass
         self.dashboards = dashboards_from_entry(entry.data, entry.options)
         self.current = 0  # index of the Dashboard the Panel shows; Home is 0
+        self.detail: str | None = None  # entity whose Detail view the Panel shows, if any
+        # Setpoint last requested from the Detail view, until the entity reports a new state:
+        # quick taps on + / - build on it instead of repeating the same step.
+        self._requested_setpoint: float | None = None
         self.weather: str | None = entry.options.get(CONF_WEATHER)
         self._entities = {e for d in self.dashboards for e in d[CONF_TILES] if e}
         self.node: str = entry.data[CONF_PANEL_NAME].replace("-", "_")
@@ -51,6 +70,7 @@ class PanelController:
             bus.async_listen(f"esphome.{self.node}_ack", self._on_ack),
             bus.async_listen(f"esphome.{self.node}_tap", self._on_tap),
             bus.async_listen(f"esphome.{self.node}_swipe", self._on_swipe),
+            bus.async_listen(f"esphome.{self.node}_detail", self._on_detail),
             async_track_state_change_event(
                 self.hass,
                 [*self._entities, *([self.weather] if self.weather else [])],
@@ -121,7 +141,43 @@ class PanelController:
                 return False
         # Last: the Panel tags taps with this index, so it must not change before the Tiles do.
         await self._call("set_dashboards", self._dashboards_payload())
+        # Firmware older than ticket 08 has no set_detail: its Tiles still work without one.
+        await self._call("set_detail", self._detail_payload())
         return True
+
+    def _detail_payload(self) -> dict:
+        """The Detail view to show; an empty kind means the Dashboard is showing."""
+        payload = {"kind": "", "title": "", "status": "", "setpoint": "", "unit": "",
+                   "modes": [], "mode_index": -1}
+        if self.detail is None:
+            return payload
+        state = self.hass.states.get(self.detail)
+        payload["kind"] = "climate"
+        payload["title"] = state.name if state else self.detail
+        if state is None or state.state in ("unavailable", "unknown"):
+            payload["status"] = "Unavailable"
+            return payload
+        attrs = state.attributes
+        if (target := self._number(attrs.get("temperature"))) is not None:
+            payload["setpoint"] = _temp(target)
+            payload["unit"] = self.hass.config.units.temperature_unit
+        if (now := self._number(attrs.get("current_temperature"))) is not None:
+            payload["status"] = f"Now {_temp(now)}°"
+        modes = self._hvac_modes(state)
+        payload["modes"] = [_mode_name(m) for m in modes]
+        payload["mode_index"] = modes.index(state.state) if state.state in modes else -1
+        return payload
+
+    @staticmethod
+    def _number(value) -> float | None:
+        try:
+            return None if value is None else float(value)
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _hvac_modes(state: State) -> list[str]:
+        return [str(m) for m in (state.attributes.get("hvac_modes") or [])][:MAX_MODES]
 
     def _dashboards_payload(self) -> dict:
         """The Dashboard list for the Dashboard bar, and which one the Panel is showing."""
@@ -150,6 +206,11 @@ class PanelController:
             is_on = False
             unit = state.attributes.get("unit_of_measurement")
             value = f"{state.state} {unit}" if unit else state.state
+        elif domain in DETAIL_DOMAINS:
+            is_on = state.state != "off"
+            value = _mode_name(state.state)
+            if is_on and (target := self._number(state.attributes.get("temperature"))) is not None:
+                value = f"{value} {_temp(target)}°"
         elif domain in RUN_DOMAINS:
             is_on, value = False, domain.capitalize()
         else:
@@ -197,6 +258,8 @@ class PanelController:
             await self._call("set_status", self._status_payload())
         elif service == f"{self.node}_set_dashboards":
             await self._call("set_dashboards", self._dashboards_payload())
+        elif service == f"{self.node}_set_detail":
+            await self._call("set_detail", self._detail_payload())
 
     async def _on_needs_state(self, event: Event) -> None:
         if self._push_task is None or self._push_task.done():
@@ -204,13 +267,15 @@ class PanelController:
 
     async def _on_state_change(self, event: Event) -> None:
         # Only what is on screen matters; other Dashboards are pushed fresh when reached.
-        if event.data["entity_id"] in (*self.tiles, self.weather):
+        if event.data["entity_id"] == self.detail:
+            self._requested_setpoint = None
+        if event.data["entity_id"] in (*self.tiles, self.weather, self.detail):
             self._schedule_push()
 
     async def _on_swipe(self, event: Event) -> None:
         """Swipe left shows the next Dashboard, right the previous; the ends do not wrap."""
         step = {"left": 1, "right": -1}.get(event.data.get("direction"))
-        if step is None:
+        if step is None or self.detail:  # a Detail view covers the Dashboard
             return
         target = self.current + step
         if 0 <= target < len(self.dashboards):
@@ -234,12 +299,63 @@ class PanelController:
         # A tap made just before a swipe took effect belongs to the Dashboard the user saw.
         if str(event.data.get("dashboard", self.current)) != str(self.current):
             return
-        if not 1 <= tile <= len(self.tiles) or not (entity_id := self.tiles[tile - 1]):
+        if self.detail or not 1 <= tile <= len(self.tiles) or not (entity_id := self.tiles[tile - 1]):
             return
         domain = entity_id.split(".", 1)[0]
         if domain in SENSOR_DOMAINS:
             return
+        if domain in DETAIL_DOMAINS:
+            self.detail = entity_id
+            self._schedule_push()
+            return
         service = "turn_on" if domain in RUN_DOMAINS else "toggle"
         await self.hass.services.async_call(
             domain, service, {"entity_id": entity_id}, blocking=False
+        )
+
+    async def _on_detail(self, event: Event) -> None:
+        """A control in the open Detail view: back, setpoint up/down, or a mode button."""
+        if self.detail is None:
+            return
+        action = event.data.get("action")
+        if action == "back":
+            self.detail = None
+            self._requested_setpoint = None
+            self._schedule_push()
+            return
+        state = self.hass.states.get(self.detail)
+        if state is None or state.state in ("unavailable", "unknown"):
+            return
+        if action in ("up", "down"):
+            await self._step_setpoint(state, 1 if action == "up" else -1)
+        elif action == "mode":
+            modes = self._hvac_modes(state)
+            try:
+                mode = modes[int(event.data["index"])]
+            except (KeyError, ValueError, IndexError):
+                return
+            await self.hass.services.async_call(
+                "climate", "set_hvac_mode",
+                {"entity_id": self.detail, "hvac_mode": mode}, blocking=False,
+            )
+
+    async def _step_setpoint(self, state: State, direction: int) -> None:
+        target = self._number(state.attributes.get("temperature"))
+        if target is None:
+            return
+        if self._requested_setpoint is not None:
+            target = self._requested_setpoint
+        fahrenheit = self.hass.config.units.temperature_unit == "°F"
+        step = self._number(state.attributes.get("target_temp_step")) or (1.0 if fahrenheit else 0.5)
+        new = round(target + direction * step, 2)
+        low = self._number(state.attributes.get("min_temp"))
+        high = self._number(state.attributes.get("max_temp"))
+        if low is not None:
+            new = max(new, low)
+        if high is not None:
+            new = min(new, high)
+        self._requested_setpoint = new
+        await self.hass.services.async_call(
+            "climate", "set_temperature",
+            {"entity_id": state.entity_id, "temperature": new}, blocking=False,
         )

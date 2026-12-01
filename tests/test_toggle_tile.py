@@ -75,7 +75,7 @@ async def test_entity_change_pushes_new_state_and_panel_acks(hass, fake_panel):
     tile_1 = [p for p in fake_panel.tile_pushes if p["index"] == 1]
     assert [p["is_on"] for p in tile_1] == [False, True]
     assert tile_1[-1]["value"] == "On"
-    last_seq = max(p["seq"] for p in [*fake_panel.tile_pushes, *fake_panel.dashboard_pushes])
+    last_seq = max(p["seq"] for p in [*fake_panel.tile_pushes, *fake_panel.dashboard_pushes, *fake_panel.detail_pushes])
     assert hass.data["esp_touch_panel"][entry.entry_id].last_acked_seq == last_seq
 
 

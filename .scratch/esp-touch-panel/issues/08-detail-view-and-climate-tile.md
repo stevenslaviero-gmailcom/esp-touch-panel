@@ -6,9 +6,13 @@
 
 **Status:** ready-for-agent
 
-- [ ] Tapping a climate Tile opens its Detail view; a visible control returns to the Dashboard
-- [ ] The owner can change the setpoint and mode, and the change reaches the climate entity
-- [ ] State changed elsewhere updates the open Detail view
+- [x] Tapping a climate Tile opens its Detail view; a visible control returns to the Dashboard
+- [x] The owner can change the setpoint and mode, and the change reaches the climate entity
+- [x] State changed elsewhere updates the open Detail view
 - [ ] The Detail view stays inside the Safe area
-- [ ] Integration tests (fake Panel) cover the Detail view's pushed state and the resulting service calls
+- [x] Integration tests (fake Panel) cover the Detail view's pushed state and the resulting service calls
 - [ ] Verified on the device
+
+## Comments
+
+Implemented: integration 0.8.0, firmware 0.7.0. Protocol adds the `set_detail` action (pushed with every full push; empty `kind` = Dashboard) and a `detail` event (`back`, `up`, `down`, `mode` + `index`). A push-protocol change: update both parts together. Firmware passes `esphome config` but is not compiled or run on the device; on-device box left open (checklist in `docs/testing.md`).

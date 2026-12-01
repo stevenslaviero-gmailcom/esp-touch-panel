@@ -22,6 +22,7 @@ class FakePanel:
         self.layout_pushes: list[dict] = []
         self.status_pushes: list[dict] = []
         self.dashboard_pushes: list[dict] = []
+        self.detail_pushes: list[dict] = []
         self.ignore_next_pushes = 0  # simulate pushes the Panel is not yet ready for
         self.connected = False
 
@@ -69,6 +70,15 @@ class FakePanel:
             "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
         )
 
+    async def _on_set_detail(self, call: ServiceCall) -> None:
+        if self.ignore_next_pushes > 0:
+            self.ignore_next_pushes -= 1
+            return
+        self.detail_pushes.append(dict(call.data))
+        self.hass.bus.async_fire(
+            "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
+        )
+
     async def _on_set_tile(self, call: ServiceCall) -> None:
         if self.ignore_next_pushes > 0:
             self.ignore_next_pushes -= 1
@@ -95,6 +105,7 @@ class FakePanel:
         self.hass.services.async_register(
             "esphome", f"{NODE}_set_dashboards", self._on_set_dashboards
         )
+        self.hass.services.async_register("esphome", f"{NODE}_set_detail", self._on_set_detail)
         await self.hass.async_block_till_done()
 
     async def connect_old_firmware(self) -> None:
@@ -116,6 +127,7 @@ class FakePanel:
             self.hass.services.async_remove("esphome", f"{NODE}_set_layout")
             self.hass.services.async_remove("esphome", f"{NODE}_set_status")
             self.hass.services.async_remove("esphome", f"{NODE}_set_dashboards")
+            self.hass.services.async_remove("esphome", f"{NODE}_set_detail")
             self.connected = False
 
     async def tap(self, tile: int, dashboard: int | None = None) -> None:
@@ -127,6 +139,19 @@ class FakePanel:
             {"panel": NODE, "tile": str(tile), "dashboard": str(dashboard)},
         )
         await self.hass.async_block_till_done()
+
+    @property
+    def detail(self) -> dict:
+        """The last pushed Detail view; its `kind` is empty when the Panel shows the Dashboard."""
+        return self.detail_pushes[-1]
+
+    async def detail_action(self, action: str, index: int | None = None) -> None:
+        """The user touches a control in the Detail view: back, up, down, or mode `index`."""
+        data = {"panel": NODE, "action": action}
+        if index is not None:
+            data["index"] = str(index)
+        self.hass.bus.async_fire("esphome.esp_touch_panel_detail", data)
+        await self.hass.async_block_till_done(wait_background_tasks=True)
 
     async def swipe(self, direction: str) -> None:
         """The user swipes the screen: "left" goes to the next Dashboard, "right" the previous."""

@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 08 adds the Detail view (climate). No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.6.2"
+  fw_version: "0.7.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -82,6 +82,13 @@ script:
             if (offline) lv_obj_remove_flag(btn, LV_OBJ_FLAG_CLICKABLE);
             else lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
           }
+          lv_obj_t *detail_buttons[] = {id(detail_back), id(detail_minus), id(detail_plus),
+              id(mode_1), id(mode_2), id(mode_3), id(mode_4), id(mode_5), id(mode_6)};
+          lv_obj_set_style_opa(id(detail), offline ? LV_OPA_40 : LV_OPA_COVER, 0);
+          for (lv_obj_t *btn : detail_buttons) {
+            if (offline) lv_obj_remove_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+            else lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+          }
           lv_label_set_text(id(status_offline), offline ? LV_SYMBOL_WARNING : "");
           ESP_LOGI("status", "offline=%d", offline);
 
@@ -130,6 +137,23 @@ script:
             ESP_LOGI("tiles", "Tile %d tapped (dashboard %d)", tile, id(current_dashboard));
             id(send_tap).execute(tile);
           }
+
+  # A control in the Detail view was touched: back, up, down, or mode button `index` (0-based).
+  # The integration owns what the Detail view shows and what each control does.
+  - id: detail_event
+    parameters:
+      action: string
+      index: int
+    then:
+      - logger.log:
+          format: "detail %s %d"
+          args: ['action.c_str()', 'index']
+      - homeassistant.event:
+          event: esphome.${event_prefix}_detail
+          data:
+            panel: ${name}
+            action: !lambda 'return action;'
+            index: !lambda 'return to_string(index);'
 
   - id: send_tap
     parameters:
@@ -313,6 +337,64 @@ api:
             id: update_dashboard_bar
             count: !lambda 'return names.size();'
             current: !lambda 'return current;'
+        - homeassistant.event:
+            event: esphome.${event_prefix}_ack
+            data:
+              panel: ${name}
+              seq: !lambda 'return to_string(seq);'
+    # The Detail view (climate): shown over the Dashboard area, or hidden when `kind` is empty.
+    # `setpoint` empty hides the +/- buttons; `modes` are the mode button labels, `mode_index` the active one.
+    - action: set_detail
+      variables:
+        kind: string
+        title: string
+        status: string
+        setpoint: string
+        unit: string
+        modes: string[]
+        mode_index: int
+        seq: int
+      then:
+        - script.execute:
+            id: set_offline
+            offline: false
+        - lambda: |-
+            if (kind.empty()) {
+              lv_obj_add_flag(id(detail), LV_OBJ_FLAG_HIDDEN);
+            } else {
+              lv_obj_remove_flag(id(detail), LV_OBJ_FLAG_HIDDEN);
+              lv_label_set_text(id(detail_title), title.c_str());
+              lv_label_set_text(id(detail_status), status.c_str());
+              std::string sp = setpoint.empty() ? "" : setpoint + unit;
+              lv_label_set_text(id(detail_setpoint), sp.c_str());
+              lv_obj_t *steppers[] = {id(detail_minus), id(detail_plus)};
+              for (lv_obj_t *b : steppers) {
+                if (setpoint.empty()) lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
+                else lv_obj_remove_flag(b, LV_OBJ_FLAG_HIDDEN);
+              }
+              lv_obj_t *buttons[] = {id(mode_1), id(mode_2), id(mode_3), id(mode_4), id(mode_5), id(mode_6)};
+              lv_obj_t *labels[] = {id(mode_1_label), id(mode_2_label), id(mode_3_label),
+                                    id(mode_4_label), id(mode_5_label), id(mode_6_label)};
+              // Up to three buttons per row, each row centred in the 464 px wide view.
+              const int w = 138, h = 56, gap = 8;
+              int count = modes.size() > 6 ? 6 : modes.size();
+              for (int i = 0; i < 6; i++) {
+                if (i >= count) {
+                  lv_obj_add_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
+                  continue;
+                }
+                int row = i / 3, in_row = (count - row * 3) > 3 ? 3 : (count - row * 3);
+                int x = (464 - (in_row * w + (in_row - 1) * gap)) / 2 + (i % 3) * (w + gap);
+                lv_obj_remove_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
+                lv_obj_set_pos(buttons[i], x, 256 + row * (h + gap));
+                lv_label_set_text(labels[i], modes[i].c_str());
+                bool active = i == mode_index;
+                lv_obj_set_style_bg_color(buttons[i], lv_color_hex(active ? 0xF5B83D : 0x2B2F36), 0);
+                lv_obj_set_style_text_color(labels[i], lv_color_hex(active ? 0x000000 : 0xFFFFFF), 0);
+              }
+            }
+            ESP_LOGI("detail", "set_detail kind='%s' title='%s' setpoint='%s' modes=%d seq=%d", kind.c_str(),
+                     title.c_str(), setpoint.c_str(), (int) modes.size(), seq);
         - homeassistant.event:
             event: esphome.${event_prefix}_ack
             data:
@@ -803,3 +885,172 @@ lvgl:
               - script.execute:
                   id: tile_released
                   tile: 4
+        # Detail view: fills the Dashboard area over the Tiles while open (hidden otherwise). Last in the page so it is on top.
+        - obj:
+            id: detail
+            x: ${grid_x}
+            y: ${grid_y}
+            width: 464
+            height: 392
+            radius: 14
+            bg_color: 0x1A1D22
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - button:
+                  id: detail_back
+                  x: 8
+                  y: 8
+                  width: 120
+                  height: 48
+                  styles: tile_style
+                  widgets:
+                    - label: {text: "\uF053 Back", align: CENTER}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: back
+                        index: 0
+              - label:
+                  id: detail_title
+                  align: TOP_MID
+                  y: 20
+                  width: 280
+                  long_mode: DOT
+                  text_align: CENTER
+                  text: ""
+                  text_color: 0xFFFFFF
+              - label:
+                  id: detail_status
+                  align: TOP_MID
+                  y: 76
+                  text: ""
+                  text_color: 0x9AA0A8
+              - button:
+                  id: detail_minus
+                  x: 24
+                  y: 120
+                  width: 96
+                  height: 96
+                  styles: tile_style
+                  widgets:
+                    - label: {text: "-", align: CENTER, text_font: montserrat_48}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: down
+                        index: 0
+              - label:
+                  id: detail_setpoint
+                  align: TOP_MID
+                  y: 138
+                  text_font: montserrat_48
+                  text: ""
+                  text_color: 0xFFFFFF
+              - button:
+                  id: detail_plus
+                  x: 344
+                  y: 120
+                  width: 96
+                  height: 96
+                  styles: tile_style
+                  widgets:
+                    - label: {text: "+", align: CENTER, text_font: montserrat_48}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: up
+                        index: 0
+              - button:
+                  id: mode_1
+                  x: 0
+                  y: 256
+                  width: 138
+                  height: 56
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - label: {id: mode_1_label, text: "", align: CENTER}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: mode
+                        index: 0
+              - button:
+                  id: mode_2
+                  x: 0
+                  y: 256
+                  width: 138
+                  height: 56
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - label: {id: mode_2_label, text: "", align: CENTER}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: mode
+                        index: 1
+              - button:
+                  id: mode_3
+                  x: 0
+                  y: 256
+                  width: 138
+                  height: 56
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - label: {id: mode_3_label, text: "", align: CENTER}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: mode
+                        index: 2
+              - button:
+                  id: mode_4
+                  x: 0
+                  y: 256
+                  width: 138
+                  height: 56
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - label: {id: mode_4_label, text: "", align: CENTER}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: mode
+                        index: 3
+              - button:
+                  id: mode_5
+                  x: 0
+                  y: 256
+                  width: 138
+                  height: 56
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - label: {id: mode_5_label, text: "", align: CENTER}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: mode
+                        index: 4
+              - button:
+                  id: mode_6
+                  x: 0
+                  y: 256
+                  width: 138
+                  height: 56
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - label: {id: mode_6_label, text: "", align: CENTER}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: mode
+                        index: 5
