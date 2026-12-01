@@ -13,7 +13,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import CONF_LAYOUT, CONF_NAME, CONF_PANEL_NAME, CONF_TILES, CONF_WEATHER, ROOM_PLACEHOLDER
-from .layout import PRESETS, dashboards_from_entry
+from .layout import PRESETS, RUN_DOMAINS, SENSOR_DOMAINS, dashboards_from_entry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -146,6 +146,12 @@ class PanelController:
         state: State | None = self.hass.states.get(entity_id)
         if state is None or state.state in ("unavailable", "unknown"):
             value, is_on = "Unavailable", False
+        elif (domain := entity_id.split(".", 1)[0]) in SENSOR_DOMAINS:
+            is_on = False
+            unit = state.attributes.get("unit_of_measurement")
+            value = f"{state.state} {unit}" if unit else state.state
+        elif domain in RUN_DOMAINS:
+            is_on, value = False, domain.capitalize()
         else:
             is_on = state.state == "on"
             value = "On" if is_on else "Off"
@@ -231,6 +237,9 @@ class PanelController:
         if not 1 <= tile <= len(self.tiles) or not (entity_id := self.tiles[tile - 1]):
             return
         domain = entity_id.split(".", 1)[0]
+        if domain in SENSOR_DOMAINS:
+            return
+        service = "turn_on" if domain in RUN_DOMAINS else "toggle"
         await self.hass.services.async_call(
-            domain, "toggle", {"entity_id": entity_id}, blocking=False
+            domain, service, {"entity_id": entity_id}, blocking=False
         )

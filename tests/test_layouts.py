@@ -161,13 +161,13 @@ async def test_a_layout_with_no_entities_is_rejected(hass):
     assert "dashboards" not in entry.options  # unchanged
 
 
-async def test_an_entity_the_toggle_tile_cannot_drive_is_rejected(hass):
+async def test_an_entity_no_tile_can_show_is_rejected(hass):
     from homeassistant.data_entry_flow import InvalidData
 
     entry = await setup_panel(hass, "four", [LAMPS[0]])
 
     with pytest.raises(InvalidData):
-        await _options_flow(hass, entry, "stacked", ["sensor.temperature"])
+        await _options_flow(hass, entry, "stacked", ["camera.front_door"])
 
 
 def test_every_preset_covers_the_four_cells_exactly_once():

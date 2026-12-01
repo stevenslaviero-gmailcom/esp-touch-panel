@@ -74,7 +74,7 @@
     },
     "error": {
       "no_tiles": "Pick an entity for at least one Tile.",
-      "unsupported_entity": "That entity cannot be shown on a toggle Tile.",
+      "unsupported_entity": "That entity cannot be shown on a Tile. Use a light, switch, fan, sensor, scene or script.",
       "wrong_tile_count": "The number of Tiles does not match the Layout.",
       "unknown_layout": "Unknown Layout.",
       "name_required": "Give the Dashboard a name.",

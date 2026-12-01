@@ -23,8 +23,11 @@ PRESETS: dict[str, tuple[Rect, ...]] = {
 DEFAULT_LAYOUT = "four"
 MAX_DASHBOARDS = 8
 
-# Entity domains the toggle Tile can drive (other Tile types arrive in later tickets).
-TOGGLE_DOMAINS = ("light", "switch", "input_boolean", "fan")
+# Entity domains each kind of Tile can show (more kinds arrive in later tickets).
+TOGGLE_DOMAINS = ("light", "switch", "input_boolean", "fan")  # tap toggles
+SENSOR_DOMAINS = ("sensor",)  # shows a value; tap does nothing
+RUN_DOMAINS = ("scene", "script")  # tap runs it
+TILE_DOMAINS = (*TOGGLE_DOMAINS, *SENSOR_DOMAINS, *RUN_DOMAINS)
 
 
 def validate(layout: str, tiles: list[str | None]) -> str | None:
@@ -33,7 +36,7 @@ def validate(layout: str, tiles: list[str | None]) -> str | None:
         return "unknown_layout"
     if len(tiles) != len(PRESETS[layout]):
         return "wrong_tile_count"
-    if any(e and e.split(".", 1)[0] not in TOGGLE_DOMAINS for e in tiles):
+    if any(e and e.split(".", 1)[0] not in TILE_DOMAINS for e in tiles):
         return "unsupported_entity"
     if not any(tiles):
         return "no_tiles"

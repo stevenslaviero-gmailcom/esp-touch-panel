@@ -28,7 +28,7 @@ from .layout import (
     DEFAULT_LAYOUT,
     MAX_DASHBOARDS,
     PRESETS,
-    TOGGLE_DOMAINS,
+    TILE_DOMAINS,
     dashboards_from_entry,
     validate,
     validate_dashboards,
@@ -195,7 +195,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         current = [] if self._editing is None else self.dashboards[self._editing][CONF_TILES]
         current = (current + [None] * count)[:count]
         picker = selector.EntitySelector(
-            selector.EntitySelectorConfig(domain=list(TOGGLE_DOMAINS))
+            selector.EntitySelectorConfig(domain=list(TILE_DOMAINS))
         )
         schema = vol.Schema({vol.Optional(key): picker for key in keys})
         suggested = {k: e for k, e in zip(keys, current) if e}
