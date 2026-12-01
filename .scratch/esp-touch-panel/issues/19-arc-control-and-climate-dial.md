@@ -1,0 +1,25 @@
+# 19: Arc control, first used as the climate dial
+
+**What to build:** A reusable arc control for Detail views, styled like Home Assistant's thermostat card (a large open ring with a handle), and the climate Detail view rebuilt on it. Ticket 09's cover position control reuses it. Numbered 19 to avoid renumbering the other tickets, but it comes before 09.
+
+**Blocked by:** 08 (Detail view framework with the climate Tile)
+
+**Status:** ready-for-agent
+
+**Design (from the Home Assistant thermostat card):** a ring open at the bottom, the setpoint in large text in the centre with its unit, the action line (for example "Idle", "Heating") above it, the current temperature as a small marker on the ring, `-` and `+` buttons below the ring, mode buttons at the bottom. The ring is green while the entity is heating and grey otherwise.
+
+**Decisions to make while building:**
+- Dragging the handle sends many changes quickly (the prototype showed about 70 updates a second is the limit): send the setpoint on release only, while the centre text follows the finger on the Panel. `-` / `+` stay for fine steps.
+- The integration must now push the min, max and step, and `hvac_action`, which it does not today.
+- The ring should be generic (value, min, max, step, colour) so a cover's position can use it in ticket 09.
+- Check the ring and everything around it stays inside the Safe area on the device.
+
+- [ ] The climate Detail view shows the ring with a handle, the setpoint large in the centre with its unit, and the action line ("Idle", "Heating", and so on)
+- [ ] Dragging the handle changes the setpoint within the entity's min and max, in its step, and the change reaches the climate entity once, on release
+- [ ] `-` and `+` still step the setpoint, and quick presses build on each other
+- [ ] The ring is green while heating and grey otherwise; the current temperature shows as a marker on the ring
+- [ ] State changed elsewhere moves the handle and the text, except while the finger is on the handle
+- [ ] The arc is a generic firmware control that takes value, range and colour, not tied to climate
+- [ ] Integration tests (fake Panel) cover the pushed range, step and action, and the service call from a drag release
+- [ ] The Detail view stays inside the Safe area
+- [ ] Verified on the device

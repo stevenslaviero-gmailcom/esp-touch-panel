@@ -2,7 +2,7 @@
 
 **What to build:** A cover Tile opens a Detail view with position control (open, close, set position). A media player Tile opens a Detail view with playback and volume controls.
 
-**Blocked by:** 08 (Detail view framework with the climate Tile)
+**Blocked by:** 08 (Detail view framework with the climate Tile), 19 (Arc control, reused for the cover's position)
 
 **Status:** ready-for-agent
 
