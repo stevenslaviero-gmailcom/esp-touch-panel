@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.6.1"
+  fw_version: "0.6.2"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -109,7 +109,10 @@ script:
           id(press_x) = p.x;
           id(press_y) = p.y;
 
-  # A Tile was released: a tap if the finger stayed put, else it was the start of a swipe and is not a tap.
+  # A touch ended (tile 1-4, or 0 for the background). From where the finger went down to where it came up:
+  # a sideways move of 50 px or more is a swipe (left = next Dashboard, right = previous); a move under
+  # 24 px on a Tile is a tap; anything else is neither. LVGL's own gesture event did not fire reliably on
+  # this touch panel (it needs speed in the last sample before release), so the travel is measured here.
   - id: tile_released
     parameters:
       tile: int
@@ -117,13 +120,16 @@ script:
       - lambda: |-
           lv_point_t p;
           lv_indev_get_point(lv_indev_active(), &p);
-          int moved = abs(p.x - id(press_x)) + abs(p.y - id(press_y));
-          if (moved > 24) {
-            ESP_LOGI("tiles", "Tile %d release moved %d px: a swipe, not a tap", tile, moved);
+          int dx = p.x - id(press_x), dy = p.y - id(press_y);
+          ESP_LOGI("tiles", "touch on %d: from (%d,%d) to (%d,%d)", tile, id(press_x), id(press_y), p.x, p.y);
+          if (abs(dx) >= 50 && abs(dx) > abs(dy)) {
+            id(swipe).execute(dx < 0 ? "left" : "right");
             return;
           }
-          ESP_LOGI("tiles", "Tile %d tapped (dashboard %d)", tile, id(current_dashboard));
-          id(send_tap).execute(tile);
+          if (tile >= 1 && abs(dx) + abs(dy) <= 24) {
+            ESP_LOGI("tiles", "Tile %d tapped (dashboard %d)", tile, id(current_dashboard));
+            id(send_tap).execute(tile);
+          }
 
   - id: send_tap
     parameters:
@@ -720,7 +726,8 @@ lvgl:
             border_width: 0
             hidden: true
             clickable: false
-        # Swipes on the gaps between Tiles and the bottom strip. Tiles carry their own swipe triggers.
+        # Swipes on the gaps between Tiles and the bottom strip (tile 0). Swipes are judged from where the finger went
+        # down and came up, not LVGL's gesture event, which needs speed at the moment of release and never fired.
         - obj:
             id: swipe_area
             x: 0
@@ -729,14 +736,12 @@ lvgl:
             height: 440
             bg_opa: TRANSP
             border_width: 0
-            on_swipe_left:
+            on_press:
+              - script.execute: note_press
+            on_release:
               - script.execute:
-                  id: swipe
-                  direction: left
-            on_swipe_right:
-              - script.execute:
-                  id: swipe
-                  direction: right
+                  id: tile_released
+                  tile: 0
         # 2x2 grid of Cells below the Status bar: 4 x 1x1 Tiles
         - button:
             id: tile_1
@@ -753,14 +758,6 @@ lvgl:
               - script.execute:
                   id: tile_released
                   tile: 1
-            on_swipe_left:
-              - script.execute:
-                  id: swipe
-                  direction: left
-            on_swipe_right:
-              - script.execute:
-                  id: swipe
-                  direction: right
         - button:
             id: tile_2
             x: 244
@@ -776,14 +773,6 @@ lvgl:
               - script.execute:
                   id: tile_released
                   tile: 2
-            on_swipe_left:
-              - script.execute:
-                  id: swipe
-                  direction: left
-            on_swipe_right:
-              - script.execute:
-                  id: swipe
-                  direction: right
         - button:
             id: tile_3
             x: 8
@@ -799,14 +788,6 @@ lvgl:
               - script.execute:
                   id: tile_released
                   tile: 3
-            on_swipe_left:
-              - script.execute:
-                  id: swipe
-                  direction: left
-            on_swipe_right:
-              - script.execute:
-                  id: swipe
-                  direction: right
         - button:
             id: tile_4
             x: 244
@@ -822,11 +803,3 @@ lvgl:
               - script.execute:
                   id: tile_released
                   tile: 4
-            on_swipe_left:
-              - script.execute:
-                  id: swipe
-                  direction: left
-            on_swipe_right:
-              - script.execute:
-                  id: swipe
-                  direction: right

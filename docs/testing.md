@@ -27,10 +27,10 @@ Whether moving logs between computers is allowed is your employer's policy to ap
 
 Capture the log from power-on until you've done all of the following:
 
-- [ ] Let it boot for about a minute without touching it.
-- [ ] Tap each tile once, in order 1, 2, 3, 4.
-- [ ] Tap the four screen corners once each (top-left, top-right, bottom-left, bottom-right).
-- [ ] Note on paper: does the screen show the status line and four tiles? Is anything cut off, offset, or showing a coloured edge line? Are the tiles where the log says you touched?
+- [x] Let it boot for about a minute without touching it.
+- [x] Tap each tile once, in order 1, 2, 3, 4.
+- [x] Tap the four screen corners once each (top-left, top-right, bottom-left, bottom-right).
+- [x] Note on paper: does the screen show the status line and four tiles? Is anything cut off, offset, or showing a coloured edge line? Are the tiles where the log says you touched?
 
 ## What the log will answer
 
@@ -46,10 +46,10 @@ Capture the log from power-on until you've done all of the following:
 
 Install the integration (copy `custom_components/esp_touch_panel/` into Home Assistant's `config/custom_components/`, restart, then **Add integration → ESP Touch Panel** with the Panel's ESPHome name and a light). The Panel must already be added in the ESPHome integration, which exposes its actions to Home Assistant. Flash the new firmware, then with the Logs view open:
 
-- [ ] Tile 1 shows the light's name and On/Off, coloured amber when on.
-- [ ] Tap Tile 1: the light toggles and the Tile changes colour. The log shows `Tile 1 tapped` then `set_tile 1 ...`.
-- [ ] Change the light from Home Assistant: the Tile follows. The log shows a new `set_tile`.
-- [ ] Reset the Panel: after about 5 seconds the log shows `Home Assistant connected` then, within a few seconds, `set_tile`, with the Tile correct and no manual step.
+- [x] Tile 1 shows the light's name and On/Off, coloured amber when on.
+- [x] Tap Tile 1: the light toggles and the Tile changes colour. The log shows `Tile 1 tapped` then `set_tile 1 ...`.
+- [x] Change the light from Home Assistant: the Tile follows. The log shows a new `set_tile`.
+- [x] Reset the Panel: after about 5 seconds the log shows `Home Assistant connected` then, within a few seconds, `set_tile`, with the Tile correct and no manual step.
 
 Bring back the log lines for these steps.
 
@@ -57,33 +57,33 @@ Bring back the log lines for these steps.
 
 Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart. An existing Panel entry keeps working (it shows as the four-Tile Layout with its one entity on Tile 1). Flash the new firmware, then with the Logs view open:
 
-- [ ] **Settings → Devices & services → ESP Touch Panel → Configure**: choose "Four Tiles", pick lights or switches for the Tiles, submit. The Panel shows four Tiles with the right names, with no reflash. Tiles left empty show "Not set".
-- [ ] Repeat for each Layout (two side by side, two stacked, large Tile left/right/top/bottom, one Tile filling the screen). Check each Tile sits where described, nothing overlaps the Status bar, and no stray Tile is left showing from the previous Layout.
-- [ ] Tap every Tile in a few Layouts: each toggles its own entity.
-- [ ] Submitting a Layout with no entities is refused with an error.
-- [ ] Memory: in the log, each Layout change prints `set_layout N tiles ... free_internal=... min_free_ever=...`. Bring back those lines for a reset (first push) and for a switch between two Layouts, plus the 60-second diagnostics report. Record the numbers in the ticket.
-- [ ] Wi-Fi power-save: with the Panel idle for a minute, tap a Tile and watch how long the light takes to change. Note anything that feels slow (the decision is in ADR 0003).
+- [x] **Settings → Devices & services → ESP Touch Panel → Configure**: choose "Four Tiles", pick lights or switches for the Tiles, submit. The Panel shows four Tiles with the right names, with no reflash. Tiles left empty show "Not set".
+- [x] Repeat for each Layout (two side by side, two stacked, large Tile left/right/top/bottom, one Tile filling the screen). Check each Tile sits where described, nothing overlaps the Status bar, and no stray Tile is left showing from the previous Layout.
+- [x] Tap every Tile in a few Layouts: each toggles its own entity.
+- [x] Submitting a Layout with no entities is refused with an error.
+- [x] Memory: in the log, each Layout change prints `set_layout N tiles ... free_internal=... min_free_ever=...`. Bring back those lines for a reset (first push) and for a switch between two Layouts, plus the 60-second diagnostics report. Record the numbers in the ticket.
+- [x] Wi-Fi power-save: with the Panel idle for a minute, tap a Tile and watch how long the light takes to change. Note anything that feels slow (the decision is in ADR 0003).
 
 ## Ticket 03 checklist (Status bar inside the Safe area)
 
 Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart. Under **Configure**, pick a weather entity (the new optional field on the first page), submit, then flash the new firmware and, with the Logs view open:
 
-- [ ] Status bar shows the Room (`Home`), the time (24 h, correct time zone), the weather condition with temperature, and Wi-Fi strength. The log shows `set_status room='Home' weather='...'`.
-- [ ] Nothing in the Status bar is clipped at either top corner. If it is, raise `safe_inset` (and `icon_x`) in the YAML and reflash; note the final values in `docs/hardware.md`.
-- [ ] The weather shows as an icon to the right of the temperature (no words), clear of the clock and Wi-Fi. Change the weather entity's state in Developer tools (for example `sunny`, `rainy`, `snowy`, `fog`, `clear-night`): the icon follows. The first build downloads the icon font, so it needs internet access. Adjust `icon_x` / `temp_x` / `temp_w` if it is cramped.
-- [ ] Look at the bottom Tiles in the four-Tile Layout: no Tile corner is clipped by the rounded display corners. If one is, increase `grid_x` / reduce the Cell size and record the fix.
-- [ ] Tap the very bottom edge at the left, centre and right (as low as you can, on the screen edge, not just the Tiles). Bring back the `touch x=... y=...` lines and note which taps registered; the highest y seen is the answer.
+- [x] Status bar shows the Room (`Home`), the time (24 h, correct time zone), the weather condition with temperature, and Wi-Fi strength. The log shows `set_status room='Home' weather='...'`.
+- [x] Nothing in the Status bar is clipped at either top corner. If it is, raise `safe_inset` (and `icon_x`) in the YAML and reflash; note the final values in `docs/hardware.md`.
+- [x] The weather shows as an icon to the right of the temperature (no words), clear of the clock and Wi-Fi. Change the weather entity's state in Developer tools (for example `sunny`, `rainy`, `snowy`, `fog`, `clear-night`): the icon follows. The first build downloads the icon font, so it needs internet access. Adjust `icon_x` / `temp_x` / `temp_w` if it is cramped.
+- [x] Look at the bottom Tiles in the four-Tile Layout: no Tile corner is clipped by the rounded display corners. If one is, increase `grid_x` / reduce the Cell size and record the fix.
+- [x] Tap the very bottom edge at the left, centre and right (as low as you can, on the screen edge, not just the Tiles). Bring back the `touch x=... y=...` lines and note which taps registered; the highest y seen is the answer.
 
 ## Ticket 04 checklist (Offline state and reconnect)
 
 Flash the new firmware (the integration is unchanged). With the Logs view open:
 
-- [ ] Stop Home Assistant (or the ESPHome integration's connection, for example by unplugging the network). Within a few seconds the log shows `Home Assistant disconnected` then `offline=1`; the Tiles keep their last state but are greyed, a warning icon appears left of the clock, and tapping a Tile does nothing (no `Tile N tapped` line).
-- [ ] Leave it offline for over 15 minutes: the Panel does not reboot (`api.reboot_timeout` is off) and still shows the last state.
-- [ ] Start Home Assistant again: without touching the Panel, the log shows `Home Assistant connected`, then `set_layout`, `set_status` and `set_tile` lines, then `offline=0`. Tiles are un-greyed and show current state, and taps work.
-- [ ] Change a light while the Panel is offline, then bring Home Assistant back: the Tile shows the new state.
-- [ ] Reset the Panel with Home Assistant running: it boots greyed with the icon, then recovers to the right Layout and state with no manual step.
-- [ ] Reset the Panel while Home Assistant is down, then start Home Assistant: same recovery.
+- [x] Stop Home Assistant (or the ESPHome integration's connection, for example by unplugging the network). Within a few seconds the log shows `Home Assistant disconnected` then `offline=1`; the Tiles keep their last state but are greyed, a warning icon appears left of the clock, and tapping a Tile does nothing (no `Tile N tapped` line).
+- [x] Leave it offline for over 15 minutes: the Panel does not reboot (`api.reboot_timeout` is off) and still shows the last state.
+- [x] Start Home Assistant again: without touching the Panel, the log shows `Home Assistant connected`, then `set_layout`, `set_status` and `set_tile` lines, then `offline=0`. Tiles are un-greyed and show current state, and taps work.
+- [x] Change a light while the Panel is offline, then bring Home Assistant back: the Tile shows the new state.
+- [x] Reset the Panel with Home Assistant running: it boots greyed with the icon, then recovers to the right Layout and state with no manual step.
+- [x] Reset the Panel while Home Assistant is down, then start Home Assistant: same recovery.
 
 Bring back the log lines for these steps.
 
@@ -91,13 +91,13 @@ Bring back the log lines for these steps.
 
 First copy `firmware/components/axp2101_battery/` (all four files) to `/config/esphome/components/axp2101_battery/` on the Home Assistant server; the Device Builder refuses to save the YAML without it ("Could not find directory '/config/esphome/components'"). Then flash the new firmware (the integration is unchanged). The Panel must be added in the ESPHome integration, which exposes its sensors. With the Logs view open and a battery fitted:
 
-- [ ] Status bar shows a horizontal battery and number (no % sign) in the right-hand corner (the Wi-Fi icon sits between the weather and the battery), inside the Safe area and clear of the weather. The battery's fill shrinks with the number, is green, and turns red (with the number) below 15%. Wi-Fi shows as an icon: full at 66% and above, two thirds from 33%, just the base below that.
-- [ ] On battery (USB unplugged): no yellow bolt on the icon; `usb=0 charging=0`. Plug USB in: the yellow vertical bolt appears on the battery within about 10 seconds and the log shows `usb=1` (and `charging=1` until full).
-- [ ] Measure the battery voltage with a multimeter at the battery connector (or any known reading) and compare with the logged `vbat`. Bring back both numbers.
-- [ ] Compare the shown percentage with the voltage: if the log says `(voltage curve)`, the chip's percentage disagreed. Bring back a few `chip_pct` / `vbat` pairs from fully charged, mid, and low.
-- [ ] Red below 15%: discharge to under 15%, or temporarily test by editing the threshold in the `update_battery` script. The text turns red.
-- [ ] Rail setup: were the readings sane with no rail setup? Record the answer in `docs/hardware.md`.
-- [ ] In Home Assistant, the Panel's device page shows Battery, Battery voltage, Battery charging and USB power, and the Battery value matches the screen.
+- [x] Status bar shows a horizontal battery and number (no % sign) in the right-hand corner (the Wi-Fi icon sits between the weather and the battery), inside the Safe area and clear of the weather. The battery's fill shrinks with the number, is green, and turns red (with the number) below 15%. Wi-Fi shows as an icon: full at 66% and above, two thirds from 33%, just the base below that.
+- [x] On battery (USB unplugged): no yellow bolt on the icon; `usb=0 charging=0`. Plug USB in: the yellow vertical bolt appears on the battery within about 10 seconds and the log shows `usb=1` (and `charging=1` until full).
+- [x] Measure the battery voltage with a multimeter at the battery connector (or any known reading) and compare with the logged `vbat`. Bring back both numbers.
+- [x] Compare the shown percentage with the voltage: if the log says `(voltage curve)`, the chip's percentage disagreed. Bring back a few `chip_pct` / `vbat` pairs from fully charged, mid, and low.
+- [x] Red below 15%: discharge to under 15%, or temporarily test by editing the threshold in the `update_battery` script. The text turns red.
+- [x] Rail setup: were the readings sane with no rail setup? Record the answer in `docs/hardware.md`.
+- [x] In Home Assistant, the Panel's device page shows Battery, Battery voltage, Battery charging and USB power, and the Battery value matches the screen.
 
 ## Ticket 06 checklist (Several Dashboards and the Dashboard bar)
 
@@ -107,7 +107,7 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [ ] Rename a Dashboard (Edit or rename), change the order of the two added ones, and remove one. Home is not offered when removing or moving, and nothing can be put before it. With 8 Dashboards, "Add a Dashboard" disappears from the menu.
 - [ ] The Panel shows one dot per Dashboard along the bottom (the first, Home, is a small house icon) (clear of the rounded corners), the current one bright. The log shows `set_dashboards N dashboards, showing 0`.
 - [ ] Swipe left: the next Dashboard appears with its own Layout and Tiles, and the bright dot moves right. Swipe right goes back. Swiping right on Home or left on the last does nothing. Log lines: `swipe left`, then `set_layout`, `set_tile`, `set_dashboards`.
-- [ ] Swipe starting on a Tile, and swipe starting in the gap between Tiles: both switch Dashboard, neither toggles a light (`release moved N px: a swipe, not a tap` in the log).
+- [ ] Swipe starting on a Tile, and swipe starting in the gap between Tiles: both switch Dashboard, neither toggles a light (the log shows `touch on N: from (x,y) to (x,y)` then `swipe left`/`swipe right`).
 - [ ] Tap a Tile (no movement): it toggles and the Dashboard does not change.
 - [ ] Switching Dashboard feels quick enough (note the delay). Every switch resends the Layout and every Tile.
 - [ ] Change a light on another Dashboard: the Panel does not flicker; the new state shows when you reach that Dashboard.
