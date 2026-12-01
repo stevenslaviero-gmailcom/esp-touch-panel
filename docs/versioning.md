@@ -15,4 +15,4 @@ Bump the part you changed, in the same commit as the change:
 
 Firmware and integration may differ; when a protocol change needs both, note it in the commit message. `tests/test_versions.py` checks that both are valid and that neither is lower than the last released value recorded there.
 
-Current: integration 0.8.0 (ticket 08), firmware 0.7.0 (ticket 08).
+Current: integration 0.8.0 (ticket 08), firmware 0.7.1 (ticket 08 build fix).

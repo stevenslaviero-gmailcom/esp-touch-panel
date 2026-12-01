@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.7.0"
+  fw_version: "0.7.1"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -365,7 +365,7 @@ api:
               lv_obj_remove_flag(id(detail), LV_OBJ_FLAG_HIDDEN);
               lv_label_set_text(id(detail_title), title.c_str());
               lv_label_set_text(id(detail_status), status.c_str());
-              std::string sp = setpoint.empty() ? "" : setpoint + unit;
+              std::string sp = setpoint.empty() ? "" : std::string(setpoint.c_str()) + unit.c_str();
               lv_label_set_text(id(detail_setpoint), sp.c_str());
               lv_obj_t *steppers[] = {id(detail_minus), id(detail_plus)};
               for (lv_obj_t *b : steppers) {
