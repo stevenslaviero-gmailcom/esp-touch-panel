@@ -105,7 +105,7 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 
 - [ ] Settings > Devices & services > ESP Touch Panel > Configure now opens a menu. Add two Dashboards (name, Layout, entities), so there are at least three. Each Configure session makes one change.
 - [ ] Rename a Dashboard (Edit or rename), change the order of the two added ones, and remove one. Home is not offered when removing or moving, and nothing can be put before it. With 8 Dashboards, "Add a Dashboard" disappears from the menu.
-- [ ] The Panel shows one dot per Dashboard along the bottom (clear of the rounded corners), the current one bright. The log shows `set_dashboards N dashboards, showing 0`.
+- [ ] The Panel shows one dot per Dashboard along the bottom (the first, Home, is a small house icon) (clear of the rounded corners), the current one bright. The log shows `set_dashboards N dashboards, showing 0`.
 - [ ] Swipe left: the next Dashboard appears with its own Layout and Tiles, and the bright dot moves right. Swipe right goes back. Swiping right on Home or left on the last does nothing. Log lines: `swipe left`, then `set_layout`, `set_tile`, `set_dashboards`.
 - [ ] Swipe starting on a Tile, and swipe starting in the gap between Tiles: both switch Dashboard, neither toggles a light (`release moved N px: a swipe, not a tap` in the log).
 - [ ] Tap a Tile (no movement): it toggles and the Dashboard does not change.

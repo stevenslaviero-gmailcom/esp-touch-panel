@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.6.0"
+  fw_version: "0.6.1"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -145,16 +145,26 @@ script:
       - lambda: |-
           lv_obj_t *dots[] = {id(dot_1), id(dot_2), id(dot_3), id(dot_4),
                               id(dot_5), id(dot_6), id(dot_7), id(dot_8)};
-          const int size = 10, gap = 10;
-          int total = count * size + (count - 1) * gap;
+          // Dot 1 is the Home house icon (16 px wide), the rest are 10 px dots.
+          const int size = 10, home = 16, gap = 10;
+          int total = home + (count - 1) * (size + gap);
+          int x = (480 - total) / 2;
           for (int i = 0; i < 8; i++) {
             if (i >= count) {
               lv_obj_add_flag(dots[i], LV_OBJ_FLAG_HIDDEN);
               continue;
             }
             lv_obj_remove_flag(dots[i], LV_OBJ_FLAG_HIDDEN);
-            lv_obj_set_pos(dots[i], (480 - total) / 2 + i * (size + gap), ${dots_y});
-            lv_obj_set_style_bg_color(dots[i], lv_color_hex(i == current ? 0xFFFFFF : 0x4A4F57), 0);
+            uint32_t colour = i == current ? 0xFFFFFF : 0x4A4F57;
+            if (i == 0) {
+              lv_obj_set_pos(dots[i], x, ${dots_y} - 3);
+              lv_obj_set_style_text_color(dots[i], lv_color_hex(colour), 0);
+              x += home + gap;
+            } else {
+              lv_obj_set_pos(dots[i], x, ${dots_y});
+              lv_obj_set_style_bg_color(dots[i], lv_color_hex(colour), 0);
+              x += size + gap;
+            }
           }
 
   # Battery in the Status bar: a horizontal battery whose fill shrinks with the charge (green, red below
@@ -433,6 +443,12 @@ font:
 
   # The charging bolt drawn over the battery, taller than it: a yellow bolt on a larger black one, which
   # reads as a black outline.
+  # The house for the Home dot in the Dashboard bar.
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_home
+    size: 16
+    bpp: 4
+    glyphs: ["\U000F02DC"]
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_bolt
     size: 26
@@ -623,14 +639,15 @@ lvgl:
                   text: ""
                   text_color: 0xFFFFFF
         # Dashboard bar: dots along the bottom, one per Dashboard, the current one bright (see update_dashboard_bar).
-        - obj:
+        # The first dot is Home, drawn as a small house.
+        - label:
             id: dot_1
-            width: 10
-            height: 10
-            radius: 5
-            bg_color: 0x4A4F57
-            bg_opa: COVER
-            border_width: 0
+            width: 16
+            height: 16
+            text_align: CENTER
+            text_font: mdi_home
+            text: "\U000F02DC"
+            text_color: 0x4A4F57
             hidden: true
             clickable: false
         - obj:
