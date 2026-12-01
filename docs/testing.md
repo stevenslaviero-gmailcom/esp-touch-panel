@@ -113,6 +113,18 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Change a light on another Dashboard: the Panel does not flicker; the new state shows when you reach that Dashboard.
 - [x] Bring back the log lines for a few swipes and taps.
 
+## Ticket 07 checklist (Sensor and scene/script Tiles)
+
+Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.7.0`). The firmware is unchanged: no reflash. Under **Configure**, set a Dashboard (for example "Four Tiles") with a sensor, a scene, a script and a light. With the Logs view open:
+
+- [ ] The sensor Tile shows its name with the value and unit (for example `21.5 °C`). Nothing is clipped, including long values and the `°` glyph in a one-Cell Tile.
+- [ ] Change the sensor (Developer tools > States, or a template sensor): the Tile updates with no tap. The log shows a new `set_tile`.
+- [ ] Tap the sensor Tile: nothing happens in Home Assistant.
+- [ ] The scene Tile shows its name with "Scene"; one tap activates the scene (see the Logbook or the lights it controls).
+- [ ] The script Tile shows "Script"; one tap runs it (its last-triggered time updates).
+- [ ] Disable or remove a sensor, scene or script entity (or point a Tile at a missing one): the Tile shows "Unavailable".
+- [ ] A light Tile on the same Dashboard still toggles.
+
 ## Running the automated tests
 
 ```bash
