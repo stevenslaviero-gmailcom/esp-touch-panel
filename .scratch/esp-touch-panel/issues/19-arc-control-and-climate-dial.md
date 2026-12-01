@@ -14,12 +14,16 @@
 - The ring should be generic (value, min, max, step, colour) so a cover's position can use it in ticket 09.
 - Check the ring and everything around it stays inside the Safe area on the device.
 
-- [ ] The climate Detail view shows the ring with a handle, the setpoint large in the centre with its unit, and the action line ("Idle", "Heating", and so on)
-- [ ] Dragging the handle changes the setpoint within the entity's min and max, in its step, and the change reaches the climate entity once, on release
-- [ ] `-` and `+` still step the setpoint, and quick presses build on each other
-- [ ] The ring is green while heating and grey otherwise; the current temperature shows as a marker on the ring
-- [ ] State changed elsewhere moves the handle and the text, except while the finger is on the handle
-- [ ] The arc is a generic firmware control that takes value, range and colour, not tied to climate
-- [ ] Integration tests (fake Panel) cover the pushed range, step and action, and the service call from a drag release
+- [x] The climate Detail view shows the ring with a handle, the setpoint large in the centre with its unit, and the action line ("Idle", "Heating", and so on)
+- [x] Dragging the handle changes the setpoint within the entity's min and max, in its step, and the change reaches the climate entity once, on release
+- [x] `-` and `+` still step the setpoint, and quick presses build on each other
+- [x] The ring is green while heating and grey otherwise; the current temperature shows as a marker on the ring
+- [x] State changed elsewhere moves the handle and the text, except while the finger is on the handle
+- [x] The arc is a generic firmware control that takes value, range and colour, not tied to climate
+- [x] Integration tests (fake Panel) cover the pushed range, step and action, and the service call from a drag release
 - [ ] The Detail view stays inside the Safe area
 - [ ] Verified on the device
+
+## Comments
+
+Implemented: integration 0.9.0, firmware 0.8.0. `set_detail` now pushes `note` (the `Now N°` text, moved off `status`), `range_min`, `range_max`, `step`, `current`, `has_current` and `active`; `status` is the action line from `hvac_action`. New detail event action `set` carries the released handle's value. The arc counts steps, so it snaps to the entity's step. Firmware passes `esphome config`; the on-device check is still to do (checklist in `docs/testing.md`).

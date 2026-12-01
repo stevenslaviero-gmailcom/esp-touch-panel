@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 08 adds the Detail view (climate). No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 08 adds the Detail view (climate), ticket 19 its arc control. No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.7.1"
+  fw_version: "0.8.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -82,7 +82,7 @@ script:
             if (offline) lv_obj_remove_flag(btn, LV_OBJ_FLAG_CLICKABLE);
             else lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
           }
-          lv_obj_t *detail_buttons[] = {id(detail_back), id(detail_minus), id(detail_plus),
+          lv_obj_t *detail_buttons[] = {id(detail_back), id(detail_minus), id(detail_plus), id(detail_arc),
               id(mode_1), id(mode_2), id(mode_3), id(mode_4), id(mode_5), id(mode_6)};
           lv_obj_set_style_opa(id(detail), offline ? LV_OPA_40 : LV_OPA_COVER, 0);
           for (lv_obj_t *btn : detail_buttons) {
@@ -154,6 +154,22 @@ script:
             panel: ${name}
             action: !lambda 'return action;'
             index: !lambda 'return to_string(index);'
+
+  # The arc control's handle was released on `value` (text, already scaled). Sent on release only:
+  # dragging fires many value changes and Home Assistant should see one.
+  - id: detail_value
+    parameters:
+      value: string
+    then:
+      - logger.log:
+          format: "detail set %s"
+          args: ['value.c_str()']
+      - homeassistant.event:
+          event: esphome.${event_prefix}_detail
+          data:
+            panel: ${name}
+            action: set
+            value: !lambda 'return value;'
 
   - id: send_tap
     parameters:
@@ -227,6 +243,15 @@ script:
           lv_obj_set_style_text_color(id(status_battery), lv_color_hex(low ? 0xFF4D4D : 0xFFFFFF), 0);
 
 globals:
+  # The arc control's scale: its value is a step count, so the shown value is arc_min + count * arc_step.
+  - id: arc_min
+    type: float
+    initial_value: "0"
+  - id: arc_step
+    type: float
+    initial_value: "1"
+  - id: arc_unit
+    type: std::string
   - id: have_state
     type: bool
     initial_value: "false"
@@ -343,14 +368,24 @@ api:
               panel: ${name}
               seq: !lambda 'return to_string(seq);'
     # The Detail view (climate): shown over the Dashboard area, or hidden when `kind` is empty.
-    # `setpoint` empty hides the +/- buttons; `modes` are the mode button labels, `mode_index` the active one.
+    # `setpoint` empty hides the arc and +/- buttons. The arc takes min, max, step, the value (`setpoint`),
+    # a marker at `current` (if `has_current`) and its colour (`active` = green, else grey); it is not
+    # specific to climate. `status` is the line above the value, `note` the one below it.
+    # `modes` are the mode button labels, `mode_index` the active one.
     - action: set_detail
       variables:
         kind: string
         title: string
         status: string
+        note: string
         setpoint: string
         unit: string
+        range_min: float
+        range_max: float
+        step: float
+        current: float
+        has_current: bool
+        active: bool
         modes: string[]
         mode_index: int
         seq: int
@@ -365,18 +400,43 @@ api:
               lv_obj_remove_flag(id(detail), LV_OBJ_FLAG_HIDDEN);
               lv_label_set_text(id(detail_title), title.c_str());
               lv_label_set_text(id(detail_status), status.c_str());
-              std::string sp = setpoint.empty() ? "" : std::string(setpoint.c_str()) + unit.c_str();
-              lv_label_set_text(id(detail_setpoint), sp.c_str());
-              lv_obj_t *steppers[] = {id(detail_minus), id(detail_plus)};
+              lv_label_set_text(id(detail_note), note.c_str());
+              bool has_arc = !setpoint.empty() && range_max > range_min && step > 0;
+              lv_obj_t *steppers[] = {id(detail_minus), id(detail_plus), id(detail_arc), id(detail_marker)};
               for (lv_obj_t *b : steppers) {
-                if (setpoint.empty()) lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
-                else lv_obj_remove_flag(b, LV_OBJ_FLAG_HIDDEN);
+                if (has_arc) lv_obj_remove_flag(b, LV_OBJ_FLAG_HIDDEN);
+                else lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
+              }
+              if (!has_arc) lv_obj_add_flag(id(detail_marker), LV_OBJ_FLAG_HIDDEN);
+              if (!has_arc) lv_label_set_text(id(detail_setpoint), "");
+              id(arc_unit) = unit.c_str();
+              // While the finger is on the handle it owns the arc and the centre text.
+              if (has_arc && !lv_obj_has_state(id(detail_arc), LV_STATE_PRESSED)) {
+                float v = atof(setpoint.c_str());
+                id(arc_min) = range_min;
+                id(arc_step) = step;
+                lv_arc_set_range(id(detail_arc), 0, (int) lroundf((range_max - range_min) / step));
+                lv_arc_set_value(id(detail_arc), (int) lroundf((v - range_min) / step));
+                lv_label_set_text(id(detail_setpoint), (std::string(setpoint.c_str()) + unit.c_str()).c_str());
+              }
+              if (has_arc) {
+                lv_obj_set_style_arc_color(id(detail_arc), lv_color_hex(active ? 0x3DDC84 : 0x6B7280), LV_PART_INDICATOR);
+                lv_obj_set_style_bg_color(id(detail_arc), lv_color_hex(active ? 0x3DDC84 : 0x6B7280), LV_PART_KNOB);
+                // Current value as a small marker on the ring: 270 degrees from 135, clockwise.
+                if (has_current && current >= range_min && current <= range_max) {
+                  float deg = 135.0f + 270.0f * (current - range_min) / (range_max - range_min);
+                  float r = 93.0f;  // the ring's centre line (ring 200 wide, 14 thick)
+                  lv_obj_set_pos(id(detail_marker), 232 + (int) lroundf(r * cosf(deg * 0.0174533f)) - 6,
+                                 152 + (int) lroundf(r * sinf(deg * 0.0174533f)) - 6);
+                } else {
+                  lv_obj_add_flag(id(detail_marker), LV_OBJ_FLAG_HIDDEN);
+                }
               }
               lv_obj_t *buttons[] = {id(mode_1), id(mode_2), id(mode_3), id(mode_4), id(mode_5), id(mode_6)};
               lv_obj_t *labels[] = {id(mode_1_label), id(mode_2_label), id(mode_3_label),
                                     id(mode_4_label), id(mode_5_label), id(mode_6_label)};
               // Up to three buttons per row, each row centred in the 464 px wide view.
-              const int w = 138, h = 56, gap = 8;
+              const int w = 120, h = 44, gap = 8;
               int count = modes.size() > 6 ? 6 : modes.size();
               for (int i = 0; i < 6; i++) {
                 if (i >= count) {
@@ -386,7 +446,7 @@ api:
                 int row = i / 3, in_row = (count - row * 3) > 3 ? 3 : (count - row * 3);
                 int x = (464 - (in_row * w + (in_row - 1) * gap)) / 2 + (i % 3) * (w + gap);
                 lv_obj_remove_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
-                lv_obj_set_pos(buttons[i], x, 256 + row * (h + gap));
+                lv_obj_set_pos(buttons[i], x, 292 + row * (h + gap));
                 lv_label_set_text(labels[i], modes[i].c_str());
                 bool active = i == mode_index;
                 lv_obj_set_style_bg_color(buttons[i], lv_color_hex(active ? 0xF5B83D : 0x2B2F36), 0);
@@ -923,42 +983,97 @@ lvgl:
                   text_align: CENTER
                   text: ""
                   text_color: 0xFFFFFF
+              # Current value marker on the ring (moved by set_detail). Before the arc so the handle draws over it.
+              - obj:
+                  id: detail_marker
+                  x: 0
+                  y: 0
+                  width: 12
+                  height: 12
+                  radius: 6
+                  bg_color: 0xFFFFFF
+                  bg_opa: COVER
+                  border_width: 0
+                  hidden: true
+                  clickable: false
+              # Arc control: open ring (gap at the bottom) with a handle, centred at (232, 152) in this view.
+              - arc:
+                  id: detail_arc
+                  x: 132
+                  y: 52
+                  width: 200
+                  height: 200
+                  start_angle: 135
+                  end_angle: 45
+                  adjustable: true
+                  min_value: 0
+                  max_value: 1
+                  value: 0
+                  hidden: true
+                  arc_width: 14
+                  arc_color: 0x2B2F36
+                  indicator:
+                    arc_width: 14
+                    arc_color: 0x6B7280
+                  knob:
+                    bg_color: 0x6B7280
+                    pad_all: 4
+                  on_value:
+                    - lambda: |-
+                        float v = id(arc_min) + x * id(arc_step);
+                        char buf[24];
+                        snprintf(buf, sizeof(buf), "%g", roundf(v * 100.0f) / 100.0f);
+                        lv_label_set_text(id(detail_setpoint), (std::string(buf) + id(arc_unit)).c_str());
+                  on_release:
+                    - lambda: |-
+                        float v = id(arc_min) + lv_arc_get_value(id(detail_arc)) * id(arc_step);
+                        char buf[24];
+                        snprintf(buf, sizeof(buf), "%g", roundf(v * 100.0f) / 100.0f);
+                        id(detail_value).execute(std::string(buf));
               - label:
                   id: detail_status
                   align: TOP_MID
-                  y: 76
+                  y: 96
+                  text: ""
+                  text_color: 0x9AA0A8
+              - label:
+                  id: detail_setpoint
+                  align: TOP_MID
+                  y: 128
+                  text_font: montserrat_48
+                  text: ""
+                  text_color: 0xFFFFFF
+              - label:
+                  id: detail_note
+                  align: TOP_MID
+                  y: 188
                   text: ""
                   text_color: 0x9AA0A8
               - button:
                   id: detail_minus
-                  x: 24
-                  y: 120
-                  width: 96
-                  height: 96
+                  x: 164
+                  y: 234
+                  width: 64
+                  height: 50
                   styles: tile_style
+                  hidden: true
                   widgets:
-                    - label: {text: "-", align: CENTER, text_font: montserrat_48}
+                    - label: {text: "-", align: CENTER, text_font: montserrat_28}
                   on_release:
                     - script.execute:
                         id: detail_event
                         action: down
                         index: 0
-              - label:
-                  id: detail_setpoint
-                  align: TOP_MID
-                  y: 138
-                  text_font: montserrat_48
-                  text: ""
-                  text_color: 0xFFFFFF
               - button:
                   id: detail_plus
-                  x: 344
-                  y: 120
-                  width: 96
-                  height: 96
+                  x: 236
+                  y: 234
+                  width: 64
+                  height: 50
                   styles: tile_style
+                  hidden: true
                   widgets:
-                    - label: {text: "+", align: CENTER, text_font: montserrat_48}
+                    - label: {text: "+", align: CENTER, text_font: montserrat_28}
                   on_release:
                     - script.execute:
                         id: detail_event
@@ -967,9 +1082,9 @@ lvgl:
               - button:
                   id: mode_1
                   x: 0
-                  y: 256
-                  width: 138
-                  height: 56
+                  y: 292
+                  width: 120
+                  height: 44
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -982,9 +1097,9 @@ lvgl:
               - button:
                   id: mode_2
                   x: 0
-                  y: 256
-                  width: 138
-                  height: 56
+                  y: 292
+                  width: 120
+                  height: 44
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -997,9 +1112,9 @@ lvgl:
               - button:
                   id: mode_3
                   x: 0
-                  y: 256
-                  width: 138
-                  height: 56
+                  y: 292
+                  width: 120
+                  height: 44
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -1012,9 +1127,9 @@ lvgl:
               - button:
                   id: mode_4
                   x: 0
-                  y: 256
-                  width: 138
-                  height: 56
+                  y: 292
+                  width: 120
+                  height: 44
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -1027,9 +1142,9 @@ lvgl:
               - button:
                   id: mode_5
                   x: 0
-                  y: 256
-                  width: 138
-                  height: 56
+                  y: 292
+                  width: 120
+                  height: 44
                   styles: tile_style
                   hidden: true
                   widgets:
@@ -1042,9 +1157,9 @@ lvgl:
               - button:
                   id: mode_6
                   x: 0
-                  y: 256
-                  width: 138
-                  height: 56
+                  y: 292
+                  width: 120
+                  height: 44
                   styles: tile_style
                   hidden: true
                   widgets:

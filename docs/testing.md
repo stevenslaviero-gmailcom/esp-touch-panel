@@ -139,6 +139,17 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Reset the Panel with a Detail view open: it comes back showing the same Detail view (the integration keeps it open), and `< Back` still works.
 - [x] A light Tile on the same Dashboard still toggles.
 
+## Ticket 19 checklist (arc control and climate dial)
+
+Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.9.0`), then flash firmware 0.8.0. Open a climate Detail view with the Logs view open:
+
+- [ ] An open ring (gap at the bottom) with a handle; the setpoint large in the centre with its unit, the action line (`Idle`, `Heating`) above it, `Now N°` below it, `-` and `+` in the gap, mode buttons underneath.
+- [ ] The ring is green while the entity is heating and grey otherwise; a small white marker sits on the ring at the current temperature.
+- [ ] Drag the handle: the centre text follows the finger and snaps to the entity's step; it stays within min and max. The log shows one `detail set <value>` on release, and the entity changes once.
+- [ ] `-` and `+` still step the setpoint; two quick presses build on each other.
+- [ ] Change the setpoint in Home Assistant: the handle and text move. Do it while holding the handle: the handle and text stay under your finger.
+- [ ] Nothing is clipped at the rounded corners (ring, `Back`, the second row of mode buttons). If it is, inset it and record the fix.
+
 ## Running the automated tests
 
 ```bash

@@ -147,8 +147,9 @@ class PanelController:
 
     def _detail_payload(self) -> dict:
         """The Detail view to show; an empty kind means the Dashboard is showing."""
-        payload = {"kind": "", "title": "", "status": "", "setpoint": "", "unit": "",
-                   "modes": [], "mode_index": -1}
+        payload = {"kind": "", "title": "", "status": "", "note": "", "setpoint": "", "unit": "",
+                   "range_min": 0.0, "range_max": 0.0, "step": 1.0, "current": 0.0, "has_current": False,
+                   "active": False, "modes": [], "mode_index": -1}
         if self.detail is None:
             return payload
         state = self.hass.states.get(self.detail)
@@ -161,8 +162,15 @@ class PanelController:
         if (target := self._number(attrs.get("temperature"))) is not None:
             payload["setpoint"] = _temp(target)
             payload["unit"] = self.hass.config.units.temperature_unit
+        low, high, step = self._range(state)
+        payload["range_min"], payload["range_max"], payload["step"] = low, high, step
         if (now := self._number(attrs.get("current_temperature"))) is not None:
-            payload["status"] = f"Now {_temp(now)}°"
+            payload["note"] = f"Now {_temp(now)}°"
+            payload["current"] = now
+            payload["has_current"] = True
+        if action := attrs.get("hvac_action"):
+            payload["status"] = _mode_name(str(action))
+            payload["active"] = action == "heating"
         modes = self._hvac_modes(state)
         payload["modes"] = [_mode_name(m) for m in modes]
         payload["mode_index"] = modes.index(state.state) if state.state in modes else -1
@@ -328,6 +336,8 @@ class PanelController:
             return
         if action in ("up", "down"):
             await self._step_setpoint(state, 1 if action == "up" else -1)
+        elif action == "set":
+            await self._set_setpoint(state, self._number(event.data.get("value")))
         elif action == "mode":
             modes = self._hvac_modes(state)
             try:
@@ -339,21 +349,32 @@ class PanelController:
                 {"entity_id": self.detail, "hvac_mode": mode}, blocking=False,
             )
 
+    def _range(self, state: State) -> tuple[float, float, float]:
+        """The setpoint's (min, max, step), with defaults for entities that do not say."""
+        fahrenheit = self.hass.config.units.temperature_unit == "°F"
+        low = self._number(state.attributes.get("min_temp"))
+        high = self._number(state.attributes.get("max_temp"))
+        step = self._number(state.attributes.get("target_temp_step")) or (1.0 if fahrenheit else 0.5)
+        return (
+            low if low is not None else (45.0 if fahrenheit else 7.0),
+            high if high is not None else (95.0 if fahrenheit else 35.0),
+            step,
+        )
+
     async def _step_setpoint(self, state: State, direction: int) -> None:
         target = self._number(state.attributes.get("temperature"))
         if target is None:
             return
         if self._requested_setpoint is not None:
             target = self._requested_setpoint
-        fahrenheit = self.hass.config.units.temperature_unit == "°F"
-        step = self._number(state.attributes.get("target_temp_step")) or (1.0 if fahrenheit else 0.5)
-        new = round(target + direction * step, 2)
-        low = self._number(state.attributes.get("min_temp"))
-        high = self._number(state.attributes.get("max_temp"))
-        if low is not None:
-            new = max(new, low)
-        if high is not None:
-            new = min(new, high)
+        await self._set_setpoint(state, target + direction * self._range(state)[2])
+
+    async def _set_setpoint(self, state: State, value: float | None) -> None:
+        """Send a setpoint snapped to the entity's step and held within its range."""
+        if value is None:
+            return
+        low, high, step = self._range(state)
+        new = min(max(round(round((value - low) / step) * step + low, 2), low), high)
         self._requested_setpoint = new
         await self.hass.services.async_call(
             "climate", "set_temperature",

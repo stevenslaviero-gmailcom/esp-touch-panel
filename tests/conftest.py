@@ -145,11 +145,16 @@ class FakePanel:
         """The last pushed Detail view; its `kind` is empty when the Panel shows the Dashboard."""
         return self.detail_pushes[-1]
 
-    async def detail_action(self, action: str, index: int | None = None) -> None:
-        """The user touches a control in the Detail view: back, up, down, or mode `index`."""
+    async def detail_action(
+        self, action: str, index: int | None = None, value: str | None = None
+    ) -> None:
+        """The user touches a control in the Detail view: back, up, down, mode `index`,
+        or `set` (the arc handle released at `value`)."""
         data = {"panel": NODE, "action": action}
         if index is not None:
             data["index"] = str(index)
+        if value is not None:
+            data["value"] = value
         self.hass.bus.async_fire("esphome.esp_touch_panel_detail", data)
         await self.hass.async_block_till_done(wait_background_tasks=True)
 

@@ -16,6 +16,7 @@ ATTRS = {
     "max_temp": 30,
     "target_temp_step": 0.5,
     "hvac_modes": ["off", "heat", "auto"],
+    "hvac_action": "idle",
 }
 
 
@@ -84,9 +85,79 @@ async def test_tapping_the_climate_tile_opens_its_detail_view(hass, fake_panel):
     assert d["title"] == "Hall heating"
     assert d["setpoint"] == "20"
     assert d["unit"] == "°C"
-    assert d["status"] == "Now 18.5°"
+    assert d["note"] == "Now 18.5°"
     assert list(d["modes"]) == ["Off", "Heat", "Auto"]
     assert d["mode_index"] == 1
+
+
+async def test_detail_view_pushes_the_arc_range_step_and_current_marker(hass, fake_panel):
+    await open_detail(hass, fake_panel)
+
+    d = fake_panel.detail
+    assert (d["range_min"], d["range_max"], d["step"]) == (7, 30, 0.5)
+    assert d["current"] == 18.5
+    assert d["has_current"] is True
+
+
+async def test_detail_view_range_falls_back_to_defaults(hass, fake_panel):
+    attrs = {k: v for k, v in ATTRS.items() if k not in ("min_temp", "max_temp", "target_temp_step")}
+    await open_detail(hass, fake_panel, attrs=attrs)
+
+    d = fake_panel.detail
+    assert (d["range_min"], d["range_max"], d["step"]) == (7, 35, 0.5)
+
+
+async def test_action_line_follows_hvac_action_and_ring_is_active_only_while_heating(hass, fake_panel):
+    await open_detail(hass, fake_panel)
+    assert fake_panel.detail["status"] == "Idle"
+    assert fake_panel.detail["active"] is False
+
+    hass.states.async_set(CLIMATE, "heat", {**ATTRS, "hvac_action": "heating"})
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert fake_panel.detail["status"] == "Heating"
+    assert fake_panel.detail["active"] is True
+
+
+async def test_no_hvac_action_means_an_empty_action_line(hass, fake_panel):
+    attrs = {k: v for k, v in ATTRS.items() if k != "hvac_action"}
+    await open_detail(hass, fake_panel, attrs=attrs)
+
+    assert fake_panel.detail["status"] == ""
+    assert fake_panel.detail["active"] is False
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("21.5", 21.5), ("21.7", 21.5), ("21.8", 22.0), ("3", 7.0), ("99", 30.0)],
+)
+async def test_drag_release_sets_the_snapped_clamped_setpoint_once(hass, fake_panel, value, expected):
+    await open_detail(hass, fake_panel)
+    calls = async_mock_service(hass, "climate", "set_temperature")
+
+    await fake_panel.detail_action("set", value=value)
+
+    assert [c.data for c in calls] == [{"entity_id": CLIMATE, "temperature": expected}]
+
+
+async def test_bad_drag_value_does_nothing(hass, fake_panel):
+    await open_detail(hass, fake_panel)
+    calls = async_mock_service(hass, "climate", "set_temperature")
+
+    await fake_panel.detail_action("set", value="abc")
+    await fake_panel.detail_action("set")
+
+    assert calls == []
+
+
+async def test_step_buttons_build_on_a_drag_release(hass, fake_panel):
+    await open_detail(hass, fake_panel)
+    calls = async_mock_service(hass, "climate", "set_temperature")
+
+    await fake_panel.detail_action("set", value="24")
+    await fake_panel.detail_action("up")
+
+    assert [c.data["temperature"] for c in calls] == [24.0, 24.5]
 
 
 async def test_tapping_a_toggle_tile_does_not_open_a_detail_view(hass, fake_panel):
@@ -175,7 +246,7 @@ async def test_state_changed_elsewhere_updates_the_open_detail_view(hass, fake_p
     d = fake_panel.detail
     assert d["kind"] == "climate"
     assert d["setpoint"] == "22.5"
-    assert d["status"] == "Now 21°"
+    assert d["note"] == "Now 21°"
     assert d["mode_index"] == 2
 
 
@@ -188,6 +259,7 @@ async def test_unavailable_entity_shows_no_controls_but_can_be_left(hass, fake_p
     d = fake_panel.detail
     assert d["kind"] == "climate"
     assert d["status"] == "Unavailable"
+    assert d["range_min"] == d["range_max"]
     assert d["setpoint"] == ""
     assert list(d["modes"]) == []
     await fake_panel.detail_action("back")
