@@ -71,3 +71,7 @@ _Avoid_: Overlay, voice popup
 **Wake word**:
 The spoken phrase that starts voice capture; only listened for while the Panel is charging.
 _Avoid_: Hotword, trigger phrase
+
+**Screenshot**:
+A picture of everything the Panel's screen is showing at the moment it is asked for, including the Status bar, Dashboard bar and anything drawn over the Dashboard, viewed from the Panel's device in Home Assistant.
+_Avoid_: Screen capture, snapshot, preview

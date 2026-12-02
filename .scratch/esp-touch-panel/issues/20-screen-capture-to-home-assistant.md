@@ -1,20 +1,38 @@
 # 20: See what the Panel is showing, from Home Assistant
 
-**What to build:** A way to capture what the Panel's screen is showing right now and view it in Home Assistant, so the owner can copy it into a troubleshooting conversation instead of describing layout problems in words (for example, a control clipped at a rounded corner, or a handle in the wrong place).
+**What to build:** A **Screenshot** of the Panel: a picture of everything its screen is showing right now, viewed from the Panel's device in Home Assistant, so the owner can copy it into a troubleshooting conversation instead of describing layout problems in words (for example, a control clipped at a rounded corner, or a handle in the wrong place).
 
 **Blocked by:** none
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-**Idea, not yet a design.** Nothing here is decided. ESPHome has no built-in screenshot, and none of the approaches below has been checked.
+**Found while:** verifying ticket 19 on the device.
 
-**Questions to settle (grill, or research first):**
-- How is the picture taken? LVGL can snapshot its drawing into a buffer; check it is available in the ESPHome build and what a 480x480 frame costs in memory on this device.
-- How does it reach Home Assistant? A picture entity from the firmware, an HTTP endpoint on the device, or something else.
-- When is it taken? On demand only (a button in Home Assistant), so it costs nothing the rest of the time.
-- Does the capture include the Status bar and everything drawn over the screen, as the owner sees it?
-- Which format is small enough to send and easy to copy out of Home Assistant?
+## Decisions (settled by grilling)
 
-**Why now:** Found while verifying ticket 19 on the device: layout problems are slow to explain by description alone.
+- **Permanent feature, kept small.** No Tile, nothing on the Panel's own screen.
+- **Whole screen as seen.** Includes the Status bar, Dashboard bar, Quick settings, a Detail view, the Listening screen and the timer alert, not just the Dashboard area.
+- **How it appears.** A camera entity named "Screenshot" on the Panel's device (state "Idle"). Opening the entity asks the Panel for a fresh picture. No button, no stored history, no service call.
+- **Panel asleep.** The Panel takes a Screenshot of the awake view, then returns to its previous sleep state.
+- **Every request is fresh**, including a thumbnail refresh when the device page loads. If battery cost turns out to matter, revisit as its own ticket.
+- **Timeout or failure.** If no picture arrives within about 5 seconds, or a buffer cannot be allocated, the entity serves the last Screenshot it has. A failure is logged and never affects the Panel.
+- **Format.** JPEG, around quality 80.
+- **Transport.** Spike first: the firmware implements ESPHome's native camera interface so Home Assistant's ESPHome integration creates the entity itself. If that does not work without a real camera, fall back to the firmware POSTing to a webhook in the `esp_touch_panel` integration, which exposes the camera entity. Offer an ADR once the transport is chosen.
 
-- [ ] To be written once the questions above are settled
+## Research findings (2026-12-02, unverified on device)
+
+- ESPHome bundles LVGL 9.6.0 with `LV_USE_SNAPSHOT` off. `-DLV_USE_SNAPSHOT=1` in `esphome: build_flags` should enable it and `lv_snapshot_take` can be called from a lambda. Not yet built.
+- A snapshot covers one object and its children. Content on LVGL's top or system layers is not included unless snapshotted and composited separately. The firmware has no obvious top-layer use, so this may not matter.
+- 480x480 costs about 450 KiB as RGB565. Whether LVGL's allocator puts it in PSRAM is unchecked.
+- ESPHome's native camera path streams JPEG in small chunks, so the 32 KB message limit does not apply. ESPHome has a `camera_encoder` that encodes RGB565 to JPEG. Whether a `camera::Camera` subclass works without `esp32_camera` is **unknown**; this is the spike's question.
+- A custom integration can expose the fallback as a `camera` entity and receive the picture through a webhook handler that reads the raw request body.
+
+## Acceptance
+
+- Opening "Screenshot" in Home Assistant shows the current screen, on the Panel awake and asleep.
+- A side-by-side with the physical screen matches for: the Dashboard with Status bar and Dashboard bar, the Quick settings strip, a Detail view and the timer alert. Layer compositing is added only if a difference appears.
+- A slow request or failed allocation serves the last Screenshot, logs it, and leaves the Panel unaffected.
+- Firmware and integration each get a MINOR bump, with the floors in `tests/test_versions.py` raised in the same commit (`docs/versioning.md`). Behaviour that can be tested without hardware has tests in `tests/`.
+- Verified on the device.
+
+## Comments
