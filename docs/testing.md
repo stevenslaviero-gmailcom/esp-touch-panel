@@ -150,6 +150,19 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Change the setpoint in Home Assistant: the handle and text move. Do it while holding the handle: the handle and text stay under your finger.
 - [x] Nothing is clipped at the rounded corners (ring, `Back`, the second row of mode buttons). If it is, inset it and record the fix.
 
+## Ticket 20 checklist (Screenshot)
+
+Flash firmware 0.9.0 (the integration is unchanged). This is its first compile, so first check the build: if it fails, bring back the error. Then, with the Logs view open:
+
+- [ ] The device has a camera entity named `Screenshot`, state `Idle`.
+- [ ] Opening it shows the screen as it is now, within a few seconds. The log shows `Screenshot taken in N ms`; note N.
+- [ ] Colours are right (not red/blue swapped) and nothing is garbled. If swapped, the B, G, R assumption is wrong.
+- [ ] Side-by-side with the physical screen it matches for: the Dashboard with Status bar and Dashboard bar, the Quick settings strip, a Detail view and the timer alert. Note any difference (layer compositing is added only then).
+- [ ] Opening it again gives a fresh picture (change something on the Panel between opens).
+- [ ] The Panel is unaffected while the picture is taken (touch still works afterwards). Note any visible stall.
+- [ ] If it fails (no entity, no picture, build error), bring back the log: the fallback is the webhook route in ADR 0004.
+- [ ] Panel asleep: not testable yet (no sleep state until ticket 11).
+
 ## Running the automated tests
 
 ```bash
