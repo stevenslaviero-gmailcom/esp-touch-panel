@@ -1,0 +1,111 @@
+#include "panel_screenshot.h"
+
+#ifdef USE_CAMERA
+
+#include <lvgl.h>
+
+#include "esphome/components/camera/buffer_impl.h"
+#include "esphome/core/hal.h"
+#include "esphome/core/log.h"
+#include "screenshot_pixels.h"
+
+namespace esphome {
+namespace panel_screenshot {
+
+static const char *const TAG = "panel_screenshot";
+
+// A view of memory owned by someone else (the LVGL snapshot), for the encoder.
+class BorrowedBuffer : public camera::Buffer {
+ public:
+  BorrowedBuffer(uint8_t *data, size_t size) : data_(data), size_(size) {}
+  uint8_t *get_data_buffer() override { return this->data_; }
+  size_t get_data_length() override { return this->size_; }
+
+ protected:
+  uint8_t *data_;
+  size_t size_;
+};
+
+void PanelScreenshot::dump_config() { ESP_LOGCONFIG(TAG, "Panel Screenshot (software camera)"); }
+
+void PanelScreenshot::request_image(camera::CameraRequester requester) {
+  if (requester != camera::API_REQUESTER)
+    return;
+  this->pending_ = true;
+  this->enable_loop();
+}
+
+void PanelScreenshot::loop() {
+  this->disable_loop();
+  if (!this->pending_)
+    return;
+  this->pending_ = false;
+  uint32_t start = millis();
+  if (this->capture_()) {
+    ESP_LOGI(TAG, "Screenshot taken in %u ms", (unsigned) (millis() - start));
+  } else if (this->last_image_) {
+    // A failure never affects the Panel: Home Assistant just gets the last Screenshot again.
+    ESP_LOGW(TAG, "Screenshot failed after %u ms, serving the last one", (unsigned) (millis() - start));
+    this->publish_(this->last_image_);
+  } else {
+    ESP_LOGW(TAG, "Screenshot failed after %u ms and there is no earlier one", (unsigned) (millis() - start));
+  }
+}
+
+bool PanelScreenshot::capture_() {
+  if (this->encoder_ == nullptr)
+    return false;
+  // LVGL RGB888 is stored B, G, R: the encoder's BGR888 layout.
+  lv_draw_buf_t *snap = lv_snapshot_take(lv_screen_active(), LV_COLOR_FORMAT_RGB888);
+  if (snap == nullptr) {
+    ESP_LOGW(TAG, "Could not allocate the snapshot buffer");
+    return false;
+  }
+  camera::CameraImageSpec spec{(uint16_t) snap->header.w, (uint16_t) snap->header.h, camera::PIXEL_FORMAT_BGR888};
+  bool ok = false;
+  std::vector<uint8_t> jpeg;
+  do {
+    camera::Buffer *pixels = nullptr;
+    std::unique_ptr<camera::Buffer> packed;
+    std::unique_ptr<BorrowedBuffer> borrowed;
+    if (snap->header.stride == spec.bytes_per_row()) {
+      borrowed.reset(new BorrowedBuffer(snap->data, spec.bytes_per_image()));
+      pixels = borrowed.get();
+    } else {
+      packed.reset(new camera::BufferImpl(&spec));
+      if (packed->get_data_buffer() == nullptr ||
+          !pack_rows(snap->data, snap->header.stride, spec.bytes_per_row(), spec.height, packed->get_data_buffer(),
+                     packed->get_data_length())) {
+        ESP_LOGW(TAG, "Could not pack the snapshot rows");
+        break;
+      }
+      pixels = packed.get();
+    }
+    camera::EncoderError err = camera::ENCODER_ERROR_RETRY_FRAME;
+    for (int attempt = 0; attempt < 16 && err == camera::ENCODER_ERROR_RETRY_FRAME; attempt++)
+      err = this->encoder_->encode_pixels(&spec, pixels);
+    camera::EncoderBuffer *out = this->encoder_->get_output_buffer();
+    if (err != camera::ENCODER_ERROR_SUCCESS || out == nullptr || !jpeg_size_ok(out->get_size())) {
+      ESP_LOGW(TAG, "JPEG encoding failed (%s)", camera::to_string(err));
+      break;
+    }
+    jpeg.assign(out->get_data(), out->get_data() + out->get_size());
+    ok = true;
+  } while (false);
+  lv_draw_buf_destroy(snap);
+  if (!ok)
+    return false;
+  this->last_image_ = std::make_shared<ScreenshotImage>(std::move(jpeg));
+  this->publish_(this->last_image_);
+  return true;
+}
+
+void PanelScreenshot::publish_(const std::shared_ptr<camera::CameraImage> &image) {
+  for (auto *listener : this->listeners_)
+    listener->on_camera_image(image);
+}
+
+}  // namespace panel_screenshot
+}  // namespace esphome
+
+#endif

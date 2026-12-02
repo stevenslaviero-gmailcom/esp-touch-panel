@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.8.6"
+  fw_version: "0.9.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -37,7 +37,7 @@ external_components:
   - source:
       type: local
       path: components
-    components: [axp2101_battery]
+    components: [axp2101_battery, panel_screenshot]
 
 esphome:
   name: ${name}
@@ -620,6 +620,19 @@ font:
     size: 32
     bpp: 4
     glyphs: ["\U000F0241"]
+
+# Screenshot (ticket 20): a camera entity in Home Assistant showing what the screen shows right now.
+# Opening it asks the Panel for a fresh picture. JPEG at quality 80; the output buffer starts at 64 KB and
+# grows in 32 KB steps.
+camera_encoder:
+  id: screenshot_encoder
+  quality: 80
+  buffer_size: 65536
+  buffer_expand_size: 32768
+
+panel_screenshot:
+  name: Screenshot
+  encoder: screenshot_encoder
 
 ota:
   - platform: esphome

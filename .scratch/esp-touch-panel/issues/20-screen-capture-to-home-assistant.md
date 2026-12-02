@@ -36,3 +36,5 @@
 - Verified on the device.
 
 ## Comments
+
+- 2026-12-02: Spike settled on paper, built but **not compiled** (no toolchain download here; `esphome config` passes). The native camera interface needs no real camera: see ADR 0004 and `firmware/components/panel_screenshot/`. Firmware 0.9.0. The integration needs no change, so it keeps 0.9.1 (the acceptance line asking for an integration MINOR bump applies only to the webhook fallback). The Panel has no sleep state yet (ticket 11 not built), so "asleep" is not handled. Still to do on the device: compile, open "Screenshot", check colours (BGR order), timing in the log (`Screenshot taken in N ms`), the side-by-side, and a failed allocation. If the native path fails, fall back to the webhook.
