@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.8.4"
+  fw_version: "0.8.5"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -409,6 +409,12 @@ api:
               }
               if (!has_arc) lv_obj_add_flag(id(detail_marker), LV_OBJ_FLAG_HIDDEN);
               if (!has_arc) lv_label_set_text(id(detail_setpoint), "");
+              // One row of mode buttons leaves room to lower the ring and its text by 16 px, centring it better.
+              int dy = modes.size() > 3 ? 0 : 16;
+              lv_obj_set_y(id(detail_arc), 44 + dy);
+              lv_obj_set_y(id(detail_status), 108 + dy);
+              lv_obj_set_y(id(detail_setpoint), 142 + dy);
+              lv_obj_set_y(id(detail_note), 200 + dy);
               id(arc_unit) = unit.c_str();
               // While the finger is on the handle it owns the arc and the centre text.
               if (has_arc && !lv_obj_has_state(id(detail_arc), LV_STATE_PRESSED)) {
@@ -427,7 +433,7 @@ api:
                   float deg = 135.0f + 270.0f * (current - range_min) / (range_max - range_min);
                   float r = 103.0f;  // just inside the ring (ring 260 wide, 20 thick): 130 - 20 - 7
                   lv_obj_set_pos(id(detail_marker), 232 + (int) lroundf(r * cosf(deg * 0.0174533f)) - 5,
-                                 174 + (int) lroundf(r * sinf(deg * 0.0174533f)) - 5);
+                                 174 + dy + (int) lroundf(r * sinf(deg * 0.0174533f)) - 5);
                 } else {
                   lv_obj_add_flag(id(detail_marker), LV_OBJ_FLAG_HIDDEN);
                 }
@@ -989,7 +995,7 @@ lvgl:
                   text_align: CENTER
                   text: ""
                   text_color: 0xFFFFFF
-              # Arc control: open ring (gap at the bottom) with a handle, centred at (232, 174) in this view.
+              # Arc control: open ring (gap at the bottom) with a handle, centred at (232, 174) in this view (190 when there is one row of mode buttons).
               - arc:
                   id: detail_arc
                   x: 102
