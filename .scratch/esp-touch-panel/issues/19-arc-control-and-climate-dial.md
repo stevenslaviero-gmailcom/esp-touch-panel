@@ -4,7 +4,7 @@
 
 **Blocked by:** 08 (Detail view framework with the climate Tile)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Design (from the Home Assistant thermostat card):** a ring open at the bottom, the setpoint in large text in the centre with its unit, the action line (for example "Idle", "Heating") above it, the current temperature as a small marker on the ring, `-` and `+` buttons below the ring, mode buttons at the bottom. The ring is green while the entity is heating and grey otherwise.
 
@@ -21,11 +21,11 @@
 - [x] State changed elsewhere moves the handle and the text, except while the finger is on the handle
 - [x] The arc is a generic firmware control that takes value, range and colour, not tied to climate
 - [x] Integration tests (fake Panel) cover the pushed range, step and action, and the service call from a drag release
-- [ ] The Detail view stays inside the Safe area
-- [ ] Verified on the device
+- [x] The Detail view stays inside the Safe area
+- [x] Verified on the device
 
 ## Comments
 
-Implemented: integration 0.9.0, firmware 0.8.0. `set_detail` now pushes `note` (the `Now N°` text, moved off `status`), `range_min`, `range_max`, `step`, `current`, `has_current` and `active`; `status` is the action line from `hvac_action`. New detail event action `set` carries the released handle's value. The arc counts steps, so it snaps to the entity's step. Firmware passes `esphome config`; the on-device check is still to do (checklist in `docs/testing.md`).
+Implemented: integration 0.9.1, firmware 0.8.6; verified on the device. `set_detail` now pushes `note` (the `Now N°` text, moved off `status`), `range_min`, `range_max`, `step`, `current`, `has_current` and `active`; `status` is the action line from `hvac_action`. New detail event action `set` carries the released handle's value. The arc counts steps, so it snaps to the entity's step. Firmware passes `esphome config`; the on-device check is still to do (checklist in `docs/testing.md`).
 
 Known thermostat behaviour, not a Panel fault: on `climate.home_office_home_office`, after a setpoint change from `auto` the entity keeps reporting `hvac_action: idle` (action line "Idle", ring grey) until the same setpoint is sent a second time, when it reports "Heating". This happens whichever control sends it (arc drag or `+`); the device log shows the Panel was told `Idle`, and `homeassistant.update_entity` did not change it. Expect it during device verification; the ring colour follows what the entity reports.

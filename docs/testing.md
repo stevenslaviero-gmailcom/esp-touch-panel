@@ -144,11 +144,11 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.9.0`), then flash firmware 0.8.6. Open a climate Detail view with the Logs view open:
 
 - [x] An open ring (gap at the bottom) with a handle; the setpoint large in the centre with its unit, the action line (`Idle`, `Heating`) above it, `Now N°` below it, `-` and `+` in the gap, mode buttons underneath.
-- [ ] The ring is green while the entity is heating and grey otherwise; a small white dot just inside the ring marks the current temperature.
-- [ ] Drag the handle: the centre text follows the finger and snaps to the entity's step; it stays within min and max. The log shows one `detail set <value>` on release, and the entity changes once.
-- [ ] `-` and `+` still step the setpoint; two quick presses build on each other.
-- [ ] Change the setpoint in Home Assistant: the handle and text move. Do it while holding the handle: the handle and text stay under your finger.
-- [ ] Nothing is clipped at the rounded corners (ring, `Back`, the second row of mode buttons). If it is, inset it and record the fix.
+- [x] The ring is green while the entity is heating and grey otherwise; a small white dot just inside the ring marks the current temperature.
+- [x] Drag the handle: the centre text follows the finger and snaps to the entity's step; it stays within min and max. The log shows one `detail set <value>` on release, and the entity changes once.
+- [x] `-` and `+` still step the setpoint; two quick presses build on each other.
+- [x] Change the setpoint in Home Assistant: the handle and text move. Do it while holding the handle: the handle and text stay under your finger.
+- [x] Nothing is clipped at the rounded corners (ring, `Back`, the second row of mode buttons). If it is, inset it and record the fix.
 
 ## Running the automated tests
 
