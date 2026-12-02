@@ -15,4 +15,4 @@ Bump the part you changed, in the same commit as the change:
 
 Firmware and integration may differ; when a protocol change needs both, note it in the commit message. `tests/test_versions.py` checks that both are valid and that neither is lower than the last released value recorded there.
 
-Current: integration 0.9.0 (ticket 19), firmware 0.8.2 (ticket 19 layout). Ticket 19 changes the `set_detail` push and adds a `set` detail event: update both parts together.
+Current: integration 0.9.0 (ticket 19), firmware 0.8.3 (ticket 19 layout). Ticket 19 changes the `set_detail` push and adds a `set` detail event: update both parts together.

@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.8.2"
+  fw_version: "0.8.3"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -425,9 +425,9 @@ api:
                 // Current value as a small marker on the ring: 270 degrees from 135, clockwise.
                 if (has_current && current >= range_min && current <= range_max) {
                   float deg = 135.0f + 270.0f * (current - range_min) / (range_max - range_min);
-                  float r = 120.0f;  // the ring's centre line (ring 260 wide, 20 thick)
-                  lv_obj_set_pos(id(detail_marker), 232 + (int) lroundf(r * cosf(deg * 0.0174533f)) - 6,
-                                 174 + (int) lroundf(r * sinf(deg * 0.0174533f)) - 6);
+                  float r = 103.0f;  // just inside the ring (ring 260 wide, 20 thick): 130 - 20 - 7
+                  lv_obj_set_pos(id(detail_marker), 232 + (int) lroundf(r * cosf(deg * 0.0174533f)) - 5,
+                                 174 + (int) lroundf(r * sinf(deg * 0.0174533f)) - 5);
                 } else {
                   lv_obj_add_flag(id(detail_marker), LV_OBJ_FLAG_HIDDEN);
                 }
@@ -985,19 +985,6 @@ lvgl:
                   text_align: CENTER
                   text: ""
                   text_color: 0xFFFFFF
-              # Current value marker on the ring (moved by set_detail). Before the arc so the handle draws over it.
-              - obj:
-                  id: detail_marker
-                  x: 0
-                  y: 0
-                  width: 12
-                  height: 12
-                  radius: 6
-                  bg_color: 0xFFFFFF
-                  bg_opa: COVER
-                  border_width: 0
-                  hidden: true
-                  clickable: false
               # Arc control: open ring (gap at the bottom) with a handle, centred at (232, 174) in this view.
               - arc:
                   id: detail_arc
@@ -1032,6 +1019,19 @@ lvgl:
                         char buf[24];
                         snprintf(buf, sizeof(buf), "%g", roundf(v * 100.0f) / 100.0f);
                         id(detail_value).execute(std::string(buf));
+              # Current value marker (moved by set_detail): a dot just inside the ring. After the arc, or the ring would draw over it.
+              - obj:
+                  id: detail_marker
+                  x: 0
+                  y: 0
+                  width: 10
+                  height: 10
+                  radius: 5
+                  bg_color: 0xFFFFFF
+                  bg_opa: COVER
+                  border_width: 0
+                  hidden: true
+                  clickable: false
               - label:
                   id: detail_status
                   align: TOP_MID
