@@ -28,7 +28,15 @@ class BorrowedBuffer : public camera::Buffer {
 
 void PanelScreenshot::dump_config() { ESP_LOGCONFIG(TAG, "Panel Screenshot (software camera)"); }
 
+void ScreenshotReader::return_image() {
+  // The last chunk of the picture has been handed to the API connection.
+  ESP_LOGI(TAG, "Screenshot sent (%u bytes) at %u ms", (unsigned) (this->image_ ? this->image_->get_data_length() : 0),
+           (unsigned) millis());
+  this->image_.reset();
+}
+
 void PanelScreenshot::request_image(camera::CameraRequester requester) {
+  ESP_LOGI(TAG, "Screenshot requested (requester %d) at %u ms", (int) requester, (unsigned) millis());
   if (requester != camera::API_REQUESTER)
     return;
   this->pending_ = true;
@@ -42,7 +50,8 @@ void PanelScreenshot::loop() {
   this->pending_ = false;
   uint32_t start = millis();
   if (this->capture_()) {
-    ESP_LOGI(TAG, "Screenshot taken in %u ms", (unsigned) (millis() - start));
+    ESP_LOGI(TAG, "Screenshot taken in %u ms (%u bytes)", (unsigned) (millis() - start),
+             (unsigned) (this->last_image_ ? this->last_image_->get_data_length() : 0));
   } else if (this->last_image_) {
     // A failure never affects the Panel: Home Assistant just gets the last Screenshot again.
     ESP_LOGW(TAG, "Screenshot failed after %u ms, serving the last one", (unsigned) (millis() - start));

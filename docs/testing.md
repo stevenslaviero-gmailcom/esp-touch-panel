@@ -152,10 +152,10 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 
 ## Ticket 20 checklist (Screenshot)
 
-First copy `firmware/components/panel_screenshot/` (all four files) to `/config/esphome/components/panel_screenshot/` on the Home Assistant server, next to `axp2101_battery`; the Device Builder refuses to save the YAML without it ("Could not find `__init__.py` for component panel_screenshot"). Then flash firmware 0.9.0 (the integration is unchanged). This is its first compile, so first check the build: if it fails, bring back the error. Then, with the Logs view open:
+First copy `firmware/components/panel_screenshot/` (all four files) to `/config/esphome/components/panel_screenshot/` on the Home Assistant server, next to `axp2101_battery`; the Device Builder refuses to save the YAML without it ("Could not find `__init__.py` for component panel_screenshot"). Then flash firmware 0.9.1 (the integration is unchanged). This is its first compile, so first check the build: if it fails, bring back the error. Then, with the Logs view open:
 
-- [ ] The device has a camera entity named `Screenshot`, state `Idle`.
-- [ ] Opening it shows the screen as it is now, within a few seconds. The log shows `Screenshot taken in N ms`; note N.
+- [x] The device has a camera entity named `Screenshot`, state `Idle`.
+- [ ] Opening it shows the screen as it is now, within a few seconds. The log shows `Screenshot taken in N ms`; note N. Also note the times of the three log lines `Screenshot requested ... at T ms`, `Screenshot taken in N ms` and `Screenshot sent (B bytes) at T ms`, and roughly when you clicked: the gaps show whether the delay is before the Panel, in the Panel, or after it.
 - [ ] Colours are right (not red/blue swapped) and nothing is garbled. If swapped, the B, G, R assumption is wrong.
 - [ ] Side-by-side with the physical screen it matches for: the Dashboard with Status bar and Dashboard bar, the Quick settings strip, a Detail view and the timer alert. Note any difference (layer compositing is added only then).
 - [ ] Opening it again gives a fresh picture (change something on the Panel between opens).

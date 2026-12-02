@@ -37,7 +37,7 @@ class ScreenshotReader : public camera::CameraImageReader {
   size_t available() const override { return this->image_ ? this->image_->get_data_length() - this->offset_ : 0; }
   uint8_t *peek_data_buffer() override { return this->image_->get_data_buffer() + this->offset_; }
   void consume_data(size_t consumed) override { this->offset_ += consumed; }
-  void return_image() override { this->image_.reset(); }
+  void return_image() override;
 
  protected:
   std::shared_ptr<camera::CameraImage> image_;
