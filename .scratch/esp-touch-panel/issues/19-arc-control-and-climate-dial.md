@@ -27,3 +27,5 @@
 ## Comments
 
 Implemented: integration 0.9.0, firmware 0.8.0. `set_detail` now pushes `note` (the `Now N°` text, moved off `status`), `range_min`, `range_max`, `step`, `current`, `has_current` and `active`; `status` is the action line from `hvac_action`. New detail event action `set` carries the released handle's value. The arc counts steps, so it snaps to the entity's step. Firmware passes `esphome config`; the on-device check is still to do (checklist in `docs/testing.md`).
+
+Known thermostat behaviour, not a Panel fault: on `climate.home_office_home_office`, after a setpoint change from `auto` the entity keeps reporting `hvac_action: idle` (action line "Idle", ring grey) until the same setpoint is sent a second time, when it reports "Heating". This happens whichever control sends it (arc drag or `+`); the device log shows the Panel was told `Idle`, and `homeassistant.update_entity` did not change it. Expect it during device verification; the ring colour follows what the entity reports.
