@@ -119,9 +119,29 @@ async def test_action_line_follows_hvac_action_and_ring_is_active_only_while_hea
     assert fake_panel.detail["active"] is True
 
 
+async def test_without_hvac_action_heat_mode_below_setpoint_counts_as_heating(hass, fake_panel):
+    attrs = {k: v for k, v in ATTRS.items() if k != "hvac_action"}
+    await open_detail(hass, fake_panel, attrs={**attrs, "temperature": 22.0, "current_temperature": 18.5})
+
+    assert fake_panel.detail["active"] is True
+
+
+async def test_without_hvac_action_heat_mode_at_or_above_setpoint_is_not_heating(hass, fake_panel):
+    attrs = {k: v for k, v in ATTRS.items() if k != "hvac_action"}
+    await open_detail(hass, fake_panel, attrs={**attrs, "temperature": 18.0, "current_temperature": 18.5})
+
+    assert fake_panel.detail["active"] is False
+
+
+async def test_reported_idle_wins_over_the_inference(hass, fake_panel):
+    await open_detail(hass, fake_panel, attrs={**ATTRS, "temperature": 22.0, "current_temperature": 18.5})
+
+    assert fake_panel.detail["active"] is False
+
+
 async def test_no_hvac_action_means_an_empty_action_line(hass, fake_panel):
     attrs = {k: v for k, v in ATTRS.items() if k != "hvac_action"}
-    await open_detail(hass, fake_panel, attrs=attrs)
+    await open_detail(hass, fake_panel, attrs={**attrs, "temperature": 18.0})
 
     assert fake_panel.detail["status"] == ""
     assert fake_panel.detail["active"] is False

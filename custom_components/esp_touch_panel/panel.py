@@ -171,6 +171,10 @@ class PanelController:
         if action := attrs.get("hvac_action"):
             payload["status"] = _mode_name(str(action))
             payload["active"] = action == "heating"
+        elif state.state == "heat":
+            # The entity does not say what it is doing: heating is a fair guess while the room is below the setpoint.
+            target = self._number(attrs.get("temperature"))
+            payload["active"] = target is not None and now is not None and now < target
         modes = self._hvac_modes(state)
         payload["modes"] = [_mode_name(m) for m in modes]
         payload["mode_index"] = modes.index(state.state) if state.state in modes else -1

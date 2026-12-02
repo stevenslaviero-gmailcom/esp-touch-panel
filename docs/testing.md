@@ -141,7 +141,7 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 
 ## Ticket 19 checklist (arc control and climate dial)
 
-Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.9.0`), then flash firmware 0.8.5. Open a climate Detail view with the Logs view open:
+Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.9.1`), then flash firmware 0.8.5. Open a climate Detail view with the Logs view open:
 
 - [ ] An open ring (gap at the bottom) with a handle; the setpoint large in the centre with its unit, the action line (`Idle`, `Heating`) above it, `Now N°` below it, `-` and `+` in the gap, mode buttons underneath.
 - [ ] The ring is green while the entity is heating and grey otherwise; a small white dot just inside the ring marks the current temperature.
