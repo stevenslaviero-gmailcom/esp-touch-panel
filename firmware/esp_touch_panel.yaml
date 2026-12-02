@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.8.3"
+  fw_version: "0.8.4"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -438,6 +438,10 @@ api:
               // Up to three buttons per row, each row centred in the 464 px wide view.
               const int w = 124, h = 44, gap = 8;
               int count = modes.size() > 6 ? 6 : modes.size();
+              // - and + sit just above the first row of mode buttons, out at the edges.
+              int first_row_y = 340 - ((count < 1 ? 0 : (count + 2) / 3 - 1) * (h + gap));
+              lv_obj_set_y(id(detail_minus), first_row_y - gap - 60);
+              lv_obj_set_y(id(detail_plus), first_row_y - gap - 60);
               for (int i = 0; i < 6; i++) {
                 if (i >= count) {
                   lv_obj_add_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
@@ -1056,7 +1060,7 @@ lvgl:
               - button:
                   id: detail_minus
                   x: 16
-                  y: 224
+                  y: 272
                   width: 80
                   height: 60
                   styles: tile_style
@@ -1071,7 +1075,7 @@ lvgl:
               - button:
                   id: detail_plus
                   x: 368
-                  y: 224
+                  y: 272
                   width: 80
                   height: 60
                   styles: tile_style
