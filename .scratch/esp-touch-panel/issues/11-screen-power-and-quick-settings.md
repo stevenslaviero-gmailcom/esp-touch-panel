@@ -12,6 +12,8 @@
 - [ ] Pickup wake works, or the reason it does not is recorded in the hardware notes
 - [ ] Verified on the device, including that the battery draw is noticeably lower while asleep
 
+- [ ] Screenshot while asleep (ticket 20): with the Panel asleep, the download button on the Screenshot entity gives a picture of the awake view, and the Panel returns to its previous sleep state afterwards. Ticket 20 has no sleep handling yet; add it here and tick it off in the ticket 20 checklist in `docs/testing.md`.
+
 ## Comments
 
 - 2026-11-27: The 30 second dim also serves as the owner's visible cue that the Panel is saving power (the Wi-Fi power-save setting, ADR 0003, shows nothing on screen). A separate 60 second battery-only dim was considered and dropped (ticket 18).

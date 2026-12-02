@@ -162,7 +162,7 @@ First copy `firmware/components/panel_screenshot/` (all four files) to `/config/
 - [ ] Opening it again gives a fresh picture (change something on the Panel between opens).
 - [ ] The Panel is unaffected while the picture is taken (touch still works afterwards). Note any visible stall.
 - [ ] If it fails (no entity, no picture, build error), bring back the log: the fallback is the webhook route in ADR 0004.
-- [ ] Panel asleep: not testable yet (no sleep state until ticket 11).
+- [ ] Panel asleep: not testable yet (no sleep state until ticket 11; tracked there). Use the entity's download button for all of the above, not the open view.
 
 ## Running the automated tests
 
