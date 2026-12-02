@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.9.2"
+  fw_version: "0.9.3"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"

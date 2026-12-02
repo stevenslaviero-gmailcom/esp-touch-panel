@@ -44,14 +44,15 @@ void PanelScreenshot::request_image(camera::CameraRequester requester) {
 }
 
 void PanelScreenshot::loop() {
-  this->disable_loop();
-  if (!this->pending_)
-    return;
-  uint32_t start = millis();
-  if (!capture_due(start, this->last_capture_ms_, this->have_last_capture_)) {
-    this->enable_loop();  // too soon after the last one: try again on a later pass
+  if (!this->pending_) {
+    this->disable_loop();
     return;
   }
+  uint32_t start = millis();
+  // Too soon after the last one: stay enabled and try again on a later pass. (Disabling and re-enabling the
+  // loop from inside loop() does not restart it reliably.)
+  if (!capture_due(start, this->last_capture_ms_, this->have_last_capture_))
+    return;
   this->pending_ = false;
   this->last_capture_ms_ = start;
   this->have_last_capture_ = true;
@@ -65,6 +66,7 @@ void PanelScreenshot::loop() {
   } else {
     ESP_LOGW(TAG, "Screenshot failed after %u ms and there is no earlier one", (unsigned) (millis() - start));
   }
+  this->disable_loop();
 }
 
 bool PanelScreenshot::capture_() {
