@@ -47,8 +47,14 @@ void PanelScreenshot::loop() {
   this->disable_loop();
   if (!this->pending_)
     return;
-  this->pending_ = false;
   uint32_t start = millis();
+  if (!capture_due(start, this->last_capture_ms_, this->have_last_capture_)) {
+    this->enable_loop();  // too soon after the last one: try again on a later pass
+    return;
+  }
+  this->pending_ = false;
+  this->last_capture_ms_ = start;
+  this->have_last_capture_ = true;
   if (this->capture_()) {
     ESP_LOGI(TAG, "Screenshot taken in %u ms (%u bytes)", (unsigned) (millis() - start),
              (unsigned) (this->last_image_ ? this->last_image_->get_data_length() : 0));

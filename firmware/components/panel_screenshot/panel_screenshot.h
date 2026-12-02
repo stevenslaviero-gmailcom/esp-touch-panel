@@ -55,8 +55,9 @@ class PanelScreenshot : public camera::Camera {
   camera::CameraImageReader *create_image_reader() override { return new ScreenshotReader; }
   // Every request is fresh: the screen is captured on the next loop, in the same thread as LVGL.
   void request_image(camera::CameraRequester requester) override;
-  // Streaming is not offered; only single pictures.
-  void start_stream(camera::CameraRequester requester) override {}
+  // Home Assistant's open entity view asks for a stream. Each stream request gets one picture (spaced by
+  // kMinGapMs), and Home Assistant asks again for as long as the view is open.
+  void start_stream(camera::CameraRequester requester) override { this->request_image(requester); }
   void stop_stream(camera::CameraRequester requester) override {}
 
  protected:
@@ -67,6 +68,8 @@ class PanelScreenshot : public camera::Camera {
   std::vector<camera::CameraListener *> listeners_;
   std::shared_ptr<camera::CameraImage> last_image_;
   bool pending_{false};
+  bool have_last_capture_{false};
+  uint32_t last_capture_ms_{0};
 };
 
 }  // namespace panel_screenshot

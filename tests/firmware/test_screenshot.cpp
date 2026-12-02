@@ -28,6 +28,12 @@ int main() {
   CHECK(jpeg_size_ok(50000));
   CHECK(!jpeg_size_ok(0));
   CHECK(!jpeg_size_ok(kMaxJpegBytes + 1));
+  // Captures are spaced at least kMinGapMs apart (Home Assistant's open view asks back to back); the first is immediate.
+  CHECK(capture_due(5000, 0, false));
+  CHECK(!capture_due(1000 + kMinGapMs - 1, 1000, true));
+  CHECK(capture_due(1000 + kMinGapMs, 1000, true));
+  CHECK(capture_due(10, 4294965000u, true));
+  CHECK(!capture_due(10, 4294967000u, true));  // the millisecond counter wrapped
   if (failures == 0) printf("all ok\n");
   return failures == 0 ? 0 : 1;
 }
