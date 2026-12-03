@@ -43,7 +43,7 @@ The Panel works offline-gracefully, saves battery by only listening for the wake
 17. As a user, I want a single tap on a toggle Tile to switch the entity, so that common actions are one touch.
 18. As a user, I want a sensor Tile showing a value and its label, so that I can see readings such as temperature.
 19. As a user, I want a scene or script Tile that runs it on tap, so that I can trigger routines.
-20. As a user, I want a cover Tile that opens a Detail view with position control, so that I can set blinds and doors precisely.
+20. As a user, I want a media player Tile that opens a Detail view showing the album art of what is playing, with playback and volume controls.
 21. As a user, I want a climate Tile that opens a Detail view to control heating (setpoint and mode), so that I can adjust the heating without cluttering the grid.
 22. As a user, I want a media player Tile that opens a Detail view with playback and volume controls, so that I can control music from the Panel.
 23. As a user, I want a weather Tile that opens a Detail view with the forecast, so that I can check the weather.
@@ -132,8 +132,8 @@ The prototype's contract for pushing one Tile is: Tile index, label, value text,
 
 ### Tile types and interactions
 
-- v1 types: toggle, sensor, scene or script, cover, climate, media player, weather, Timer, List.
-- A single tap acts on toggle and scene or script Tiles. Cover, climate, media player and weather open a Detail view on tap. A List Tile opens a Detail view where items are ticked off. A sensor Tile does nothing on tap in v1.
+- v1 types: toggle, sensor, scene or script, climate, media player, weather, Timer, List.
+- A single tap acts on toggle and scene or script Tiles. Climate, media player and weather open a Detail view on tap. A List Tile opens a Detail view where items are ticked off. A sensor Tile does nothing on tap in v1.
 - Gestures: tap a Tile; swipe left or right between Dashboards; swipe down from the top edge for Quick settings (brightness, mic mute, sleep).
 - Dim after 30 seconds idle, sleep after 2 minutes; wake on touch or key, and on pickup if the motion sensor is usable (ESPHome supports the QMI8658).
 

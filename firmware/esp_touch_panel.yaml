@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 08 adds the Detail view (climate), ticket 19 its arc control. No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.9.3"
+  fw_version: "0.10.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -252,6 +252,9 @@ globals:
     initial_value: "1"
   - id: arc_unit
     type: std::string
+  # The album art URL last asked for, so the same one is not downloaded twice.
+  - id: art_url
+    type: std::string
   - id: have_state
     type: bool
     initial_value: "false"
@@ -367,11 +370,14 @@ api:
             data:
               panel: ${name}
               seq: !lambda 'return to_string(seq);'
-    # The Detail view (climate): shown over the Dashboard area, or hidden when `kind` is empty.
+    # The Detail view (climate, media player; the integration decides what each shows): shown over the Dashboard area, or hidden when `kind` is empty.
     # `setpoint` empty hides the arc and +/- buttons. The arc takes min, max, step, the value (`setpoint`),
     # a marker at `current` (if `has_current`) and its colour (`active` = green, else grey); it is not
     # specific to climate. `status` is the line above the value, `note` the one below it.
-    # `modes` are the mode button labels, `mode_index` the active one.
+    # `modes` are the mode button labels, `mode_index` the active one. For a media player (kind
+    # `media_player`) the ring surrounds the album art, downloaded from `art` (a URL, empty for none);
+    # the value shows small at the top of the ring (or `status` when there is no ring) and `note`, the
+    # title and artist, in the gap at the bottom.
     - action: set_detail
       variables:
         kind: string
@@ -388,6 +394,7 @@ api:
         active: bool
         modes: string[]
         mode_index: int
+        art: string
         seq: int
       then:
         - script.execute:
@@ -399,8 +406,8 @@ api:
             } else {
               lv_obj_remove_flag(id(detail), LV_OBJ_FLAG_HIDDEN);
               lv_label_set_text(id(detail_title), title.c_str());
-              lv_label_set_text(id(detail_status), status.c_str());
-              lv_label_set_text(id(detail_note), note.c_str());
+              lv_label_set_text(id(detail_status), status.empty() ? "" : status.c_str());
+              lv_label_set_text(id(detail_note), note.empty() ? "" : note.c_str());
               bool has_arc = !setpoint.empty() && range_max > range_min && step > 0;
               lv_obj_t *steppers[] = {id(detail_minus), id(detail_plus), id(detail_arc), id(detail_marker)};
               for (lv_obj_t *b : steppers) {
@@ -408,14 +415,37 @@ api:
                 else lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
               }
               if (!has_arc) lv_obj_add_flag(id(detail_marker), LV_OBJ_FLAG_HIDDEN);
-              if (!has_arc) lv_label_set_text(id(detail_setpoint), "");
+              if (!has_arc) lv_label_set_text(id(detail_setpoint), (kind == "media_player" && !status.empty()) ? status.c_str() : "");
               // One row of mode buttons leaves room to lower the ring and its text by 16 px, centring it better.
               int dy = modes.size() > 3 ? 0 : 16;
               lv_obj_set_y(id(detail_arc), 44 + dy);
+              // Album art mode (media player): the ring surrounds the picture.
+              bool art_mode = kind == "media_player";
               lv_obj_set_y(id(detail_status), 108 + dy);
-              lv_obj_set_y(id(detail_setpoint), 142 + dy);
-              lv_obj_set_y(id(detail_note), 200 + dy);
-              id(arc_unit) = unit.c_str();
+              lv_obj_set_y(id(detail_setpoint), (art_mode ? 66 : 142) + dy);
+              lv_obj_set_style_text_font(id(detail_setpoint), art_mode ? &lv_font_montserrat_20 : &lv_font_montserrat_48, 0);
+              lv_obj_set_y(id(detail_note), (art_mode ? 282 : 200) + dy);
+              if (art_mode) lv_obj_add_flag(id(detail_status), LV_OBJ_FLAG_HIDDEN);
+              else lv_obj_remove_flag(id(detail_status), LV_OBJ_FLAG_HIDDEN);
+              if (art_mode) {
+                lv_obj_remove_flag(id(detail_art_box), LV_OBJ_FLAG_HIDDEN);
+                lv_obj_set_y(id(detail_art_box), 99 + dy);
+                if (art.empty()) {
+                  lv_obj_add_flag(id(detail_art_img), LV_OBJ_FLAG_HIDDEN);
+                  lv_obj_remove_flag(id(detail_art_none), LV_OBJ_FLAG_HIDDEN);
+                  id(art_url) = "";
+                } else {
+                  // The picture itself is shown when its download finishes; the previous one stays until then.
+                  if (id(art_url) != art.c_str()) {
+                    id(art_url) = art.c_str();
+                    id(album_art)->set_url(id(art_url));
+                    id(album_art)->update();
+                  }
+                }
+              } else {
+                lv_obj_add_flag(id(detail_art_box), LV_OBJ_FLAG_HIDDEN);
+              }
+              id(arc_unit) = unit.empty() ? "" : unit.c_str();
               // While the finger is on the handle it owns the arc and the centre text.
               if (has_arc && !lv_obj_has_state(id(detail_arc), LV_STATE_PRESSED)) {
                 float v = atof(setpoint.c_str());
@@ -594,6 +624,36 @@ sensor:
 
 # Icons for the Status bar (weather, Wi-Fi, charging bolt): only the glyphs used are compiled in. The font is downloaded
 # by the build (Device Builder), like any web font.
+# Album art (ticket 09): the integration pushes the artwork's URL (Home Assistant's media proxy, which
+# carries its own token) and the Panel downloads it over plain Wi-Fi. Home Assistant's own certificate is
+# usually self-signed, so https is not verified; the URL is the one the integration was told is internal.
+http_request:
+  verify_ssl: false
+  timeout: 10s
+
+image:
+  - platform: online_image
+    id: album_art
+    url: "http://localhost/album.jpg"   # placeholder: never fetched, set_detail sets the real URL
+    format: AUTO
+    type: RGB565
+    resize: 150x150
+    buffer_size: 16384
+    double_buffer: true   # keep the old art on screen until the new one is decoded
+    update_interval: never
+    on_download_finished:
+      - lvgl.image.update:
+          id: detail_art_img
+          src: album_art
+      # Shown only now: until the first picture arrives (or after a failure) the placeholder is.
+      - lvgl.widget.show: detail_art_img
+      - lvgl.widget.hide: detail_art_none
+    on_error:
+      - logger.log: "Album art download failed"
+      - lvgl.widget.hide: detail_art_img
+      - lvgl.widget.show: detail_art_none
+      - lambda: 'id(art_url) = "";'   # so the next push tries again
+
 font:
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi
@@ -1056,6 +1116,33 @@ lvgl:
                   border_width: 0
                   hidden: true
                   clickable: false
+              # Album art, inside the ring (the ring's inner circle is 220 px across; the picture fits in 150 px).
+              # Shows a note symbol when there is nothing to fetch.
+              - obj:
+                  id: detail_art_box
+                  x: 157
+                  y: 99
+                  width: 150
+                  height: 150
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  hidden: true
+                  widgets:
+                    - label:
+                        id: detail_art_none
+                        align: CENTER
+                        text: "\uF001"
+                        text_font: montserrat_48
+                        text_color: 0x3A3F47
+                    - image:
+                        id: detail_art_img
+                        src: album_art
+                        align: CENTER
+                        hidden: true
+                        clickable: false
               - label:
                   id: detail_status
                   align: TOP_MID
@@ -1070,10 +1157,14 @@ lvgl:
                   text_font: montserrat_48
                   text: ""
                   text_color: 0xFFFFFF
+              # Fits inside the ring; a long track title is cut short with dots.
               - label:
                   id: detail_note
                   align: TOP_MID
                   y: 200
+                  width: 210
+                  long_mode: DOT
+                  text_align: CENTER
                   text_font: montserrat_20
                   text: ""
                   text_color: 0x9AA0A8

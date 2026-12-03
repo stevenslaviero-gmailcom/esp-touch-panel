@@ -150,6 +150,23 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Change the setpoint in Home Assistant: the handle and text move. Do it while holding the handle: the handle and text stay under your finger.
 - [x] Nothing is clipped at the rounded corners (ring, `Back`, the second row of mode buttons). If it is, inset it and record the fix.
 
+## Ticket 09 checklist (media player Detail view with album art)
+
+Check first that Settings, System, Network has an **internal URL** in Home Assistant that the Panel can reach (an `http://` one is best). Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.10.0`), then flash firmware 0.10.0 (the boot log shows `ESP Touch Panel firmware 0.10.0`; also recopy `firmware/components/` as usual). This is the first compile with `http_request` and `online_image`, so first check the build: if it fails, bring back the error. Put a media player that has artwork (Spotify, Sonos, Cast...) on a Dashboard. With the Logs view open:
+
+- [ ] The media player Tile shows its name and `Playing` / `Paused` / `Off`, amber when not off.
+- [ ] Play something and tap the Tile: the Detail view shows a ring with the **album art inside it**, the volume (for example `35%`) small at the top of the ring, the title and artist in the gap under the ring, and `Prev` / `Pause` / `Next` below with Pause amber. Nothing is clipped at the rounded corners, and a long title is cut short with dots instead of spilling over the ring.
+- [ ] The picture is the right one, not garbled or colour-swapped, and not stretched. Note how long it takes to appear after opening, and how it looks while loading.
+- [ ] Skip to the next track (on the Panel or elsewhere): the new artwork replaces the old one without a blank flash; the title changes with it.
+- [ ] `Pause` pauses and the button becomes `Play`; `Prev` and `Next` skip. Drag the ring or use `-` / `+` (5% each): the volume changes once per release.
+- [ ] Change volume or play state from elsewhere: the open Detail view follows.
+- [ ] Play something with no artwork (radio, TTS): a music note shows instead of a picture, with no error.
+- [ ] Turn the player off: the view shows `Off` at the top of the ring, a single `Turn on` button, no ring, and the music note; the button turns it on.
+- [ ] Back to the Dashboard and open it again: the art shows again quickly. The log shows no repeated downloads of the same URL.
+- [ ] Open it on a player whose artwork is large or progressive (try a few): note any `Album art download failed` and any slowdown or reboot. If decoding fails, the fallback is in ADR 0005.
+- [ ] The climate Detail view and the Screenshot still work, and the Panel does not run out of memory (watch the free heap in the log).
+- [ ] The Screenshot of the media player view matches the screen.
+
 ## Ticket 20 checklist (Screenshot)
 
 First copy `firmware/components/panel_screenshot/` (all four files) to `/config/esphome/components/panel_screenshot/` on the Home Assistant server, next to `axp2101_battery`; the Device Builder refuses to save the YAML without it ("Could not find `__init__.py` for component panel_screenshot"). Copy the folder again on every firmware update that touches `firmware/components/` (the YAML carries the version number, the folder carries the code, so a stale folder runs old code under a new version number; the log line `Screenshot taken in N ms (B bytes)` with a byte count means 0.9.1 or later). Then flash firmware 0.9.3 (the integration is unchanged). This is its first compile, so first check the build: if it fails, bring back the error. Then, with the Logs view open:
@@ -160,9 +177,9 @@ First copy `firmware/components/panel_screenshot/` (all four files) to `/config/
 - [x] Side-by-side with the physical screen it matches for: the Dashboard with Status bar and Dashboard bar, the Quick settings strip, a Detail view and the timer alert. Note any difference (layer compositing is added only then).
 - [ ] Opening the entity's view (not the download button) shows the current screen by itself, and it refreshes about every 2 seconds while open; closing the view stops it.
 - [ ] Opening it again gives a fresh picture (change something on the Panel between opens).
-- [ ] The Panel is unaffected while the picture is taken (touch still works afterwards). Note any visible stall.
-- [ ] If it fails (no entity, no picture, build error), bring back the log: the fallback is the webhook route in ADR 0004.
-- [ ] Panel asleep: not testable yet (no sleep state until ticket 11; tracked there). Use the entity's download button for all of the above, not the open view.
+- [x] The Panel is unaffected while the picture is taken (touch still works afterwards). Note any visible stall.
+- [x] If it fails (no entity, no picture, build error), bring back the log: the fallback is the webhook route in ADR 0004.
+- [x] Panel asleep: not testable yet (no sleep state until ticket 11; tracked there). Use the entity's download button for all of the above, not the open view.
 
 ## Running the automated tests
 

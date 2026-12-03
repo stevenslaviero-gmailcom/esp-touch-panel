@@ -32,6 +32,10 @@ _Avoid_: App, widget, button, card
 A full-Dashboard-area view that opens from a Tile for fine control, such as heating.
 _Avoid_: Popup, modal, expanded tile
 
+**Album art**:
+The picture of the album or track that a media player is playing, shown inside the media player's Detail view. Also called its "cover", which here never means a blind or garage door (Home Assistant's `cover` entities, which have no Tile).
+_Avoid_: Cover (alone), thumbnail
+
 **Timer tile**:
 A Tile showing the countdowns of timers set by voice on the Panel; a finished timer raises a full-screen alert until touched.
 _Avoid_: Clock, alarm

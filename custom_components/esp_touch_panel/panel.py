@@ -11,6 +11,7 @@ from homeassistant.const import EVENT_SERVICE_REGISTERED
 from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .const import CONF_LAYOUT, CONF_NAME, CONF_PANEL_NAME, CONF_TILES, CONF_WEATHER, ROOM_PLACEHOLDER
 from .layout import DETAIL_DOMAINS, PRESETS, RUN_DOMAINS, SENSOR_DOMAINS, dashboards_from_entry
@@ -29,6 +30,19 @@ HVAC_MODE_NAMES = {
 
 def _mode_name(mode: str) -> str:
     return HVAC_MODE_NAMES.get(mode, mode.replace("_", " ").capitalize())
+
+
+# Supported-feature bits (homeassistant.components.media_player), by name.
+MEDIA_PAUSE, MEDIA_VOLUME_SET, MEDIA_PREVIOUS, MEDIA_NEXT = 1, 4, 16, 32
+MEDIA_TURN_ON, MEDIA_PLAY = 128, 16384
+
+VOLUME_STEP = 5  # percent per press of the Detail view's - and +
+
+
+def _supports(state: State, flag: int) -> bool:
+    """Whether the entity supports a feature; entities that do not say are assumed to."""
+    features = state.attributes.get("supported_features")
+    return True if features is None else bool(int(features) & flag)
 
 
 def _temp(value: float) -> str:
@@ -149,15 +163,81 @@ class PanelController:
         """The Detail view to show; an empty kind means the Dashboard is showing."""
         payload = {"kind": "", "title": "", "status": "", "note": "", "setpoint": "", "unit": "",
                    "range_min": 0.0, "range_max": 0.0, "step": 1.0, "current": 0.0, "has_current": False,
-                   "active": False, "modes": [], "mode_index": -1}
+                   "active": False, "modes": [], "mode_index": -1, "art": ""}
         if self.detail is None:
             return payload
         state = self.hass.states.get(self.detail)
-        payload["kind"] = "climate"
+        domain = self.detail.split(".", 1)[0]
+        payload["kind"] = domain
         payload["title"] = state.name if state else self.detail
         if state is None or state.state in ("unavailable", "unknown"):
             payload["status"] = "Unavailable"
             return payload
+        if domain == "media_player":
+            self._media_payload(state, payload)
+        else:
+            self._climate_payload(state, payload)
+        return payload
+
+    def _media_payload(self, state: State, payload: dict) -> None:
+        attrs = state.attributes
+        payload["status"] = _mode_name(state.state)
+        payload["active"] = state.state == "playing"
+        if state.state != "off":
+            payload["art"] = self._art_url(state)
+        payload["note"] = " - ".join(str(attrs[k]) for k in ("media_title", "media_artist") if attrs.get(k))
+        if (
+            state.state != "off"
+            and (volume := self._number(attrs.get("volume_level"))) is not None
+            and _supports(state, MEDIA_VOLUME_SET)
+        ):
+            payload["setpoint"] = f"{round(volume * 100)}"
+            payload["unit"] = "%"
+            payload["range_max"] = 100.0
+        buttons = self._media_buttons(state)
+        payload["modes"] = [label for label, _ in buttons]
+        payload["mode_index"] = next(
+            (i for i, (label, _) in enumerate(buttons) if label == "Pause"), -1
+        )
+
+    def _art_url(self, state: State) -> str:
+        """Where the Panel can fetch the album art from; empty when there is none to fetch.
+
+        The proxy path Home Assistant puts in `entity_picture_local` carries its own access token, so
+        the Panel needs no login. A path alone is no use to the Panel: it gets the internal URL in front.
+        """
+        picture = state.attributes.get("entity_picture_local") or state.attributes.get("entity_picture")
+        if not picture:
+            return ""
+        if picture.startswith(("http://", "https://")):
+            return picture
+        try:
+            return get_url(self.hass, allow_external=False, prefer_external=False) + picture
+        except NoURLAvailableError:
+            _LOGGER.debug("No internal URL set: the Panel cannot fetch album art")
+            return ""
+
+    @staticmethod
+    def _media_buttons(state: State) -> list[tuple[str, str]]:
+        """The (label, media_player service) buttons this player supports right now."""
+        if state.state == "off":
+            return [("Turn on", "turn_on")] if _supports(state, MEDIA_TURN_ON) else []
+        play = (
+            ("Pause", "media_pause", MEDIA_PAUSE)
+            if state.state == "playing"
+            else ("Play", "media_play", MEDIA_PLAY)
+        )
+        return [
+            (label, service)
+            for label, service, flag in (
+                ("Prev", "media_previous_track", MEDIA_PREVIOUS),
+                play,
+                ("Next", "media_next_track", MEDIA_NEXT),
+            )
+            if _supports(state, flag)
+        ]
+
+    def _climate_payload(self, state: State, payload: dict) -> None:
         attrs = state.attributes
         if (target := self._number(attrs.get("temperature"))) is not None:
             payload["setpoint"] = _temp(target)
@@ -178,7 +258,6 @@ class PanelController:
         modes = self._hvac_modes(state)
         payload["modes"] = [_mode_name(m) for m in modes]
         payload["mode_index"] = modes.index(state.state) if state.state in modes else -1
-        return payload
 
     @staticmethod
     def _number(value) -> float | None:
@@ -221,7 +300,8 @@ class PanelController:
         elif domain in DETAIL_DOMAINS:
             is_on = state.state != "off"
             value = _mode_name(state.state)
-            if is_on and (target := self._number(state.attributes.get("temperature"))) is not None:
+            target = self._number(state.attributes.get("temperature")) if domain == "climate" else None
+            if is_on and target is not None:
                 value = f"{value} {_temp(target)}°"
         elif domain in RUN_DOMAINS:
             is_on, value = False, domain.capitalize()
@@ -318,6 +398,7 @@ class PanelController:
             return
         if domain in DETAIL_DOMAINS:
             self.detail = entity_id
+            self._requested_setpoint = None  # a fresh view builds on what the entity reports
             self._schedule_push()
             return
         service = "turn_on" if domain in RUN_DOMAINS else "toggle"
@@ -338,20 +419,30 @@ class PanelController:
         state = self.hass.states.get(self.detail)
         if state is None or state.state in ("unavailable", "unknown"):
             return
+        domain = self.detail.split(".", 1)[0]
         if action in ("up", "down"):
             await self._step_setpoint(state, 1 if action == "up" else -1)
         elif action == "set":
             await self._set_setpoint(state, self._number(event.data.get("value")))
         elif action == "mode":
-            modes = self._hvac_modes(state)
             try:
-                mode = modes[int(event.data["index"])]
-            except (KeyError, ValueError, IndexError):
+                index = int(event.data["index"])
+            except (KeyError, ValueError):
                 return
-            await self.hass.services.async_call(
-                "climate", "set_hvac_mode",
-                {"entity_id": self.detail, "hvac_mode": mode}, blocking=False,
-            )
+            if domain == "climate":
+                modes = self._hvac_modes(state)
+                if not 0 <= index < len(modes):
+                    return
+                await self.hass.services.async_call(
+                    "climate", "set_hvac_mode",
+                    {"entity_id": self.detail, "hvac_mode": modes[index]}, blocking=False,
+                )
+                return
+            buttons = self._media_buttons(state)
+            if 0 <= index < len(buttons):
+                await self.hass.services.async_call(
+                    domain, buttons[index][1], {"entity_id": self.detail}, blocking=False
+                )
 
     def _range(self, state: State) -> tuple[float, float, float]:
         """The setpoint's (min, max, step), with defaults for entities that do not say."""
@@ -366,21 +457,33 @@ class PanelController:
         )
 
     async def _step_setpoint(self, state: State, direction: int) -> None:
-        target = self._number(state.attributes.get("temperature"))
+        domain = state.entity_id.split(".", 1)[0]
+        if domain == "climate":
+            target = self._number(state.attributes.get("temperature"))
+            step = self._range(state)[2]
+        else:
+            volume = self._number(state.attributes.get("volume_level"))
+            target = None if volume is None else volume * 100
+            step = VOLUME_STEP
         if target is None:
             return
         if self._requested_setpoint is not None:
             target = self._requested_setpoint
-        await self._set_setpoint(state, target + direction * self._range(state)[2])
+        await self._set_setpoint(state, target + direction * step)
 
     async def _set_setpoint(self, state: State, value: float | None) -> None:
-        """Send a setpoint snapped to the entity's step and held within its range."""
+        """Send a setpoint (a temperature or a volume), snapped and held within range."""
         if value is None:
             return
-        low, high, step = self._range(state)
-        new = min(max(round(round((value - low) / step) * step + low, 2), low), high)
+        domain = state.entity_id.split(".", 1)[0]
+        if domain == "climate":
+            low, high, step = self._range(state)
+            new = min(max(round(round((value - low) / step) * step + low, 2), low), high)
+            service, data = "set_temperature", {"temperature": new}
+        else:
+            new = min(max(round(value), 0), 100)
+            service, data = "volume_set", {"volume_level": new / 100}
         self._requested_setpoint = new
         await self.hass.services.async_call(
-            "climate", "set_temperature",
-            {"entity_id": state.entity_id, "temperature": new}, blocking=False,
+            domain, service, {"entity_id": state.entity_id, **data}, blocking=False
         )
