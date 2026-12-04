@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Decisions already made:** music quality is not important (answered 2026-12-04), so run the shared I2S bus at **one rate that suits voice (16 kHz)**, in `full_duplex` mode so the microphones (ES7210) and speaker can later run together; do not chase 44.1 or 48 kHz. Whether the ES7210 microphone channel mapping and `full_duplex` work on this board is unverified: this ticket settles the speaker half and records what it learns about the rest.
 
