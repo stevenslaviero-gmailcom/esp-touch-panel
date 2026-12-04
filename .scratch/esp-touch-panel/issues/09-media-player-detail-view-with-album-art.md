@@ -6,7 +6,7 @@
 
 **Blocked by:** 08 (Detail view framework with the climate Tile), 19 (Arc control, reused for the volume)
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] The media player Detail view shows the Album art of the current track, and updates it when the track changes
 - [x] It can play, pause, skip and change volume, and shows what is playing (title and artist)
@@ -14,7 +14,7 @@
 - [x] With no artwork (or a player that is off) it shows a placeholder, not an error
 - [x] Integration tests (fake Panel) cover the pushed artwork URL, state and service calls
 - [x] The view has a track bar with times that moves by itself and can seek, and transport buttons (integration tests: position, length, seekable, `media_seek`)
-- [ ] Verified on the device
+- [x] Verified on the device (firmware 0.13.6, integration 0.11.0)
 
 ## Comments
 
