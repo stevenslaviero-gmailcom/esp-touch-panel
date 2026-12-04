@@ -315,3 +315,100 @@ async def test_seeking_is_ignored_when_the_player_cannot_seek(hass, fake_panel):
     await fake_panel.detail_action("seek", value="120")
 
     assert calls == []
+
+
+# Ticket 23: the Panel's own player (an ESPHome media player on the Panel's own device).
+OWN = "media_player.esp_touch_panel_panel_speaker"
+OWN_ATTRS = {
+    "friendly_name": "Panel speaker",
+    "volume_level": 0.5,
+    "entity_picture": "/api/media_player_proxy/x?token=t",  # even if one were set, the Panel uses its own art
+    "supported_features": FEATURES,
+}
+
+
+def register_own_player(hass, device_name="esp-touch-panel", entity_id=OWN):
+    from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+    esphome = MockConfigEntry(domain="esphome", title=device_name)
+    esphome.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=esphome.entry_id, identifiers={("esphome", device_name)}, name=device_name
+    )
+    er.async_get(hass).async_get_or_create(
+        "media_player", "esphome", f"{device_name}-player", config_entry=esphome,
+        device_id=device.id, suggested_object_id=entity_id.split(".", 1)[1],
+    )
+
+
+async def open_own_detail(hass, fake_panel, state="playing", device_name="esp-touch-panel"):
+    register_own_player(hass, device_name)
+    hass.states.async_set(OWN, state, OWN_ATTRS)
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="ESP Touch Panel", data={"panel_name": "esp-touch-panel"},
+        options={"layout": "four", "tiles": [OWN, None, None, None]},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await fake_panel.connect()
+    await fake_panel.tap(1)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_the_panels_own_player_is_flagged_and_pushes_no_art(hass, fake_panel):
+    await open_own_detail(hass, fake_panel)
+
+    d = fake_panel.detail
+    assert d["own"] is True
+    assert d["art"] == ""  # the Panel has the art, from Sendspin: nothing for it to download
+    assert d["kind"] == "media_player"
+
+
+async def test_the_panels_own_player_still_gets_state_volume_and_buttons(hass, fake_panel):
+    await open_own_detail(hass, fake_panel)
+
+    d = fake_panel.detail
+    assert (d["status"], d["setpoint"], list(d["modes"])) == ("Playing", "50", ["Prev", "Pause", "Next"])
+
+
+async def test_another_player_is_not_flagged_and_keeps_its_art(hass, fake_panel):
+    await open_detail(hass, fake_panel, attrs={**ATTRS, "entity_picture": "http://x/a.jpg"})
+
+    assert fake_panel.detail["own"] is False
+    assert fake_panel.detail["art"] == "http://x/a.jpg"
+
+
+async def test_an_esphome_player_on_another_device_is_not_the_panels(hass, fake_panel):
+    await open_own_detail(hass, fake_panel, device_name="kitchen-panel")
+
+    assert fake_panel.detail["own"] is False
+
+
+async def test_the_panels_own_player_is_controlled_through_home_assistant(hass, fake_panel):
+    calls = async_mock_service(hass, "media_player", "media_next_track")
+    volume = async_mock_service(hass, "media_player", "volume_set")
+    await open_own_detail(hass, fake_panel)
+
+    await fake_panel.detail_action("mode", index=2)
+    await fake_panel.detail_action("up")
+
+    assert [c.data["entity_id"] for c in calls] == [OWN]
+    assert volume[0].data["volume_level"] == 0.55
+
+
+async def test_a_non_esphome_player_on_a_device_named_like_the_panel_is_not_flagged(hass, fake_panel):
+    from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+    other = MockConfigEntry(domain="cast", title="x")
+    other.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=other.entry_id, identifiers={("cast", "x")}, name="esp-touch-panel"
+    )
+    er.async_get(hass).async_get_or_create(
+        "media_player", "cast", "x", config_entry=other, device_id=device.id, suggested_object_id="lounge"
+    )
+
+    await open_detail(hass, fake_panel)
+
+    assert fake_panel.detail["own"] is False

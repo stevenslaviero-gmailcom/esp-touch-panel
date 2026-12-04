@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_SERVICE_REGISTERED
 from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.util import dt as dt_util
@@ -165,7 +166,7 @@ class PanelController:
         """The Detail view to show; an empty kind means the Dashboard is showing."""
         payload = {"kind": "", "title": "", "status": "", "note": "", "setpoint": "", "unit": "",
                    "range_min": 0.0, "range_max": 0.0, "step": 1.0, "current": 0.0, "has_current": False,
-                   "active": False, "modes": [], "mode_index": -1, "art": "",
+                   "active": False, "modes": [], "mode_index": -1, "art": "", "own": False,
                    "track": "", "artist": "", "position": 0.0, "duration": 0.0, "seekable": False}
         if self.detail is None:
             return payload
@@ -186,7 +187,9 @@ class PanelController:
         payload["status"] = _mode_name(state.state)
         payload["active"] = state.state == "playing"
         attrs = state.attributes
-        if state.state != "off":
+        # The Panel's own player has no title or art in Home Assistant: the Panel has them from Sendspin.
+        payload["own"] = self._is_own_player(state.entity_id)
+        if state.state != "off" and not payload["own"]:
             payload["art"] = self._art_url(state)
         payload["track"] = str(attrs.get("media_title") or "")
         payload["artist"] = str(attrs.get("media_artist") or "")
@@ -205,6 +208,14 @@ class PanelController:
         buttons = self._media_buttons(state)
         payload["modes"] = [label for label, _ in buttons]
         payload["mode_index"] = next((i for i, (label, _) in enumerate(buttons) if label == "Pause"), -1)
+
+    def _is_own_player(self, entity_id: str) -> bool:
+        """Whether this is the media player of the Panel's own ESPHome device."""
+        entry = er.async_get(self.hass).async_get(entity_id)
+        if entry is None or entry.platform != "esphome" or entry.device_id is None:
+            return False
+        device = dr.async_get(self.hass).async_get(entry.device_id)
+        return device is not None and device.name is not None and device.name.replace("-", "_") == self.node
 
     def _media_duration(self, state: State) -> float | None:
         """The track's length in seconds, or None when the bar cannot be drawn (no length or no position)."""

@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.13.6"
+  fw_version: "0.14.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -265,6 +265,25 @@ script:
           lv_label_set_text(id(media_pos_label), a);
           lv_label_set_text(id(media_dur_label), b);
 
+  # The Panel's own player (ticket 23): title and artist come from Sendspin's text sensors, not from Home Assistant.
+  # Called when either changes; set_detail does the same when the view opens. An empty value falls back to the
+  # player's name / state, as for any other player.
+  - id: show_own_media
+    then:
+      - lambda: |-
+          if (!id(media_own)) return;
+          lv_label_set_text(id(media_title), id(sp_title).state.empty() ? id(own_name).c_str() : id(sp_title).state.c_str());
+          lv_label_set_text(id(media_artist), id(sp_artist).state.empty() ? id(own_status).c_str() : id(sp_artist).state.c_str());
+
+  # Draw Sendspin's current picture in the media view (on_image_display, and when the own player's view opens).
+  - id: show_own_art
+    then:
+      - lvgl.image.update:
+          id: media_art_img
+          src: sendspin_art_img
+      - lvgl.widget.show: media_art_img
+      - lvgl.widget.hide: media_art_none
+
   # The track bar was released on `seconds`. Sent on release only, like the arc.
   - id: detail_seek
     parameters:
@@ -378,6 +397,18 @@ globals:
   - id: media_playing
     type: bool
     initial_value: "false"
+  # The open media view is the Panel's own player (art and text from Sendspin); whether Sendspin has artwork now;
+  # the player's name and state as last pushed (the fallback texts for that view).
+  - id: media_own
+    type: bool
+    initial_value: "false"
+  - id: sp_art_ready
+    type: bool
+    initial_value: "false"
+  - id: own_name
+    type: std::string
+  - id: own_status
+    type: std::string
   - id: have_state
     type: bool
     initial_value: "false"
@@ -528,6 +559,7 @@ api:
         modes: string[]
         mode_index: int
         art: string
+        own: bool
         track: string
         artist: string
         position: float
@@ -543,9 +575,18 @@ api:
             if (media) lv_obj_remove_flag(id(media_view), LV_OBJ_FLAG_HIDDEN);
             else lv_obj_add_flag(id(media_view), LV_OBJ_FLAG_HIDDEN);
             id(media_playing) = media && active;
+            if (!media) id(media_own) = false;
             if (media) {
-              lv_label_set_text(id(media_title), track.empty() ? title.c_str() : track.c_str());
-              lv_label_set_text(id(media_artist), artist.empty() ? status.c_str() : artist.c_str());
+              bool was_own = id(media_own);
+              id(media_own) = own;
+              id(own_name) = title.c_str();
+              id(own_status) = status.c_str();
+              if (own) {
+                id(show_own_media)->execute();
+              } else {
+                lv_label_set_text(id(media_title), track.empty() ? title.c_str() : track.c_str());
+                lv_label_set_text(id(media_artist), artist.empty() ? status.c_str() : artist.c_str());
+              }
               // Transport buttons from the labels the integration sent; any it does not offer are hidden.
               id(media_prev_idx) = id(media_play_idx) = id(media_next_idx) = -1;
               const char *play_glyph = LV_SYMBOL_PLAY;
@@ -593,11 +634,22 @@ api:
                 lv_obj_add_flag(id(media_seek), LV_OBJ_FLAG_HIDDEN);
               }
               // The picture is shown when its download finishes; the previous one stays until then.
-              if (art.empty()) {
+              if (own) {
+                // Sendspin delivers the picture (on_image_display below). On opening, show what it has now.
+                if (!was_own) {
+                  id(art_url) = "";
+                  if (id(sp_art_ready)) {
+                    id(show_own_art)->execute();
+                  } else {
+                    lv_obj_add_flag(id(media_art_img), LV_OBJ_FLAG_HIDDEN);
+                    lv_obj_remove_flag(id(media_art_none), LV_OBJ_FLAG_HIDDEN);
+                  }
+                }
+              } else if (art.empty()) {
                 lv_obj_add_flag(id(media_art_img), LV_OBJ_FLAG_HIDDEN);
                 lv_obj_remove_flag(id(media_art_none), LV_OBJ_FLAG_HIDDEN);
                 id(art_url) = "";
-              } else if (id(art_url) != art.c_str()) {
+              } else if (id(art_url) != art.c_str() || was_own) {
                 id(art_url) = art.c_str();
                 id(album_art)->set_url(id(art_url));
                 id(album_art)->update();
@@ -787,6 +839,21 @@ axp2101_battery:
     on_state:
       - script.execute: update_battery
 
+# Title and artist of what Music Assistant streams to the Panel (ticket 23); only the Panel's own player view shows them.
+text_sensor:
+  - platform: sendspin
+    id: sp_title
+    type: title
+    internal: true
+    on_value:
+      - script.execute: show_own_media
+  - platform: sendspin
+    id: sp_artist
+    type: artist
+    internal: true
+    on_value:
+      - script.execute: show_own_media
+
 sensor:
   - platform: wifi_signal
     id: wifi_dbm
@@ -812,6 +879,33 @@ http_request:
   timeout: 10s
 
 image:
+  # The Panel's own player (ticket 23): Music Assistant sends the artwork over Sendspin, already scaled to this size.
+  # It reserves two pictures of memory for good (about 113 KB at 168 x 168 RGB565). Same widget as the others show.
+  - platform: sendspin
+    id: sendspin_art
+    format: JPEG
+    resize: 168x168
+    type: RGB565
+    current_image:
+      id: sendspin_art_img
+    on_image_display:
+      - lambda: 'id(sp_art_ready) = true;'
+      - if:
+          condition:
+            lambda: 'return id(media_own);'
+          then:
+            - script.execute: show_own_art
+    on_image_clear:
+      - lambda: 'id(sp_art_ready) = false;'
+      - if:
+          condition:
+            lambda: 'return id(media_own);'
+          then:
+            - lvgl.widget.hide: media_art_img
+            - lvgl.widget.show: media_art_none
+    on_image_error:
+      - logger.log: "Sendspin artwork failed"
+
   - platform: online_image
     id: album_art
     url: "http://localhost/album.jpg"   # placeholder: never fetched, set_detail sets the real URL

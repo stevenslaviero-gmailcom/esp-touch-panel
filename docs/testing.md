@@ -155,7 +155,7 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 Preview of the layout: `docs/mockups/media-player-detail.html` (a mock, not a screenshot). Check first that Settings, System, Network has an **internal URL** in Home Assistant that the Panel can reach (an `http://` one is best). Install **integration 0.11.0** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.11.0`) and **firmware 0.13.6** (the boot log shows `ESP Touch Panel firmware 0.13.6`; also recopy `firmware/components/` as usual). Both parts must be updated together (`set_detail` gained fields). The art path (`http_request`, `online_image`) and the new view have never run on the device, and the Panel also plays music (about 58 KB internal heap free), so watch memory. First check the build: if it fails, bring back the error. Put a media player that has artwork and a known length (Spotify, Sonos, Cast, Music Assistant...) on a Dashboard. With the Logs view open:
 
 - [x] The media player Tile shows its name and `Playing` / `Paused` / `Off`, amber when not off.
-- [ ] Play something and tap the Tile: the view shows the album art in the middle on a plain dark background, the track name large and the artist under it at the top, a track bar with elapsed time under its left end and the length under its right end, skip-back / big play-pause / skip-forward (all three white with dark symbols), and `-` bar `82%` `+` for volume. Nothing is clipped at the rounded corners, and a long title or artist stays on one line and ends in dots instead of wrapping.
+- [x] Play something and tap the Tile: the view shows the album art in the middle on a plain dark background, the track name large and the artist under it at the top, a track bar with elapsed time under its left end and the length under its right end, skip-back / big play-pause / skip-forward (all three white with dark symbols), and `-` bar `82%` `+` for volume. Nothing is clipped at the rounded corners, and a long title or artist stays on one line and ends in dots instead of wrapping.
 - [x] The text stays readable and nothing is clipped; note how long the art takes to appear and how it looks while loading.
 - [x] The play button shows a pause symbol while playing and a triangle while paused; each button does what it says, and Prev or Next are hidden when the player cannot skip.
 - [x] The bar moves along by itself every second while playing, stops when paused, and agrees with the player after a few minutes (no drift).
@@ -163,9 +163,9 @@ Preview of the layout: `docs/mockups/media-player-detail.html` (a mock, not a sc
 - [x] `-` / `+` change the volume by 5% and the bar and number follow; change the volume elsewhere and the open view follows.
 - [x] Skip to the next track (on the Panel or elsewhere): new art, title, artist and length replace the old ones without a blank flash.
 - [x] A player with no artwork (radio, TTS) shows a music note, no error. A track with no length shows no bar or times.
-- [ ] Only if you have a player that can be switched off (a TV, a Chromecast or a speaker in standby; skip it if not): while it is off its Tile says `Off`; opening it shows its name, `Off` under it and one white power button that turns it on. Music Assistant's players usually go `idle` instead, which is also fine.
+- [x] Only if you have a player that can be switched off (a TV, a Chromecast or a speaker in standby; skip it if not): while it is off its Tile says `Off`; opening it shows its name, `Off` under it and one white power button that turns it on. Music Assistant's players usually go `idle` instead, which is also fine.
 - [x] Back to the Dashboard and open it again: art shows again quickly; the log shows no repeated downloads of the same URL.
-- [ ] Optional, skip if you do not come across it: if some track's art ever fails to show, note the log line `Album art download failed` (very large or progressive JPEGs are the likely cause; the fallback is in ADR 0005). Otherwise nothing to do here.
+- [x] Optional, skip if you do not come across it: if some track's art ever fails to show, note the log line `Album art download failed` (very large or progressive JPEGs are the likely cause; the fallback is in ADR 0005). Otherwise nothing to do here.
 - [x] While the Panel plays music from Music Assistant (ticket 22), open another player's view: art loads, music does not stutter. Note the free heap in the log (music alone leaves about 58 KB).
 - [x] The climate Detail view (arc) and the Screenshot still work, and the Screenshot of the media view matches the screen. (On 0.13.0 to 0.13.3 a Screenshot while music played crashed the Panel for lack of memory; from 0.13.6 it should log `Not enough free memory for the JPEG` and serve the last one instead.)
 
@@ -204,6 +204,20 @@ Copy `firmware/components/` as usual, then flash firmware 0.12.4 (the boot log s
 - [x] Press `Play chime` during music: the music dips while the chime plays and returns to the level it had (press it five times: no drift), and the chime is clearly audible over it; the chime is clearly audible, the music is not cut, and the amplifier stays on afterwards. Say if the dip is too little or too much (`decibel_reduction` in `duck_music`). Press it with no music: it still works as in ticket 21.
 - [x] Set the volume to 100% in Home Assistant: the loudest it gets is clean, with no break-up (the player's `volume_max` is 0.8; if it is still too loud or can go higher, tell me). At 0% the music is just audible (`volume_min` is 0.3, the quietest level you can hear), and the slider feels even from there to 100%.
 - [x] Record anything odd (drop-outs, Wi-Fi power-save problems, the Panel not appearing in Music Assistant).
+
+## Ticket 23 checklist (Detail view for the Panel's own player)
+
+Install **integration 0.12.0** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.12.0`) and **firmware 0.14.0** (boot log `ESP Touch Panel firmware 0.14.0`; recopy `firmware/components/` as usual). Both together: `set_detail` gained `own`. The firmware now has Sendspin's artwork image (about 113 KB reserved for two 168 x 168 pictures) and text sensors, and heap was already tight (about 58 KB free while music plays), so watch the build and the log. First check the build: if it fails, bring back the error (the Sendspin `image` / `text_sensor` options were checked with `esphome config` only, not compiled). Put the `Panel speaker` media player on a Dashboard as a Tile. Home Assistant must know the Panel's device by the name `esp-touch-panel` (the integration tells the player apart by that device).
+
+- [ ] The Panel boots and reconnects as before; note free internal heap while idle and while music plays (`music: free_internal=...`) and record it in `docs/hardware.md`. If music now stutters or the Panel reboots, say so: the picture size (`resize: 168x168`) is the first thing to shrink.
+- [ ] Stream a track from Music Assistant to the Panel and tap the `Panel speaker` Tile: the view shows the track's title and artist at the top and its album art in the middle, in the same layout as ticket 09's.
+- [ ] Skip to the next track (on the Panel or in Music Assistant): title, artist and art all change.
+- [ ] A track with no artwork (or stopping the stream) shows the music note, not an error or the previous track's picture.
+- [ ] Open the view before starting the music, then start it: the text and picture appear without closing the view.
+- [ ] Play, pause, skip and the volume `-` / `+` act on the Panel's player (check by ear and in Music Assistant).
+- [ ] Another media player's view (Sonos, Cast...) still shows its art and text as in ticket 09, also right after viewing the Panel's own (no leftover picture).
+- [ ] Back to the Dashboard and the Screenshot still work with the view open.
+- [ ] Record anything odd (art arriving late or never, text out of step with the music, Sendspin errors in the log).
 
 ## Running the automated tests
 
