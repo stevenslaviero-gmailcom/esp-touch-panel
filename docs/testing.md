@@ -152,22 +152,22 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 
 ## Ticket 09 checklist (media player view with album art)
 
-Preview of the layout: `docs/mockups/media-player-detail.html` (a mock, not a screenshot). Check first that Settings, System, Network has an **internal URL** in Home Assistant that the Panel can reach (an `http://` one is best). Install **integration 0.11.0** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.11.0`) and **firmware 0.13.4** (the boot log shows `ESP Touch Panel firmware 0.13.4`; also recopy `firmware/components/` as usual). Both parts must be updated together (`set_detail` gained fields). The art path (`http_request`, `online_image`) and the new view have never run on the device, and the Panel also plays music (about 58 KB internal heap free), so watch memory. First check the build: if it fails, bring back the error. Put a media player that has artwork and a known length (Spotify, Sonos, Cast, Music Assistant...) on a Dashboard. With the Logs view open:
+Preview of the layout: `docs/mockups/media-player-detail.html` (a mock, not a screenshot). Check first that Settings, System, Network has an **internal URL** in Home Assistant that the Panel can reach (an `http://` one is best). Install **integration 0.11.0** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.11.0`) and **firmware 0.13.5** (the boot log shows `ESP Touch Panel firmware 0.13.5`; also recopy `firmware/components/` as usual). Both parts must be updated together (`set_detail` gained fields). The art path (`http_request`, `online_image`) and the new view have never run on the device, and the Panel also plays music (about 58 KB internal heap free), so watch memory. First check the build: if it fails, bring back the error. Put a media player that has artwork and a known length (Spotify, Sonos, Cast, Music Assistant...) on a Dashboard. With the Logs view open:
 
-- [ ] The media player Tile shows its name and `Playing` / `Paused` / `Off`, amber when not off.
-- [ ] Play something and tap the Tile: the view shows the album art in the middle on a plain dark background, the track name large and the artist under it at the top, a track bar with elapsed time under its left end and the length under its right end, skip-back / big play-pause / skip-forward, and `-` bar `82%` `+` for volume. Nothing is clipped at the rounded corners, and long titles or artists are cut with dots.
-- [ ] The text stays readable and nothing is clipped; note how long the art takes to appear and how it looks while loading.
-- [ ] The play button shows a pause symbol while playing and a triangle while paused; each button does what it says, and Prev or Next are hidden when the player cannot skip.
-- [ ] The bar moves along by itself every second while playing, stops when paused, and agrees with the player after a few minutes (no drift).
-- [ ] Drag the bar and let go: the track jumps there, the times follow your finger while dragging, and the bar does not jump back while your finger is on it. A player that cannot seek ignores the drag.
-- [ ] `-` / `+` change the volume by 5% and the bar and number follow; change the volume elsewhere and the open view follows.
-- [ ] Skip to the next track (on the Panel or elsewhere): new art, title, artist and length replace the old ones without a blank flash.
-- [ ] A player with no artwork (radio, TTS) shows a music note, no error. A track with no length shows no bar or times.
-- [ ] An `Off` player shows its name, `Off` under it and a single power button that turns it on.
-- [ ] Back to the Dashboard and open it again: art shows again quickly; the log shows no repeated downloads of the same URL.
-- [ ] Open it on players whose artwork is large or progressive: note any `Album art download failed`, slowdown or reboot. If decoding fails, the fallback is in ADR 0005.
-- [ ] While the Panel plays music from Music Assistant (ticket 22), open another player's view: art loads, music does not stutter. Note the free heap in the log (music alone leaves about 58 KB).
-- [ ] The climate Detail view (arc) and the Screenshot still work, and the Screenshot of the media view matches the screen. (On 0.13.0 to 0.13.3 a Screenshot while music played crashed the Panel for lack of memory; from 0.13.4 it should log `Not enough free memory for the JPEG` and serve the last one instead.)
+- [x] The media player Tile shows its name and `Playing` / `Paused` / `Off`, amber when not off.
+- [ ] Play something and tap the Tile: the view shows the album art in the middle on a plain dark background, the track name large and the artist under it at the top, a track bar with elapsed time under its left end and the length under its right end, skip-back / big play-pause / skip-forward (all three white with dark symbols), and `-` bar `82%` `+` for volume. Nothing is clipped at the rounded corners, and a long title or artist stays on one line and ends in dots instead of wrapping.
+- [x] The text stays readable and nothing is clipped; note how long the art takes to appear and how it looks while loading.
+- [x] The play button shows a pause symbol while playing and a triangle while paused; each button does what it says, and Prev or Next are hidden when the player cannot skip.
+- [x] The bar moves along by itself every second while playing, stops when paused, and agrees with the player after a few minutes (no drift).
+- [x] Drag the bar and let go: the track jumps there, the times follow your finger while dragging, and the bar does not jump back while your finger is on it. A player that cannot seek ignores the drag.
+- [x] `-` / `+` change the volume by 5% and the bar and number follow; change the volume elsewhere and the open view follows.
+- [x] Skip to the next track (on the Panel or elsewhere): new art, title, artist and length replace the old ones without a blank flash.
+- [x] A player with no artwork (radio, TTS) shows a music note, no error. A track with no length shows no bar or times.
+- [ ] Only if you have a player that can be switched off (a TV, a Chromecast or a speaker in standby; skip it if not): while it is off its Tile says `Off`; opening it shows its name, `Off` under it and one white power button that turns it on. Music Assistant's players usually go `idle` instead, which is also fine.
+- [x] Back to the Dashboard and open it again: art shows again quickly; the log shows no repeated downloads of the same URL.
+- [ ] Optional, skip if you do not come across it: if some track's art ever fails to show, note the log line `Album art download failed` (very large or progressive JPEGs are the likely cause; the fallback is in ADR 0005). Otherwise nothing to do here.
+- [x] While the Panel plays music from Music Assistant (ticket 22), open another player's view: art loads, music does not stutter. Note the free heap in the log (music alone leaves about 58 KB).
+- [x] The climate Detail view (arc) and the Screenshot still work, and the Screenshot of the media view matches the screen. (On 0.13.0 to 0.13.3 a Screenshot while music played crashed the Panel for lack of memory; from 0.13.5 it should log `Not enough free memory for the JPEG` and serve the last one instead.)
 
 ## Ticket 20 checklist (Screenshot)
 

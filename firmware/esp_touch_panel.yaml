@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.13.4"
+  fw_version: "0.13.5"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1592,7 +1592,8 @@ lvgl:
                   id: media_title
                   align: TOP_MID
                   y: 6
-                  width: 320
+                  width: 340
+                  height: 34
                   long_mode: DOT
                   text_align: CENTER
                   text_font: montserrat_28
@@ -1601,8 +1602,9 @@ lvgl:
               - label:
                   id: media_artist
                   align: TOP_MID
-                  y: 42
-                  width: 320
+                  y: 48
+                  width: 380
+                  height: 22
                   long_mode: DOT
                   text_align: CENTER
                   text_font: montserrat_18
@@ -1685,10 +1687,11 @@ lvgl:
                   width: 64
                   height: 64
                   styles: tile_style
-                  bg_opa: 60%
+                  bg_color: 0xFFFFFF
+                  bg_opa: COVER
                   hidden: true
                   widgets:
-                    - label: {text: "\uF048", align: CENTER, text_font: montserrat_36}
+                    - label: {text: "\uF048", align: CENTER, text_font: montserrat_36, text_color: 0x15181C}
                   on_release:
                     - script.execute:
                         id: detail_event
@@ -1718,10 +1721,11 @@ lvgl:
                   width: 64
                   height: 64
                   styles: tile_style
-                  bg_opa: 60%
+                  bg_color: 0xFFFFFF
+                  bg_opa: COVER
                   hidden: true
                   widgets:
-                    - label: {text: "\uF051", align: CENTER, text_font: montserrat_36}
+                    - label: {text: "\uF051", align: CENTER, text_font: montserrat_36, text_color: 0x15181C}
                   on_release:
                     - script.execute:
                         id: detail_event
@@ -1735,10 +1739,11 @@ lvgl:
                   width: 52
                   height: 36
                   styles: tile_style
-                  bg_opa: 60%
+                  bg_color: 0xFFFFFF
+                  bg_opa: COVER
                   hidden: true
                   widgets:
-                    - label: {text: "-", align: CENTER, text_font: montserrat_28}
+                    - label: {text: "-", align: CENTER, text_font: montserrat_28, text_color: 0x15181C}
                   on_release:
                     - script.execute:
                         id: detail_event
@@ -1774,10 +1779,11 @@ lvgl:
                   width: 52
                   height: 36
                   styles: tile_style
-                  bg_opa: 60%
+                  bg_color: 0xFFFFFF
+                  bg_opa: COVER
                   hidden: true
                   widgets:
-                    - label: {text: "+", align: CENTER, text_font: montserrat_28}
+                    - label: {text: "+", align: CENTER, text_font: montserrat_28, text_color: 0x15181C}
                   on_release:
                     - script.execute:
                         id: detail_event
