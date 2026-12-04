@@ -85,7 +85,7 @@ script:
       - lambda: 'id(spk).start();'
       - wait_until:
           condition:
-            speaker.is_running: spk
+            lambda: 'return id(spk).is_running();'
           timeout: 1s
       - switch.turn_on: amp_enable
       - delay: 30ms
