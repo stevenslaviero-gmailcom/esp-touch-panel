@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.14.0"
+  fw_version: "0.15.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -541,7 +541,8 @@ api:
     # has its own full view (`media_view`): the album art from `art` (a URL, empty for none) large in the middle; `track` and `artist` at the top (`title`, the player's name, and `status`
     # stand in when empty); a track bar from `position` / `duration` seconds (hidden when `duration` is 0,
     # draggable when `seekable`); Prev / Play-Pause / Next from `modes`; the volume (`setpoint`, percent, empty
-    # for none) with - and +.
+    # for none) with - and +. A weather entity (kind `weather`) shows `status` (the condition) and `setpoint` + `unit`
+    # (the temperature) with no arc, and one line per day of `forecast` below.
     - action: set_detail
       variables:
         kind: string
@@ -565,6 +566,7 @@ api:
         position: float
         duration: float
         seekable: bool
+        forecast: string[]
         seq: int
       then:
         - script.execute:
@@ -572,6 +574,7 @@ api:
             offline: false
         - lambda: |-
             bool media = kind == "media_player";
+            bool weather = kind == "weather";
             if (media) lv_obj_remove_flag(id(media_view), LV_OBJ_FLAG_HIDDEN);
             else lv_obj_add_flag(id(media_view), LV_OBJ_FLAG_HIDDEN);
             id(media_playing) = media && active;
@@ -670,6 +673,12 @@ api:
               }
               if (!has_arc) lv_obj_add_flag(id(detail_marker), LV_OBJ_FLAG_HIDDEN);
               if (!has_arc) lv_label_set_text(id(detail_setpoint), "");
+              // The forecast: one line per day under the condition and temperature, which move up to make room.
+              std::string rows;
+              for (int i = 0; i < (int) forecast.size(); i++) rows += (i ? "\n" : "") + forecast[i];
+              lv_label_set_text(id(detail_forecast), rows.c_str());
+              if (weather) lv_obj_remove_flag(id(detail_forecast), LV_OBJ_FLAG_HIDDEN);
+              else lv_obj_add_flag(id(detail_forecast), LV_OBJ_FLAG_HIDDEN);
               // One row of mode buttons leaves room to lower the ring and its text by 16 px, centring it better.
               int dy = modes.size() > 3 ? 0 : 16;
               lv_obj_set_y(id(detail_arc), 44 + dy);
@@ -677,6 +686,11 @@ api:
               lv_obj_set_y(id(detail_setpoint), 142 + dy);
               lv_obj_set_y(id(detail_note), 200 + dy);
               id(arc_unit) = unit.empty() ? "" : unit.c_str();
+              if (weather) {
+                lv_obj_set_y(id(detail_status), 64);
+                lv_obj_set_y(id(detail_setpoint), 92);
+                lv_label_set_text(id(detail_setpoint), (std::string(setpoint.c_str()) + unit.c_str()).c_str());
+              }
               // While the finger is on the handle it owns the arc and the centre text.
               if (has_arc && !lv_obj_has_state(id(detail_arc), LV_STATE_PRESSED)) {
                 float v = atof(setpoint.c_str());
@@ -727,9 +741,9 @@ api:
               }
             }
             if (media) id(update_media_times).execute();
-            ESP_LOGI("detail", "set_detail kind='%s' title='%s' setpoint='%s' status='%s' active=%d current=%s%.1f modes=%d seq=%d",
+            ESP_LOGI("detail", "set_detail kind='%s' title='%s' setpoint='%s' status='%s' active=%d current=%s%.1f modes=%d forecast=%d seq=%d",
                      kind.c_str(), title.c_str(), setpoint.c_str(), status.c_str(), (int) active,
-                     has_current ? "" : "none:", current, (int) modes.size(), seq);
+                     has_current ? "" : "none:", current, (int) modes.size(), (int) forecast.size(), seq);
         - homeassistant.event:
             event: esphome.${event_prefix}_ack
             data:
@@ -1530,6 +1544,19 @@ lvgl:
                   text_font: montserrat_20
                   text: ""
                   text_color: 0x9AA0A8
+              # Weather forecast (ticket 10): up to five day lines, centred as a block under the temperature.
+              - label:
+                  id: detail_forecast
+                  align: TOP_MID
+                  y: 168
+                  width: 400
+                  text_align: CENTER
+                  text_font: montserrat_20
+                  text_line_space: 10
+                  text: ""
+                  text_color: 0xFFFFFF
+                  hidden: true
+                  clickable: false
               - button:
                   id: detail_minus
                   x: 16

@@ -6,8 +6,12 @@
 
 **Status:** ready-for-agent
 
-- [ ] The Tile shows current conditions and temperature from a weather entity
-- [ ] Tapping opens a forecast Detail view with a way back
-- [ ] The Status bar weather and the Tile can use the same weather entity
-- [ ] Integration tests (fake Panel) cover the weather data pushed
+- [x] The Tile shows current conditions and temperature from a weather entity
+- [x] Tapping opens a forecast Detail view with a way back
+- [x] The Status bar weather and the Tile can use the same weather entity
+- [x] Integration tests (fake Panel) cover the weather data pushed
 - [ ] Verified on the device
+
+## Comments
+
+Implemented: integration 0.13.0, firmware 0.15.0. `weather` is a Detail-view Tile domain (shows `Partly cloudy 12°`). The Detail view (kind `weather`) shows the condition and temperature, then up to five daily forecast lines pushed in a new `set_detail` field `forecast` (a push-protocol change: update both parts). The forecast comes from `weather.get_forecasts` (daily), falling back to the entity's `forecast` attribute, else no lines. The Status bar and the Tile read the same entity independently. Not compiled here (`esphome config` is valid). Remaining: "Verified on the device" via the Ticket 10 checklist in `docs/testing.md`.

@@ -15,4 +15,4 @@ Bump the part you changed, in the same commit as the change:
 
 Firmware and integration may differ; when a protocol change needs both, note it in the commit message. `tests/test_versions.py` checks that both are valid and that neither is lower than the last released value recorded there.
 
-Current: integration 0.12.0 and firmware 0.14.0 (ticket 23: the Panel's own player's Detail view takes title, artist and album art from Sendspin; `set_detail` gained `own`, so update both parts together).
+Current: integration 0.13.0 and firmware 0.15.0 (ticket 10: a weather Tile and its forecast Detail view; `set_detail` gained `forecast`, so update both parts together).

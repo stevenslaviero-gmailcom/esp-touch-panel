@@ -35,6 +35,19 @@ def _mode_name(mode: str) -> str:
     return HVAC_MODE_NAMES.get(mode, mode.replace("_", " ").capitalize())
 
 
+WEATHER_NAMES = {
+    "partlycloudy": "Partly cloudy", "clear-night": "Clear night", "lightning-rainy": "Thunderstorms",
+    "snowy-rainy": "Sleet", "windy-variant": "Windy", "pouring": "Heavy rain",
+    "lightning": "Lightning", "exceptional": "Exceptional",
+}
+FORECAST_TIMEOUT = 5.0  # seconds to wait for a forecast
+MAX_FORECAST_DAYS = 5  # rows the forecast Detail view has room for
+
+
+def _condition_name(condition: str) -> str:
+    return WEATHER_NAMES.get(condition, condition.replace("-", " ").capitalize())
+
+
 # Supported-feature bits (homeassistant.components.media_player), by name.
 MEDIA_PAUSE, MEDIA_SEEK, MEDIA_VOLUME_SET, MEDIA_PREVIOUS, MEDIA_NEXT = 1, 2, 4, 16, 32
 MEDIA_TURN_ON, MEDIA_PLAY = 128, 16384
@@ -159,15 +172,16 @@ class PanelController:
         # Last: the Panel tags taps with this index, so it must not change before the Tiles do.
         await self._call("set_dashboards", self._dashboards_payload())
         # Firmware older than ticket 08 has no set_detail: its Tiles still work without one.
-        await self._call("set_detail", self._detail_payload())
+        await self._call("set_detail", await self._detail_payload())
         return True
 
-    def _detail_payload(self) -> dict:
+    async def _detail_payload(self) -> dict:
         """The Detail view to show; an empty kind means the Dashboard is showing."""
         payload = {"kind": "", "title": "", "status": "", "note": "", "setpoint": "", "unit": "",
                    "range_min": 0.0, "range_max": 0.0, "step": 1.0, "current": 0.0, "has_current": False,
                    "active": False, "modes": [], "mode_index": -1, "art": "", "own": False,
-                   "track": "", "artist": "", "position": 0.0, "duration": 0.0, "seekable": False}
+                   "track": "", "artist": "", "position": 0.0, "duration": 0.0, "seekable": False,
+                   "forecast": []}
         if self.detail is None:
             return payload
         state = self.hass.states.get(self.detail)
@@ -179,6 +193,12 @@ class PanelController:
             return payload
         if domain == "media_player":
             self._media_payload(state, payload)
+        elif domain == "weather":
+            payload["status"] = _condition_name(state.state)
+            if (temp := self._number(state.attributes.get("temperature"))) is not None:
+                payload["setpoint"] = _temp(temp)
+                payload["unit"] = self.hass.config.units.temperature_unit
+            payload["forecast"] = await self._forecast(state)
         else:
             self._climate_payload(state, payload)
         return payload
@@ -208,6 +228,30 @@ class PanelController:
         buttons = self._media_buttons(state)
         payload["modes"] = [label for label, _ in buttons]
         payload["mode_index"] = next((i for i, (label, _) in enumerate(buttons) if label == "Pause"), -1)
+
+    async def _forecast(self, state: State) -> list[str]:
+        """Daily forecast rows like "Mon  Rainy  14° / 8°": from the weather action, else the entity's attribute."""
+        try:
+            async with asyncio.timeout(FORECAST_TIMEOUT):  # a slow weather integration must not stall the push
+                response = await self.hass.services.async_call(
+                    "weather", "get_forecasts", {"entity_id": state.entity_id, "type": "daily"},
+                    blocking=True, return_response=True,
+                )
+            days = response[state.entity_id]["forecast"]
+        except (HomeAssistantError, ValueError, KeyError, TypeError, TimeoutError):
+            # Entities that predate the action (or do not do daily forecasts) may still carry the attribute.
+            days = state.attributes.get("forecast") or []
+        rows = []
+        for day in [d for d in days if isinstance(d, dict)][:MAX_FORECAST_DAYS]:
+            when = dt_util.parse_datetime(str(day.get("datetime", "")))
+            high, low = self._number(day.get("temperature")), self._number(day.get("templow"))
+            parts = [
+                dt_util.as_local(when).strftime("%a") if when else "",
+                _condition_name(str(day.get("condition") or "")),
+                "" if high is None else f"{round(high)}°" + ("" if low is None else f" / {round(low)}°"),
+            ]
+            rows.append("  ".join(p for p in parts if p))
+        return rows
 
     def _is_own_player(self, entity_id: str) -> bool:
         """Whether this is the media player of the Panel's own ESPHome device."""
@@ -330,6 +374,11 @@ class PanelController:
             is_on = False
             unit = state.attributes.get("unit_of_measurement")
             value = f"{state.state} {unit}" if unit else state.state
+        elif domain == "weather":
+            is_on = False
+            value = _condition_name(state.state)
+            if (temp := self._number(state.attributes.get("temperature"))) is not None:
+                value = f"{value} {round(temp)}°"
         elif domain in DETAIL_DOMAINS:
             is_on = state.state != "off"
             value = _mode_name(state.state)
@@ -384,7 +433,7 @@ class PanelController:
         elif service == f"{self.node}_set_dashboards":
             await self._call("set_dashboards", self._dashboards_payload())
         elif service == f"{self.node}_set_detail":
-            await self._call("set_detail", self._detail_payload())
+            await self._call("set_detail", await self._detail_payload())
 
     async def _on_needs_state(self, event: Event) -> None:
         if self._push_task is None or self._push_task.done():
