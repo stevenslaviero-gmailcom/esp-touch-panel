@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.11.2"
+  fw_version: "0.12.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -78,14 +78,14 @@ script:
       - lambda: |-
           ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u before",
                    (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
-          id(spk).set_volume(0.6f);
+          id(chime_in).set_volume(0.6f);
       # Start the speaker first (I2S clocks and the ES8311 come up), then the amplifier, so the DAC start-up
       # is not amplified. play() would block the main loop while the speaker starts, so it is called only
       # once the speaker is running, with no wait.
-      - lambda: 'id(spk).start();'
+      - lambda: 'id(chime_in).start();'
       - wait_until:
           condition:
-            lambda: 'return id(spk).is_running();'
+            lambda: 'return id(chime_in).is_running();'
           timeout: 1s
       - switch.turn_on: amp_enable
       - delay: 30ms
@@ -106,15 +106,21 @@ script:
           }
           pcm.resize(pcm.size() + rate * 4 / 100 * 2, 0);   // trailing silence so the tail is not cut
           // About 0.4 s: fits the speaker's default 500 ms buffer, so no wait is needed.
-          size_t written = id(spk).play(pcm.data(), pcm.size(), 0);
+          size_t written = id(chime_in).play(pcm.data(), pcm.size(), 0);
           if (written < pcm.size()) ESP_LOGW("audio", "chime: only %u of %u bytes accepted", (unsigned) written, (unsigned) pcm.size());
-          id(spk).finish();
+          id(chime_in).finish();
       - wait_until:
           condition:
-            speaker.is_stopped: spk
+            speaker.is_stopped: chime_in
           timeout: 3s
       - delay: 50ms   # tail margin before the amplifier goes off
-      - switch.turn_off: amp_enable
+      # Music may be playing through the same speaker: leave the amplifier on for it.
+      - if:
+          condition:
+            not:
+              media_player.is_playing: panel_player
+          then:
+            - switch.turn_off: amp_enable
       - lambda: |-
           ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u after",
                    (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
@@ -783,6 +789,55 @@ speaker:
     bits_per_sample: 16bit
     channel: mono
     audio_dac: dac
+  # The mixer lets music (Sendspin) and the chime share the one speaker (ticket 22). Both are mixed together:
+  # a chime during music is heard over it, at the same level (no ducking yet).
+  - platform: mixer
+    id: mix
+    output_speaker: spk
+    source_speakers:
+      - id: media_in
+      - id: chime_in
+
+# The Panel as a Sendspin player (ticket 22, ADR 0006): Music Assistant 2.11.0b4+ finds it by mDNS and streams to
+# it. Experimental in ESPHome 2026.11.1. 16 kHz to match voice; FLAC and PCM only (Opus needs 48 kHz).
+sendspin:
+  id: sendspin_hub
+
+media_source:
+  - platform: sendspin
+    id: sendspin_source
+    sample_rate: 16000
+    codecs: [flac, pcm]
+
+media_player:
+  - platform: speaker_source
+    id: panel_player
+    name: Panel speaker
+    volume_initial: 0.4
+    media_pipeline:
+      speaker: media_in
+      sources: [sendspin_source]
+      format: FLAC
+      sample_rate: 16000
+      num_channels: 1
+    # The amplifier is on only while music plays; it goes off a moment after, so the tail is not cut.
+    on_play:
+      - lambda: 'ESP_LOGI("audio", "music: free_internal=%u min_free_ever=%u playing", (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());'
+      - switch.turn_on: amp_enable
+    on_pause:
+      - delay: 300ms
+      - if:
+          condition:
+            lambda: 'return id(panel_player).state != media_player::MEDIA_PLAYER_STATE_PLAYING && !id(play_chime).is_running();'
+          then:
+            - switch.turn_off: amp_enable
+    on_idle:
+      - delay: 300ms
+      - if:
+          condition:
+            lambda: 'return id(panel_player).state != media_player::MEDIA_PLAYER_STATE_PLAYING && !id(play_chime).is_running();'
+          then:
+            - switch.turn_off: amp_enable
 
 # The speaker amplifier (PA_CTRL, active high) is on only while a sound plays: no hiss at rest.
 switch:
