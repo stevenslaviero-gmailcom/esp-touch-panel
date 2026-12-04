@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.13.0"
+  fw_version: "0.13.1"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1714,17 +1714,17 @@ lvgl:
               - label:
                   id: media_pos_label
                   x: 40
-                  y: 270
-                  width: 80
+                  y: 278
+                  width: 60
                   text_font: montserrat_14
                   text: "0:00"
                   text_color: 0xC9CFD6
                   hidden: true
               - label:
                   id: media_dur_label
-                  x: 344
-                  y: 270
-                  width: 80
+                  x: 364
+                  y: 278
+                  width: 60
                   text_align: RIGHT
                   text_font: montserrat_14
                   text: "0:00"
