@@ -209,15 +209,15 @@ Copy `firmware/components/` as usual, then flash firmware 0.12.4 (the boot log s
 
 Install **integration 0.12.0** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.12.0`) and **firmware 0.14.0** (boot log `ESP Touch Panel firmware 0.14.0`; recopy `firmware/components/` as usual). Both together: `set_detail` gained `own`. The firmware now has Sendspin's artwork image (about 113 KB reserved for two 168 x 168 pictures) and text sensors, and heap was already tight (about 58 KB free while music plays), so watch the build and the log. First check the build: if it fails, bring back the error (the Sendspin `image` / `text_sensor` options were checked with `esphome config` only, not compiled). Put the `Panel speaker` media player on a Dashboard as a Tile. Home Assistant must know the Panel's device by the name `esp-touch-panel` (the integration tells the player apart by that device).
 
-- [ ] The Panel boots and reconnects as before; note free internal heap while idle and while music plays (`music: free_internal=...`) and record it in `docs/hardware.md`. If music now stutters or the Panel reboots, say so: the picture size (`resize: 168x168`) is the first thing to shrink.
-- [ ] Stream a track from Music Assistant to the Panel and tap the `Panel speaker` Tile: the view shows the track's title and artist at the top and its album art in the middle, in the same layout as ticket 09's.
-- [ ] Skip to the next track (on the Panel or in Music Assistant): title, artist and art all change.
-- [ ] A track with no artwork (or stopping the stream) shows the music note, not an error or the previous track's picture.
-- [ ] Open the view before starting the music, then start it: the text and picture appear without closing the view.
-- [ ] Play, pause, skip and the volume `-` / `+` act on the Panel's player (check by ear and in Music Assistant).
-- [ ] Another media player's view (Sonos, Cast...) still shows its art and text as in ticket 09, also right after viewing the Panel's own (no leftover picture).
-- [ ] Back to the Dashboard and the Screenshot still work with the view open.
-- [ ] Record anything odd (art arriving late or never, text out of step with the music, Sendspin errors in the log).
+- [x] The Panel boots and reconnects as before; note free internal heap while idle and while music plays (`music: free_internal=...`) and record it in `docs/hardware.md`. If music now stutters or the Panel reboots, say so: the picture size (`resize: 168x168`) is the first thing to shrink.
+- [x] Stream a track from Music Assistant to the Panel and tap the `Panel speaker` Tile: the view shows the track's title and artist at the top and its album art in the middle, in the same layout as ticket 09's.
+- [x] Skip to the next track (on the Panel or in Music Assistant): title, artist and art all change.
+- [x] A track with no artwork (or stopping the stream) shows the music note, not an error or the previous track's picture.
+- [x] Open the view before starting the music, then start it: the text and picture appear without closing the view.
+- [x] Play, pause, skip and the volume `-` / `+` act on the Panel's player (check by ear and in Music Assistant).
+- [x] Another media player's view (Sonos, Cast...) still shows its art and text as in ticket 09, also right after viewing the Panel's own (no leftover picture).
+- [x] Back to the Dashboard and the Screenshot still work with the view open.
+- [x] Record anything odd (art arriving late or never, text out of step with the music, Sendspin errors in the log).
 
 ## Running the automated tests
 
