@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.13.1"
+  fw_version: "0.13.2"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1733,7 +1733,7 @@ lvgl:
               - button:
                   id: media_prev
                   x: 104
-                  y: 290
+                  y: 286
                   width: 56
                   height: 56
                   styles: tile_style
@@ -1749,7 +1749,7 @@ lvgl:
               - button:
                   id: media_play
                   x: 200
-                  y: 286
+                  y: 282
                   width: 64
                   height: 64
                   radius: 32
@@ -1766,7 +1766,7 @@ lvgl:
               - button:
                   id: media_next
                   x: 304
-                  y: 290
+                  y: 286
                   width: 56
                   height: 56
                   styles: tile_style
