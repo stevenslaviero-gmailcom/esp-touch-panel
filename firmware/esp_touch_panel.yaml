@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.12.3"
+  fw_version: "0.12.4"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -836,6 +836,9 @@ media_player:
     volume_initial: 0.4
     # Above this the speaker breaks up and could be damaged (found on the device at about 80%).
     volume_max: 0.8
+    # Below this the speaker is inaudible. The player's 0 to 100% slider is stretched over min..max, so 0% is the quietest
+    # audible level and 100% the loudest clean one.
+    volume_min: 0.3
     media_pipeline:
       speaker: media_in
       sources: [sendspin_source]
