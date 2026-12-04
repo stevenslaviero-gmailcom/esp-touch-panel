@@ -17,4 +17,4 @@
 
 ## Comments
 
-Implemented in firmware 0.11.0 (config validates; full compile not run here, the toolchain download failed offline). Items marked `[~]` and "Verified on the device" await the device: checklist in `docs/testing.md`. Heap figures in `docs/hardware.md` are placeholders until measured.
+Implemented in firmware 0.11.1 (config validates; full compile not run here, the toolchain download failed offline). Items marked `[~]` and "Verified on the device" await the device: checklist in `docs/testing.md`. Heap figures in `docs/hardware.md` are placeholders until measured.

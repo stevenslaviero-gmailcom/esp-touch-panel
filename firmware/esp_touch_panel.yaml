@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.11.0"
+  fw_version: "0.11.1"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -79,6 +79,14 @@ script:
           ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u before",
                    (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
           id(spk).set_volume(0.6f);
+      # Start the speaker first (I2S clocks and the ES8311 come up), then the amplifier, so the DAC start-up
+      # is not amplified. play() would block the main loop while the speaker starts, so it is called only
+      # once the speaker is running, with no wait.
+      - lambda: 'id(spk).start();'
+      - wait_until:
+          condition:
+            speaker.is_running: spk
+          timeout: 1s
       - switch.turn_on: amp_enable
       - delay: 30ms
       - lambda: |-
@@ -86,7 +94,7 @@ script:
           const int note_len = rate * 18 / 100;
           const float freqs[2] = {880.0f, 1174.66f};
           std::vector<uint8_t> pcm;
-          pcm.reserve(2 * note_len * 2 + rate * 8 / 100 * 2);
+          pcm.reserve(2 * note_len * 2 + rate * 4 / 100 * 2);
           for (float f : freqs) {
             for (int i = 0; i < note_len; i++) {
               float env = 1.0f - (float) i / note_len;   // linear decay, starts at full level
@@ -96,13 +104,16 @@ script:
               pcm.push_back((v >> 8) & 0xFF);
             }
           }
-          pcm.resize(pcm.size() + rate * 8 / 100 * 2, 0);   // trailing silence so the tail is not cut
-          id(spk).play(pcm.data(), pcm.size(), pdMS_TO_TICKS(1000));
+          pcm.resize(pcm.size() + rate * 4 / 100 * 2, 0);   // trailing silence so the tail is not cut
+          // About 0.4 s: fits the speaker's default 500 ms buffer, so no wait is needed.
+          size_t written = id(spk).play(pcm.data(), pcm.size(), 0);
+          if (written < pcm.size()) ESP_LOGW("audio", "chime: only %u of %u bytes accepted", (unsigned) written, (unsigned) pcm.size());
           id(spk).finish();
       - wait_until:
           condition:
             speaker.is_stopped: spk
           timeout: 3s
+      - delay: 50ms   # tail margin before the amplifier goes off
       - switch.turn_off: amp_enable
       - lambda: |-
           ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u after",
