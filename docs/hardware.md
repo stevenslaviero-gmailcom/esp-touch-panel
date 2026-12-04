@@ -73,13 +73,17 @@ What the config check (`esphome config`, ESPHome 2026.11.1) established, for tic
 - GPIO45 (LRCK) and GPIO46 (PA_CTRL) are strapping pins: ESPHome warns, and the board works with them as I/O in the vendor code. Watch for a boot problem if anything pulls them at reset.
 - The ES7210 channel map and `full_duplex` behaviour at run time are still **unverified**: this ticket never starts the microphone.
 
-Measured on the device (fill in from the `chime: free_internal=... before/after` log lines; about 147 KB was free before audio):
+Measured on the device (firmware 0.11.2, 2026-12-04; about 147 KB was free before audio):
 
-| | free internal heap | minimum ever |
+| | free internal heap | "min_free_ever" |
 |---|---|---|
-| Before the chime | _to measure_ | _to measure_ |
-| After the chime | _to measure_ | _to measure_ |
-| Audio configured, idle (`debug` heap log) | _to measure_ | |
+| Audio configured, speaker idle (chime "before") | 93,132 B | 7,667,240 B |
+| After the chime, speaker stopped | 93,120 B | 7,667,240 B |
+
+- Configuring audio (bus, ES8311, ES7210, the idle microphone and speaker) costs about **54 KB of internal heap** (147 KB to 93 KB). Playing the chime costs about 12 bytes once it has finished: no leak seen over one chime.
+- While playing, the speaker task and a 16,000 byte ring buffer exist (`Created ring buffer with size 16000`); the heap during playback was not logged. Ticket 22 (Sendspin, bigger buffers) will need that figure.
+- `min_free_ever` here is `esp_get_minimum_free_heap_size()`, which counts PSRAM too (7.6 MB), so it says nothing about internal RAM. Read the internal low-water mark from `heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)` if it is needed.
+- The chime ran for about 0.57 s (Starting 14:08:18.571, Stopped 14:08:19.138). One main-loop stall of 63 ms (limit 50 ms) was logged just after the start; the `start()` is the likely cause, to watch.
 
 ## AXP2101 (battery)
 

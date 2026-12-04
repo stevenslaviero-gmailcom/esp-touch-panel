@@ -10,11 +10,11 @@
 
 - [x] A speaker component is configured for the ES8311 at 16 kHz on the shared bus, with the amplifier enabled only while sound plays (no hiss or pop at rest)
 - [x] The Panel can play a short chime on demand (a Home Assistant action or a log-triggered test), audible from the local speaker
-- [ ] Free internal heap before and after is logged and recorded in `docs/hardware.md` (about 147 KB was free before audio)
+- [x] Free internal heap before and after is logged and recorded in `docs/hardware.md` (about 147 KB was free before audio)
 - [x] Display, touch, Wi-Fi and the Screenshot still work with audio configured
 - [x] `docs/hardware.md` records what was learned about `full_duplex` and the shared bus, for tickets 13 to 15
 - [x] Verified on the device
 
 ## Comments
 
-Verified on the device with firmware 0.11.2 (2026-12-04, owner report): chime plays, display, touch, Wi-Fi and the Screenshot work with audio configured. The 0.11.0 build failed on an id clash (`detail` vs ArduinoJson), fixed in 0.11.2. Still open: the free-heap figures in `docs/hardware.md` were not recorded; fill them from the `chime: free_internal=` log lines (or carry to ticket 22).
+Verified on the device with firmware 0.11.2 (2026-12-04, owner report): chime plays, display, touch, Wi-Fi and the Screenshot work with audio configured. The 0.11.0 build failed on an id clash (`detail` vs ArduinoJson), fixed in 0.11.2. Heap recorded in `docs/hardware.md`: 93 KB internal free with audio configured (about 54 KB cost), no leak over a chime.
