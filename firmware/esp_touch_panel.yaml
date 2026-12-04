@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.13.3"
+  fw_version: "0.13.4"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -507,8 +507,7 @@ api:
     # a marker at `current` (if `has_current`) and its colour (`active` = green, else grey); it is not
     # specific to climate. `status` is the line above the value, `note` the one below it.
     # `modes` are the mode button labels, `mode_index` the active one. A media player (kind `media_player`)
-    # has its own full view (`media_view`): the album art from `art` (a URL, empty for none) large in the middle
-    # and, blurred, as the background; `track` and `artist` at the top (`title`, the player's name, and `status`
+    # has its own full view (`media_view`): the album art from `art` (a URL, empty for none) large in the middle; `track` and `artist` at the top (`title`, the player's name, and `status`
     # stand in when empty); a track bar from `position` / `duration` seconds (hidden when `duration` is 0,
     # draggable when `seekable`); Prev / Play-Pause / Next from `modes`; the volume (`setpoint`, percent, empty
     # for none) with - and +.
@@ -593,11 +592,9 @@ api:
               } else {
                 lv_obj_add_flag(id(media_seek), LV_OBJ_FLAG_HIDDEN);
               }
-              // The picture is shown when its download finishes (and the blurred background after it);
-              // the previous one stays until then.
+              // The picture is shown when its download finishes; the previous one stays until then.
               if (art.empty()) {
                 lv_obj_add_flag(id(media_art_img), LV_OBJ_FLAG_HIDDEN);
-                lv_obj_add_flag(id(media_bg_img), LV_OBJ_FLAG_HIDDEN);
                 lv_obj_remove_flag(id(media_art_none), LV_OBJ_FLAG_HIDDEN);
                 id(art_url) = "";
               } else if (id(art_url) != art.c_str()) {
@@ -810,8 +807,6 @@ sensor:
 # Album art (ticket 09): the integration pushes the artwork's URL (Home Assistant's media proxy, which
 # carries its own token) and the Panel downloads it over plain Wi-Fi. Home Assistant's own certificate is
 # usually self-signed, so https is not verified; the URL is the one the integration was told is internal.
-# The same URL is fetched twice, one after the other: `album_art` (sharp, the picture in the middle) and then
-# `media_bg` (24 x 24, stretched over the whole view: a cheap stand-in for a blur, LVGL has none).
 http_request:
   verify_ssl: false
   timeout: 10s
@@ -838,37 +833,11 @@ image:
             # Shown only now: until the first picture arrives (or after a failure) the placeholder is.
             - lvgl.widget.show: media_art_img
             - lvgl.widget.hide: media_art_none
-            # Then the background, from the same URL.
-            - lambda: |-
-                id(media_bg)->set_url(id(art_url));
-                id(media_bg)->update();
     on_error:
       - logger.log: "Album art download failed"
       - lvgl.widget.hide: media_art_img
       - lvgl.widget.show: media_art_none
       - lambda: 'id(art_url) = "";'   # so the next push tries again
-  - platform: online_image
-    id: media_bg
-    url: "http://localhost/album.jpg"
-    format: AUTO
-    type: RGB565
-    resize: 24x24
-    buffer_size: 16384
-    double_buffer: true
-    update_interval: never
-    on_download_finished:
-      - if:
-          condition:
-            lambda: 'return !id(art_url).empty();'
-          then:
-            - lvgl.image.update:
-                id: media_bg_img
-                src: media_bg
-            - lambda: 'lv_image_set_inner_align(id(media_bg_img), LV_IMAGE_ALIGN_STRETCH);'
-            - lvgl.widget.show: media_bg_img
-    on_error:
-      - logger.log: "Album background download failed"
-      - lvgl.widget.hide: media_bg_img
 
 font:
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
@@ -1588,8 +1557,7 @@ lvgl:
                         action: mode
                         index: 5
 
-        # Media player view (ticket 09): the album art blurred over the whole view, a dark layer on top for
-        # legibility, then the controls. Same place and size as the Detail view; hidden unless a media player is open.
+        # Media player view (ticket 09): the album art in the middle on a plain dark background, then the controls. Same place and size as the Detail view; hidden unless a media player is open.
         - obj:
             id: media_view
             x: ${grid_x}
@@ -1605,26 +1573,6 @@ lvgl:
             scrollable: false
             hidden: true
             widgets:
-              - image:
-                  id: media_bg_img
-                  src: media_bg
-                  x: 0
-                  y: 0
-                  width: 464
-                  height: 392
-                  hidden: true
-                  clickable: false
-              - obj:
-                  id: media_dim
-                  x: 0
-                  y: 0
-                  width: 464
-                  height: 392
-                  radius: 0
-                  bg_color: 0x000000
-                  bg_opa: 55%
-                  border_width: 0
-                  clickable: false
               - button:
                   id: media_back
                   x: 8

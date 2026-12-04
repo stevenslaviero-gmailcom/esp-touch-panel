@@ -1,4 +1,5 @@
 #include "panel_screenshot.h"
+#include <esp_heap_caps.h>
 
 #ifdef USE_CAMERA
 
@@ -104,6 +105,12 @@ bool PanelScreenshot::capture_() {
     camera::EncoderBuffer *out = this->encoder_->get_output_buffer();
     if (err != camera::ENCODER_ERROR_SUCCESS || out == nullptr || !jpeg_size_ok(out->get_size())) {
       ESP_LOGW(TAG, "JPEG encoding failed (%s)", camera::to_string(err));
+      break;
+    }
+    // Exceptions are off in this build, so a failed allocation inside the vector would abort the Panel:
+    // check that a block that big is free first, and serve the last Screenshot instead if not.
+    if (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < out->get_size() + 1024) {
+      ESP_LOGW(TAG, "Not enough free memory for the JPEG (%u bytes)", (unsigned) out->get_size());
       break;
     }
     jpeg.assign(out->get_data(), out->get_data() + out->get_size());

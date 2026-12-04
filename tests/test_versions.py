@@ -8,7 +8,7 @@ ROOT = Path(__file__).parent.parent
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 # Raise these when a version is bumped. A lower value in the code means a bump was undone.
 FLOOR_INTEGRATION = (0, 11, 0)
-FLOOR_FIRMWARE = (0, 13, 3)
+FLOOR_FIRMWARE = (0, 13, 4)
 
 
 def _parse(version: str) -> tuple[int, ...]:

@@ -33,7 +33,7 @@ A full-Dashboard-area view that opens from a Tile for fine control, such as heat
 _Avoid_: Popup, modal, expanded tile
 
 **Album art**:
-The picture of the album or track that a media player is playing, shown large in the media player's Detail view and, blurred and darkened, as its whole background. Also called its "cover", which here never means a blind or garage door (Home Assistant's `cover` entities, which have no Tile).
+The picture of the album or track that a media player is playing, shown in the middle of the media player's Detail view. Also called its "cover", which here never means a blind or garage door (Home Assistant's `cover` entities, which have no Tile).
 _Avoid_: Cover (alone), thumbnail
 
 **Timer tile**:
