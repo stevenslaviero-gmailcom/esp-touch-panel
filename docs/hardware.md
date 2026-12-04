@@ -63,6 +63,24 @@ Status bar layout: Room left at `safe_inset` (44 px), time centred, then the tem
 - ES8311 plays back; ES7210 captures. ES7210 mic-to-channel mapping is **unverified**.
 - ESPHome `voice_assistant` and `micro_wake_word` need a 16 kHz mono mic, which matches the vendor rate.
 
+### Audio bring-up (ticket 21, firmware 0.11.0)
+
+Configured in `firmware/esp_touch_panel.yaml`: one `i2s_audio` bus (MCLK 42, BCLK 9, LRCK 45) at 16 kHz, 16-bit, `full_duplex: true`; `audio_dac: es8311`; `audio_adc: es7210`; an `i2s_audio` speaker (DOUT GPIO8, mono) and, only to make the bus full duplex, an `i2s_audio` microphone (DIN GPIO10, 16-bit, not started by anything yet). The amplifier (PA_CTRL GPIO46) is a `switch: gpio` held off at boot and switched on only around the `play_chime` script (30 ms before the sound, off once the speaker has drained). The Home Assistant button `Play chime` runs it.
+
+What the config check (`esphome config`, ESPHome 2026.11.1) established, for tickets 13 to 15:
+
+- `full_duplex` needs exactly one i2s microphone and the speaker to share sample rate, bits per sample, mode, APLL and MCLK multiple. The microphone's default is 32-bit, so it is set to 16-bit to match the speaker. Any extra microphone or a different rate on the bus is rejected at config time.
+- GPIO45 (LRCK) and GPIO46 (PA_CTRL) are strapping pins: ESPHome warns, and the board works with them as I/O in the vendor code. Watch for a boot problem if anything pulls them at reset.
+- The ES7210 channel map and `full_duplex` behaviour at run time are still **unverified**: this ticket never starts the microphone.
+
+Measured on the device (fill in from the `chime: free_internal=... before/after` log lines; about 147 KB was free before audio):
+
+| | free internal heap | minimum ever |
+|---|---|---|
+| Before the chime | _to measure_ | _to measure_ |
+| After the chime | _to measure_ | _to measure_ |
+| Audio configured, idle (`debug` heap log) | _to measure_ | |
+
 ## AXP2101 (battery)
 
 - No vendor example enables any rail; display and audio work on power-on defaults (an inference, not stated).

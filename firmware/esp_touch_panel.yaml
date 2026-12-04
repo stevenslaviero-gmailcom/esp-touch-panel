@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.10.0"
+  fw_version: "0.11.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -71,6 +71,45 @@ debug:
 # state stays on screen. Cleared by the first push from Home Assistant after a (re)connect, which
 # proves it is listening again (events fired earlier are dropped by ESPHome).
 script:
+
+  # A short two-note chime (880 Hz then 1175 Hz, 16 kHz mono 16-bit), generated in code so nothing is stored.
+  # The amplifier is switched on a moment before the sound and off once the speaker has drained.
+  # Free internal heap is logged before and after, to size the audio cost (docs/hardware.md).
+  - id: play_chime
+    mode: single
+    then:
+      - lambda: |-
+          ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u before",
+                   (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
+          id(spk).set_volume(0.6f);
+      - switch.turn_on: amp_enable
+      - delay: 30ms
+      - lambda: |-
+          const int rate = 16000;
+          const int note_len = rate * 18 / 100;
+          const float freqs[2] = {880.0f, 1174.66f};
+          std::vector<uint8_t> pcm;
+          pcm.reserve(2 * note_len * 2 + rate * 8 / 100 * 2);
+          for (float f : freqs) {
+            for (int i = 0; i < note_len; i++) {
+              float env = 1.0f - (float) i / note_len;   // linear decay, starts at full level
+              if (i < 80) env *= (float) i / 80;         // 5 ms attack, no click
+              int16_t v = (int16_t) (sinf(2.0f * 3.14159265f * f * i / rate) * env * 24000);
+              pcm.push_back(v & 0xFF);
+              pcm.push_back((v >> 8) & 0xFF);
+            }
+          }
+          pcm.resize(pcm.size() + rate * 8 / 100 * 2, 0);   // trailing silence so the tail is not cut
+          id(spk).play(pcm.data(), pcm.size(), pdMS_TO_TICKS(1000));
+          id(spk).finish();
+      - wait_until:
+          condition:
+            speaker.is_stopped: spk
+          timeout: 3s
+      - switch.turn_off: amp_enable
+      - lambda: |-
+          ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u after",
+                   (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
   - id: set_offline
     parameters:
       offline: bool
@@ -693,6 +732,59 @@ camera_encoder:
 panel_screenshot:
   name: Screenshot
   encoder: screenshot_encoder
+
+# Audio bring-up (ticket 21). One shared I2S bus at 16 kHz, 16-bit, in full duplex so the microphones
+# (ES7210) and the speaker (ES8311) can later run together (ADR 0006: music quality is not a goal, voice is).
+# The microphone is declared only to make the bus full duplex; nothing starts it yet (tickets 13 to 15).
+i2s_audio:
+  id: audio_bus
+  i2s_lrclk_pin: GPIO45
+  i2s_bclk_pin: GPIO9
+  i2s_mclk_pin: GPIO42
+  full_duplex: true
+
+audio_dac:
+  - platform: es8311
+    id: dac
+    sample_rate: 16000
+
+audio_adc:
+  - platform: es7210
+    id: adc
+    sample_rate: 16000
+
+microphone:
+  - platform: i2s_audio
+    id: mic
+    i2s_audio_id: audio_bus
+    adc_type: external
+    i2s_din_pin: GPIO10
+    sample_rate: 16000
+    bits_per_sample: 16bit
+
+speaker:
+  - platform: i2s_audio
+    id: spk
+    i2s_audio_id: audio_bus
+    dac_type: external
+    i2s_dout_pin: GPIO8
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: mono
+    audio_dac: dac
+
+# The speaker amplifier (PA_CTRL, active high) is on only while a sound plays: no hiss at rest.
+switch:
+  - platform: gpio
+    id: amp_enable
+    pin: GPIO46
+    restore_mode: ALWAYS_OFF
+
+button:
+  - platform: template
+    name: Play chime
+    on_press:
+      - script.execute: play_chime
 
 ota:
   - platform: esphome

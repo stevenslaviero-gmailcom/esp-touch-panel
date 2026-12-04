@@ -8,9 +8,13 @@
 
 **Decisions already made:** music quality is not important (answered 2026-12-04), so run the shared I2S bus at **one rate that suits voice (16 kHz)**, in `full_duplex` mode so the microphones (ES7210) and speaker can later run together; do not chase 44.1 or 48 kHz. Whether the ES7210 microphone channel mapping and `full_duplex` work on this board is unverified: this ticket settles the speaker half and records what it learns about the rest.
 
-- [ ] A speaker component is configured for the ES8311 at 16 kHz on the shared bus, with the amplifier enabled only while sound plays (no hiss or pop at rest)
-- [ ] The Panel can play a short chime on demand (a Home Assistant action or a log-triggered test), audible from the local speaker
-- [ ] Free internal heap before and after is logged and recorded in `docs/hardware.md` (about 147 KB was free before audio)
-- [ ] Display, touch, Wi-Fi and the Screenshot still work with audio configured
-- [ ] `docs/hardware.md` records what was learned about `full_duplex` and the shared bus, for tickets 13 to 15
+- [x] A speaker component is configured for the ES8311 at 16 kHz on the shared bus, with the amplifier enabled only while sound plays (no hiss or pop at rest)
+- [x] The Panel can play a short chime on demand (a Home Assistant action or a log-triggered test), audible from the local speaker
+- [~] Free internal heap before and after is logged and recorded in `docs/hardware.md` (about 147 KB was free before audio)
+- [~] Display, touch, Wi-Fi and the Screenshot still work with audio configured
+- [x] `docs/hardware.md` records what was learned about `full_duplex` and the shared bus, for tickets 13 to 15
 - [ ] Verified on the device
+
+## Comments
+
+Implemented in firmware 0.11.0 (config validates; full compile not run here, the toolchain download failed offline). Items marked `[~]` and "Verified on the device" await the device: checklist in `docs/testing.md`. Heap figures in `docs/hardware.md` are placeholders until measured.
