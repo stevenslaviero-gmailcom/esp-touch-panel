@@ -12,6 +12,8 @@ from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.network import NoURLAvailableError, get_url
+from homeassistant.util import dt as dt_util
+
 
 from .const import CONF_LAYOUT, CONF_NAME, CONF_PANEL_NAME, CONF_TILES, CONF_WEATHER, ROOM_PLACEHOLDER
 from .layout import DETAIL_DOMAINS, PRESETS, RUN_DOMAINS, SENSOR_DOMAINS, dashboards_from_entry
@@ -33,7 +35,7 @@ def _mode_name(mode: str) -> str:
 
 
 # Supported-feature bits (homeassistant.components.media_player), by name.
-MEDIA_PAUSE, MEDIA_VOLUME_SET, MEDIA_PREVIOUS, MEDIA_NEXT = 1, 4, 16, 32
+MEDIA_PAUSE, MEDIA_SEEK, MEDIA_VOLUME_SET, MEDIA_PREVIOUS, MEDIA_NEXT = 1, 2, 4, 16, 32
 MEDIA_TURN_ON, MEDIA_PLAY = 128, 16384
 
 VOLUME_STEP = 5  # percent per press of the Detail view's - and +
@@ -163,7 +165,8 @@ class PanelController:
         """The Detail view to show; an empty kind means the Dashboard is showing."""
         payload = {"kind": "", "title": "", "status": "", "note": "", "setpoint": "", "unit": "",
                    "range_min": 0.0, "range_max": 0.0, "step": 1.0, "current": 0.0, "has_current": False,
-                   "active": False, "modes": [], "mode_index": -1, "art": ""}
+                   "active": False, "modes": [], "mode_index": -1, "art": "",
+                   "track": "", "artist": "", "position": 0.0, "duration": 0.0, "seekable": False}
         if self.detail is None:
             return payload
         state = self.hass.states.get(self.detail)
@@ -185,7 +188,8 @@ class PanelController:
         attrs = state.attributes
         if state.state != "off":
             payload["art"] = self._art_url(state)
-        payload["note"] = " - ".join(str(attrs[k]) for k in ("media_title", "media_artist") if attrs.get(k))
+        payload["track"] = str(attrs.get("media_title") or "")
+        payload["artist"] = str(attrs.get("media_artist") or "")
         if (
             state.state != "off"
             and (volume := self._number(attrs.get("volume_level"))) is not None
@@ -194,9 +198,29 @@ class PanelController:
             payload["setpoint"] = f"{round(volume * 100)}"
             payload["unit"] = "%"
             payload["range_max"] = 100.0
+        if (duration := self._media_duration(state)) is not None:
+            payload["duration"] = duration
+            payload["position"] = self._media_position(state, duration)
+            payload["seekable"] = _supports(state, MEDIA_SEEK)
         buttons = self._media_buttons(state)
         payload["modes"] = [label for label, _ in buttons]
         payload["mode_index"] = next((i for i, (label, _) in enumerate(buttons) if label == "Pause"), -1)
+
+    def _media_duration(self, state: State) -> float | None:
+        """The track's length in seconds, or None when the bar cannot be drawn (no length or no position)."""
+        duration = self._number(state.attributes.get("media_duration"))
+        if not duration or duration <= 0 or self._number(state.attributes.get("media_position")) is None:
+            return None
+        return duration
+
+    def _media_position(self, state: State, duration: float) -> float:
+        """Where the track is now: a playing track has moved on since the position was last reported."""
+        attrs = state.attributes
+        position = self._number(attrs.get("media_position")) or 0.0
+        updated = attrs.get("media_position_updated_at")
+        if state.state == "playing" and updated is not None:
+            position += max((dt_util.utcnow() - updated).total_seconds(), 0.0)
+        return round(min(max(position, 0.0), duration), 1)
 
     def _art_url(self, state: State) -> str:
         """Where the Panel can fetch the album art from; empty when there is none to fetch.
@@ -420,6 +444,8 @@ class PanelController:
         domain = self.detail.split(".", 1)[0]
         if action in ("up", "down"):
             await self._step_setpoint(state, 1 if action == "up" else -1)
+        elif action == "seek" and domain == "media_player":
+            await self._seek(state, self._number(event.data.get("value")))
         elif action == "set":
             await self._set_setpoint(state, self._number(event.data.get("value")))
         elif action == "mode":
@@ -441,6 +467,17 @@ class PanelController:
                 await self.hass.services.async_call(
                     domain, buttons[index][1], {"entity_id": self.detail}, blocking=False
                 )
+
+    async def _seek(self, state: State, value: float | None) -> None:
+        """Move the track to `value` seconds, held within the track; ignored if the player cannot seek."""
+        duration = self._media_duration(state)
+        if value is None or duration is None or not _supports(state, MEDIA_SEEK):
+            return
+        await self.hass.services.async_call(
+            "media_player", "media_seek",
+            {"entity_id": state.entity_id, "seek_position": min(max(value, 0.0), duration)},
+            blocking=False,
+        )
 
     def _range(self, state: State) -> tuple[float, float, float]:
         """The setpoint's (min, max, step), with defaults for entities that do not say."""

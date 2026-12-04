@@ -67,16 +67,16 @@ async def test_the_detail_view_says_what_is_playing_and_how_loud(hass, fake_pane
     await open_detail(hass, fake_panel)
 
     d = fake_panel.detail
-    assert d["note"] == "Blue in Green - Miles Davis"
+    assert (d["track"], d["artist"]) == ("Blue in Green", "Miles Davis")
     assert (d["setpoint"], d["unit"], d["range_min"], d["range_max"], d["step"]) == ("35", "%", 0, 100, 1)
 
 
 async def test_what_is_playing_copes_with_a_missing_title_or_artist(hass, fake_panel):
     await open_detail(hass, fake_panel, attrs={k: v for k, v in ATTRS.items() if k != "media_artist"})
-    assert fake_panel.detail["note"] == "Blue in Green"
+    assert (fake_panel.detail["track"], fake_panel.detail["artist"]) == ("Blue in Green", "")
 
     await refresh(hass, "playing", {k: v for k, v in ATTRS.items() if k not in ("media_artist", "media_title")})
-    assert fake_panel.detail["note"] == ""
+    assert (fake_panel.detail["track"], fake_panel.detail["artist"]) == ("", "")
 
 
 async def test_a_player_without_volume_has_no_ring(hass, fake_panel):
@@ -91,7 +91,7 @@ async def test_a_change_made_elsewhere_updates_the_open_view(hass, fake_panel):
     await refresh(hass, "paused", {**ATTRS, "volume_level": 0.5, "media_title": "So What"})
 
     d = fake_panel.detail
-    assert (d["status"], d["setpoint"], d["note"]) == ("Paused", "50", "So What - Miles Davis")
+    assert (d["status"], d["setpoint"], d["track"], d["artist"]) == ("Paused", "50", "So What", "Miles Davis")
 
 
 async def test_an_unavailable_player_shows_no_controls(hass, fake_panel):
@@ -249,3 +249,69 @@ async def test_stepping_stops_at_the_ends_of_the_range(hass, fake_panel, level, 
     await fake_panel.detail_action(action)
 
     assert [c.data["volume_level"] for c in calls] == [expected]
+
+
+# ---- track position and seeking ----
+
+from datetime import timedelta  # noqa: E402
+
+from homeassistant.util import dt as dt_util  # noqa: E402
+
+SEEK = 2
+TRACK = {"media_duration": 527, "media_position": 18}
+
+
+async def test_a_paused_track_pushes_its_position_and_length_as_they_are(hass, fake_panel):
+    await open_detail(
+        hass, fake_panel, "paused", {**ATTRS, **TRACK, "media_position_updated_at": dt_util.utcnow() - timedelta(seconds=60)}
+    )
+
+    assert (fake_panel.detail["position"], fake_panel.detail["duration"]) == (18, 527)
+
+
+async def test_a_playing_track_pushes_the_position_it_has_reached_now(hass, fake_panel):
+    attrs = {**ATTRS, **TRACK, "media_position_updated_at": dt_util.utcnow() - timedelta(seconds=40)}
+    await open_detail(hass, fake_panel, "playing", attrs)
+
+    assert fake_panel.detail["position"] == pytest.approx(58, abs=2)
+
+
+async def test_the_position_never_runs_past_the_end(hass, fake_panel):
+    attrs = {**ATTRS, **TRACK, "media_position_updated_at": dt_util.utcnow() - timedelta(hours=1)}
+    await open_detail(hass, fake_panel, "playing", attrs)
+
+    assert fake_panel.detail["position"] == 527
+
+
+@pytest.mark.parametrize("attrs", [{}, {"media_duration": 0}, {"media_position": 5}])
+async def test_without_a_known_length_there_is_no_bar(hass, fake_panel, attrs):
+    await open_detail(hass, fake_panel, "playing", {**ATTRS, **attrs})
+
+    assert (fake_panel.detail["position"], fake_panel.detail["duration"]) == (0, 0)
+
+
+async def test_the_bar_is_seekable_only_if_the_player_can_seek(hass, fake_panel):
+    await open_detail(hass, fake_panel, "playing", {**ATTRS, **TRACK, "supported_features": FEATURES | SEEK})
+    assert fake_panel.detail["seekable"] is True
+
+    await refresh(hass, "playing", {**ATTRS, **TRACK, "supported_features": FEATURES})
+    assert fake_panel.detail["seekable"] is False
+
+
+@pytest.mark.parametrize(("value", "expected"), [("120", 120.0), ("-5", 0.0), ("9999", 527.0), ("bad", None)])
+async def test_seeking_calls_media_seek_within_the_track(hass, fake_panel, value, expected):
+    await open_detail(hass, fake_panel, "playing", {**ATTRS, **TRACK, "supported_features": FEATURES | SEEK})
+    calls = async_mock_service(hass, "media_player", "media_seek")
+
+    await fake_panel.detail_action("seek", value=value)
+
+    assert [c.data for c in calls] == ([] if expected is None else [{"entity_id": MEDIA, "seek_position": expected}])
+
+
+async def test_seeking_is_ignored_when_the_player_cannot_seek(hass, fake_panel):
+    await open_detail(hass, fake_panel, "playing", {**ATTRS, **TRACK, "supported_features": FEATURES})
+    calls = async_mock_service(hass, "media_player", "media_seek")
+
+    await fake_panel.detail_action("seek", value="120")
+
+    assert calls == []

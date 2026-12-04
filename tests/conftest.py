@@ -149,7 +149,7 @@ class FakePanel:
         self, action: str, index: int | None = None, value: str | None = None
     ) -> None:
         """The user touches a control in the Detail view: back, up, down, mode `index`,
-        or `set` (the arc handle released at `value`)."""
+        `set` (the arc handle released at `value`) or `seek` (the track bar released at `value` seconds)."""
         data = {"panel": NODE, "action": action}
         if index is not None:
             data["index"] = str(index)

@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.12.4"
+  fw_version: "0.13.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -158,6 +158,13 @@ script:
           lv_obj_t *detail_buttons[] = {id(detail_back), id(detail_minus), id(detail_plus), id(detail_arc),
               id(mode_1), id(mode_2), id(mode_3), id(mode_4), id(mode_5), id(mode_6)};
           lv_obj_set_style_opa(id(detail_view), offline ? LV_OPA_40 : LV_OPA_COVER, 0);
+          lv_obj_set_style_opa(id(media_view), offline ? LV_OPA_40 : LV_OPA_COVER, 0);
+          lv_obj_t *media_controls[] = {id(media_back), id(media_prev), id(media_play), id(media_next),
+              id(media_minus), id(media_plus), id(media_seek)};
+          for (lv_obj_t *btn : media_controls) {
+            if (offline) lv_obj_remove_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+            else lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+          }
           for (lv_obj_t *btn : detail_buttons) {
             if (offline) lv_obj_remove_flag(btn, LV_OBJ_FLAG_CLICKABLE);
             else lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
@@ -244,6 +251,35 @@ script:
             action: set
             value: !lambda 'return value;'
 
+  # Elapsed time under the left end of the track bar and the track's length under the right end, from the bar itself.
+  - id: update_media_times
+    then:
+      - lambda: |-
+          auto fmt = [](int t, char *buf, size_t n) {
+            if (t >= 3600) snprintf(buf, n, "%d:%02d:%02d", t / 3600, (t / 60) % 60, t % 60);
+            else snprintf(buf, n, "%d:%02d", t / 60, t % 60);
+          };
+          char a[12], b[12];
+          fmt(lv_slider_get_value(id(media_seek)), a, sizeof(a));
+          fmt(lv_slider_get_max_value(id(media_seek)), b, sizeof(b));
+          lv_label_set_text(id(media_pos_label), a);
+          lv_label_set_text(id(media_dur_label), b);
+
+  # The track bar was released on `seconds`. Sent on release only, like the arc.
+  - id: detail_seek
+    parameters:
+      seconds: int
+    then:
+      - logger.log:
+          format: "detail seek %d"
+          args: ['seconds']
+      - homeassistant.event:
+          event: esphome.${event_prefix}_detail
+          data:
+            panel: ${name}
+            action: seek
+            value: !lambda 'return to_string(seconds);'
+
   - id: send_tap
     parameters:
       tile: int
@@ -328,6 +364,20 @@ globals:
   # The album art URL last asked for, so the same one is not downloaded twice.
   - id: art_url
     type: std::string
+  # Media view: which `modes` index each transport button sends (-1 = not offered), and whether the
+  # track is playing (the bar then moves on by itself, once a second).
+  - id: media_prev_idx
+    type: int
+    initial_value: "-1"
+  - id: media_play_idx
+    type: int
+    initial_value: "-1"
+  - id: media_next_idx
+    type: int
+    initial_value: "-1"
+  - id: media_playing
+    type: bool
+    initial_value: "false"
   - id: have_state
     type: bool
     initial_value: "false"
@@ -348,6 +398,15 @@ globals:
 # until it has subscribed after a connect, so a single announcement can be lost; repeating is
 # the simplest self-healing handshake. The integration answers each one with a full push.
 interval:
+  # The track bar moves on by itself while a track plays; each push from Home Assistant corrects it.
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (!id(media_playing) || lv_obj_has_flag(id(media_view), LV_OBJ_FLAG_HIDDEN) ||
+              lv_obj_has_flag(id(media_seek), LV_OBJ_FLAG_HIDDEN) || lv_obj_has_state(id(media_seek), LV_STATE_PRESSED)) return;
+          int v = lv_slider_get_value(id(media_seek));
+          if (v < lv_slider_get_max_value(id(media_seek))) lv_slider_set_value(id(media_seek), v + 1, LV_ANIM_OFF);
+      - script.execute: update_media_times
   - interval: 5s
     then:
       - if:
@@ -447,10 +506,12 @@ api:
     # `setpoint` empty hides the arc and +/- buttons. The arc takes min, max, step, the value (`setpoint`),
     # a marker at `current` (if `has_current`) and its colour (`active` = green, else grey); it is not
     # specific to climate. `status` is the line above the value, `note` the one below it.
-    # `modes` are the mode button labels, `mode_index` the active one. For a media player (kind
-    # `media_player`) the ring surrounds the album art, downloaded from `art` (a URL, empty for none);
-    # the value shows small at the top of the ring (or `status` when there is no ring) and `note`, the
-    # title and artist, in the gap at the bottom.
+    # `modes` are the mode button labels, `mode_index` the active one. A media player (kind `media_player`)
+    # has its own full view (`media_view`): the album art from `art` (a URL, empty for none) large in the middle
+    # and, blurred, as the background; `track` and `artist` at the top (`title`, the player's name, and `status`
+    # stand in when empty); a track bar from `position` / `duration` seconds (hidden when `duration` is 0,
+    # draggable when `seekable`); Prev / Play-Pause / Next from `modes`; the volume (`setpoint`, percent, empty
+    # for none) with - and +.
     - action: set_detail
       variables:
         kind: string
@@ -468,13 +529,84 @@ api:
         modes: string[]
         mode_index: int
         art: string
+        track: string
+        artist: string
+        position: float
+        duration: float
+        seekable: bool
         seq: int
       then:
         - script.execute:
             id: set_offline
             offline: false
         - lambda: |-
-            if (kind.empty()) {
+            bool media = kind == "media_player";
+            if (media) lv_obj_remove_flag(id(media_view), LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(id(media_view), LV_OBJ_FLAG_HIDDEN);
+            id(media_playing) = media && active;
+            if (media) {
+              lv_label_set_text(id(media_title), track.empty() ? title.c_str() : track.c_str());
+              lv_label_set_text(id(media_artist), artist.empty() ? status.c_str() : artist.c_str());
+              // Transport buttons from the labels the integration sent; any it does not offer are hidden.
+              id(media_prev_idx) = id(media_play_idx) = id(media_next_idx) = -1;
+              const char *play_glyph = LV_SYMBOL_PLAY;
+              for (int i = 0; i < (int) modes.size(); i++) {
+                if (modes[i] == "Prev") id(media_prev_idx) = i;
+                else if (modes[i] == "Next") id(media_next_idx) = i;
+                else {
+                  id(media_play_idx) = i;
+                  if (modes[i] == "Pause") play_glyph = LV_SYMBOL_PAUSE;
+                  else if (modes[i] == "Turn on") play_glyph = LV_SYMBOL_POWER;
+                }
+              }
+              lv_label_set_text(id(media_play_label), play_glyph);
+              lv_obj_t *transport[] = {id(media_prev), id(media_play), id(media_next)};
+              int idx[] = {id(media_prev_idx), id(media_play_idx), id(media_next_idx)};
+              for (int i = 0; i < 3; i++) {
+                if (idx[i] >= 0) lv_obj_remove_flag(transport[i], LV_OBJ_FLAG_HIDDEN);
+                else lv_obj_add_flag(transport[i], LV_OBJ_FLAG_HIDDEN);
+              }
+              // Volume: - and + always when there is a level; the bar and number show it.
+              lv_obj_t *volume[] = {id(media_minus), id(media_plus), id(media_vol_bar), id(media_vol_label)};
+              for (lv_obj_t *w : volume) {
+                if (!setpoint.empty()) lv_obj_remove_flag(w, LV_OBJ_FLAG_HIDDEN);
+                else lv_obj_add_flag(w, LV_OBJ_FLAG_HIDDEN);
+              }
+              if (!setpoint.empty()) {
+                lv_bar_set_value(id(media_vol_bar), (int) lroundf(atof(setpoint.c_str())), LV_ANIM_OFF);
+                lv_label_set_text(id(media_vol_label), (std::string(setpoint.c_str()) + unit.c_str()).c_str());
+              }
+              // Track bar: not while the finger is on it. Dragging is allowed only when the player can seek.
+              lv_obj_t *times[] = {id(media_pos_label), id(media_dur_label)};
+              for (lv_obj_t *w : times) {
+                if (duration > 0) lv_obj_remove_flag(w, LV_OBJ_FLAG_HIDDEN);
+                else lv_obj_add_flag(w, LV_OBJ_FLAG_HIDDEN);
+              }
+              if (duration > 0) {
+                lv_obj_remove_flag(id(media_seek), LV_OBJ_FLAG_HIDDEN);
+                if (!lv_obj_has_state(id(media_seek), LV_STATE_PRESSED)) {
+                  lv_slider_set_range(id(media_seek), 0, (int) lroundf(duration));
+                  lv_slider_set_value(id(media_seek), (int) lroundf(position), LV_ANIM_OFF);
+                }
+                if (seekable) lv_obj_add_flag(id(media_seek), LV_OBJ_FLAG_CLICKABLE);
+                else lv_obj_remove_flag(id(media_seek), LV_OBJ_FLAG_CLICKABLE);
+              } else {
+                lv_obj_add_flag(id(media_seek), LV_OBJ_FLAG_HIDDEN);
+              }
+              // The picture is shown when its download finishes (and the blurred background after it);
+              // the previous one stays until then.
+              if (art.empty()) {
+                lv_obj_add_flag(id(media_art_img), LV_OBJ_FLAG_HIDDEN);
+                lv_obj_add_flag(id(media_bg_img), LV_OBJ_FLAG_HIDDEN);
+                lv_obj_remove_flag(id(media_art_none), LV_OBJ_FLAG_HIDDEN);
+                id(art_url) = "";
+              } else if (id(art_url) != art.c_str()) {
+                id(art_url) = art.c_str();
+                id(album_art)->set_url(id(art_url));
+                id(album_art)->update();
+              }
+            }
+            if (kind.empty() || media) {
               lv_obj_add_flag(id(detail_view), LV_OBJ_FLAG_HIDDEN);
             } else {
               lv_obj_remove_flag(id(detail_view), LV_OBJ_FLAG_HIDDEN);
@@ -488,36 +620,13 @@ api:
                 else lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
               }
               if (!has_arc) lv_obj_add_flag(id(detail_marker), LV_OBJ_FLAG_HIDDEN);
-              if (!has_arc) lv_label_set_text(id(detail_setpoint), (kind == "media_player" && !status.empty()) ? status.c_str() : "");
+              if (!has_arc) lv_label_set_text(id(detail_setpoint), "");
               // One row of mode buttons leaves room to lower the ring and its text by 16 px, centring it better.
               int dy = modes.size() > 3 ? 0 : 16;
               lv_obj_set_y(id(detail_arc), 44 + dy);
-              // Album art mode (media player): the ring surrounds the picture.
-              bool art_mode = kind == "media_player";
               lv_obj_set_y(id(detail_status), 108 + dy);
-              lv_obj_set_y(id(detail_setpoint), (art_mode ? 66 : 142) + dy);
-              lv_obj_set_style_text_font(id(detail_setpoint), art_mode ? &lv_font_montserrat_20 : &lv_font_montserrat_48, 0);
-              lv_obj_set_y(id(detail_note), (art_mode ? 282 : 200) + dy);
-              if (art_mode) lv_obj_add_flag(id(detail_status), LV_OBJ_FLAG_HIDDEN);
-              else lv_obj_remove_flag(id(detail_status), LV_OBJ_FLAG_HIDDEN);
-              if (art_mode) {
-                lv_obj_remove_flag(id(detail_art_box), LV_OBJ_FLAG_HIDDEN);
-                lv_obj_set_y(id(detail_art_box), 99 + dy);
-                if (art.empty()) {
-                  lv_obj_add_flag(id(detail_art_img), LV_OBJ_FLAG_HIDDEN);
-                  lv_obj_remove_flag(id(detail_art_none), LV_OBJ_FLAG_HIDDEN);
-                  id(art_url) = "";
-                } else {
-                  // The picture itself is shown when its download finishes; the previous one stays until then.
-                  if (id(art_url) != art.c_str()) {
-                    id(art_url) = art.c_str();
-                    id(album_art)->set_url(id(art_url));
-                    id(album_art)->update();
-                  }
-                }
-              } else {
-                lv_obj_add_flag(id(detail_art_box), LV_OBJ_FLAG_HIDDEN);
-              }
+              lv_obj_set_y(id(detail_setpoint), 142 + dy);
+              lv_obj_set_y(id(detail_note), 200 + dy);
               id(arc_unit) = unit.empty() ? "" : unit.c_str();
               // While the finger is on the handle it owns the arc and the centre text.
               if (has_arc && !lv_obj_has_state(id(detail_arc), LV_STATE_PRESSED)) {
@@ -568,6 +677,7 @@ api:
                 lv_obj_set_style_text_color(labels[i], lv_color_hex(active ? 0x000000 : 0xFFFFFF), 0);
               }
             }
+            if (media) id(update_media_times).execute();
             ESP_LOGI("detail", "set_detail kind='%s' title='%s' setpoint='%s' status='%s' active=%d current=%s%.1f modes=%d seq=%d",
                      kind.c_str(), title.c_str(), setpoint.c_str(), status.c_str(), (int) active,
                      has_current ? "" : "none:", current, (int) modes.size(), seq);
@@ -700,6 +810,8 @@ sensor:
 # Album art (ticket 09): the integration pushes the artwork's URL (Home Assistant's media proxy, which
 # carries its own token) and the Panel downloads it over plain Wi-Fi. Home Assistant's own certificate is
 # usually self-signed, so https is not verified; the URL is the one the integration was told is internal.
+# The same URL is fetched twice, one after the other: `album_art` (sharp, the picture in the middle) and then
+# `media_bg` (24 x 24, stretched over the whole view: a cheap stand-in for a blur, LVGL has none).
 http_request:
   verify_ssl: false
   timeout: 10s
@@ -710,22 +822,53 @@ image:
     url: "http://localhost/album.jpg"   # placeholder: never fetched, set_detail sets the real URL
     format: AUTO
     type: RGB565
-    resize: 150x150
+    resize: 168x168
     buffer_size: 16384
     double_buffer: true   # keep the old art on screen until the new one is decoded
     update_interval: never
     on_download_finished:
-      - lvgl.image.update:
-          id: detail_art_img
-          src: album_art
-      # Shown only now: until the first picture arrives (or after a failure) the placeholder is.
-      - lvgl.widget.show: detail_art_img
-      - lvgl.widget.hide: detail_art_none
+      # Ignore a download that finished after the art was cleared (the player went off, or the view was left).
+      - if:
+          condition:
+            lambda: 'return !id(art_url).empty();'
+          then:
+            - lvgl.image.update:
+                id: media_art_img
+                src: album_art
+            # Shown only now: until the first picture arrives (or after a failure) the placeholder is.
+            - lvgl.widget.show: media_art_img
+            - lvgl.widget.hide: media_art_none
+            # Then the background, from the same URL.
+            - lambda: |-
+                id(media_bg)->set_url(id(art_url));
+                id(media_bg)->update();
     on_error:
       - logger.log: "Album art download failed"
-      - lvgl.widget.hide: detail_art_img
-      - lvgl.widget.show: detail_art_none
+      - lvgl.widget.hide: media_art_img
+      - lvgl.widget.show: media_art_none
       - lambda: 'id(art_url) = "";'   # so the next push tries again
+  - platform: online_image
+    id: media_bg
+    url: "http://localhost/album.jpg"
+    format: AUTO
+    type: RGB565
+    resize: 24x24
+    buffer_size: 16384
+    double_buffer: true
+    update_interval: never
+    on_download_finished:
+      - if:
+          condition:
+            lambda: 'return !id(art_url).empty();'
+          then:
+            - lvgl.image.update:
+                id: media_bg_img
+                src: media_bg
+            - lambda: 'lv_image_set_inner_align(id(media_bg_img), LV_IMAGE_ALIGN_STRETCH);'
+            - lvgl.widget.show: media_bg_img
+    on_error:
+      - logger.log: "Album background download failed"
+      - lvgl.widget.hide: media_bg_img
 
 font:
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
@@ -1299,33 +1442,6 @@ lvgl:
                   border_width: 0
                   hidden: true
                   clickable: false
-              # Album art, inside the ring (the ring's inner circle is 220 px across; the picture fits in 150 px).
-              # Shows a note symbol when there is nothing to fetch.
-              - obj:
-                  id: detail_art_box
-                  x: 157
-                  y: 99
-                  width: 150
-                  height: 150
-                  bg_opa: TRANSP
-                  border_width: 0
-                  pad_all: 0
-                  scrollable: false
-                  clickable: false
-                  hidden: true
-                  widgets:
-                    - label:
-                        id: detail_art_none
-                        align: CENTER
-                        text: "\uF001"
-                        text_font: montserrat_48
-                        text_color: 0x3A3F47
-                    - image:
-                        id: detail_art_img
-                        src: album_art
-                        align: CENTER
-                        hidden: true
-                        clickable: false
               - label:
                   id: detail_status
                   align: TOP_MID
@@ -1471,3 +1587,251 @@ lvgl:
                         id: detail_event
                         action: mode
                         index: 5
+
+        # Media player view (ticket 09): the album art blurred over the whole view, a dark layer on top for
+        # legibility, then the controls. Same place and size as the Detail view; hidden unless a media player is open.
+        - obj:
+            id: media_view
+            x: ${grid_x}
+            y: ${grid_y}
+            width: 464
+            height: 392
+            radius: 14
+            clip_corner: true
+            bg_color: 0x1A1D22
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - image:
+                  id: media_bg_img
+                  src: media_bg
+                  x: 0
+                  y: 0
+                  width: 464
+                  height: 392
+                  hidden: true
+                  clickable: false
+              - obj:
+                  id: media_dim
+                  x: 0
+                  y: 0
+                  width: 464
+                  height: 392
+                  radius: 0
+                  bg_color: 0x000000
+                  bg_opa: 55%
+                  border_width: 0
+                  clickable: false
+              - button:
+                  id: media_back
+                  x: 8
+                  y: 8
+                  width: 56
+                  height: 40
+                  styles: tile_style
+                  bg_opa: 60%
+                  widgets:
+                    - label: {text: "\uF053", align: CENTER}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: back
+                        index: 0
+              - label:
+                  id: media_title
+                  align: TOP_MID
+                  y: 6
+                  width: 320
+                  long_mode: DOT
+                  text_align: CENTER
+                  text_font: montserrat_28
+                  text: ""
+                  text_color: 0xFFFFFF
+              - label:
+                  id: media_artist
+                  align: TOP_MID
+                  y: 42
+                  width: 320
+                  long_mode: DOT
+                  text_align: CENTER
+                  text_font: montserrat_18
+                  text: ""
+                  text_color: 0xC9CFD6
+              # The picture, 168 px, with a note symbol while there is none.
+              - obj:
+                  id: media_art_box
+                  x: 148
+                  y: 74
+                  width: 168
+                  height: 168
+                  radius: 14
+                  clip_corner: true
+                  bg_color: 0x2B2F36
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets:
+                    - label:
+                        id: media_art_none
+                        align: CENTER
+                        text: "\uF001"
+                        text_font: montserrat_48
+                        text_color: 0x6B7280
+                    - image:
+                        id: media_art_img
+                        src: album_art
+                        align: CENTER
+                        hidden: true
+                        clickable: false
+              # Track bar: dragging it seeks (on release only).
+              - slider:
+                  id: media_seek
+                  x: 40
+                  y: 258
+                  width: 384
+                  height: 6
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  hidden: true
+                  ext_click_area: 22
+                  bg_color: 0x6B7280
+                  bg_opa: COVER
+                  indicator:
+                    bg_color: 0xFFFFFF
+                  knob:
+                    bg_color: 0xFFFFFF
+                    pad_all: 7
+                  on_value:
+                    - script.execute: update_media_times
+                  on_release:
+                    - lambda: 'id(detail_seek).execute(lv_slider_get_value(id(media_seek)));'
+              - label:
+                  id: media_pos_label
+                  x: 40
+                  y: 270
+                  width: 80
+                  text_font: montserrat_14
+                  text: "0:00"
+                  text_color: 0xC9CFD6
+                  hidden: true
+              - label:
+                  id: media_dur_label
+                  x: 344
+                  y: 270
+                  width: 80
+                  text_align: RIGHT
+                  text_font: montserrat_14
+                  text: "0:00"
+                  text_color: 0xC9CFD6
+                  hidden: true
+              - button:
+                  id: media_prev
+                  x: 104
+                  y: 290
+                  width: 56
+                  height: 56
+                  styles: tile_style
+                  bg_opa: 60%
+                  hidden: true
+                  widgets:
+                    - label: {text: "\uF048", align: CENTER, text_font: montserrat_28}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: mode
+                        index: !lambda 'return id(media_prev_idx);'
+              - button:
+                  id: media_play
+                  x: 200
+                  y: 286
+                  width: 64
+                  height: 64
+                  radius: 32
+                  bg_color: 0xFFFFFF
+                  border_width: 0
+                  hidden: true
+                  widgets:
+                    - label: {id: media_play_label, text: "\uF04B", align: CENTER, text_font: montserrat_28, text_color: 0x15181C}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: mode
+                        index: !lambda 'return id(media_play_idx);'
+              - button:
+                  id: media_next
+                  x: 304
+                  y: 290
+                  width: 56
+                  height: 56
+                  styles: tile_style
+                  bg_opa: 60%
+                  hidden: true
+                  widgets:
+                    - label: {text: "\uF051", align: CENTER, text_font: montserrat_28}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: mode
+                        index: !lambda 'return id(media_next_idx);'
+              # Volume: - and + step it; the bar and the number show it.
+              - button:
+                  id: media_minus
+                  x: 40
+                  y: 348
+                  width: 52
+                  height: 36
+                  styles: tile_style
+                  bg_opa: 60%
+                  hidden: true
+                  widgets:
+                    - label: {text: "-", align: CENTER, text_font: montserrat_28}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: down
+                        index: 0
+              - bar:
+                  id: media_vol_bar
+                  x: 104
+                  y: 364
+                  width: 178
+                  height: 4
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  hidden: true
+                  bg_color: 0x6B7280
+                  bg_opa: COVER
+                  indicator:
+                    bg_color: 0xFFFFFF
+              - label:
+                  id: media_vol_label
+                  x: 294
+                  y: 356
+                  width: 70
+                  text_font: montserrat_20
+                  text: ""
+                  text_color: 0xC9CFD6
+                  hidden: true
+              - button:
+                  id: media_plus
+                  x: 372
+                  y: 348
+                  width: 52
+                  height: 36
+                  styles: tile_style
+                  bg_opa: 60%
+                  hidden: true
+                  widgets:
+                    - label: {text: "+", align: CENTER, text_font: montserrat_28}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: up
+                        index: 0
