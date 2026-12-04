@@ -2,7 +2,7 @@
 
 **What to build:** Timers set by voice on the Panel show on a Timer Tile as countdowns. When one finishes, the Panel plays a chime and shows a full-screen alert on whatever Dashboard is open, until touched.
 
-**Blocked by:** 02 (Full 2×2 Layouts configured in Home Assistant), 13 (Voice on demand with the Listening screen)
+**Blocked by:** 02 (Full 2×2 Layouts configured in Home Assistant), 13 (Voice on demand with the Listening screen), 21 (Audio bring-up and chime)
 
 **Status:** ready-for-agent
 

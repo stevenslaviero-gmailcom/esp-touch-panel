@@ -2,7 +2,7 @@
 
 **What to build:** Tapping the screen or pressing the key starts voice. The request is handled by the local Assist pipeline (Whisper, Piper, built-in intents). The whole screen becomes a Listening screen icon that moves through listening, thinking and speaking, shows an error icon if Home Assistant does not respond, and returns to the Dashboard about 2 seconds after the reply ends; a tap cancels it. The Status bar gets a mic icon (mic-off when the wake word is not active), and Quick settings gain mic mute.
 
-**Blocked by:** 11 (Screen power and Quick settings)
+**Blocked by:** 11 (Screen power and Quick settings), 21 (Audio bring-up and chime)
 
 **Status:** ready-for-agent
 
