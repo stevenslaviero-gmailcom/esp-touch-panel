@@ -43,9 +43,9 @@ The Panel works offline-gracefully, saves battery by only listening for the wake
 17. As a user, I want a single tap on a toggle Tile to switch the entity, so that common actions are one touch.
 18. As a user, I want a sensor Tile showing a value and its label, so that I can see readings such as temperature.
 19. As a user, I want a scene or script Tile that runs it on tap, so that I can trigger routines.
-20. As a user, I want a media player Tile that opens a Detail view showing the album art of what is playing, with playback and volume controls.
+20. As a user, I want to stream music from Music Assistant to the Panel and hear it from its own speaker, so that I need no other media player.
 21. As a user, I want a climate Tile that opens a Detail view to control heating (setpoint and mode), so that I can adjust the heating without cluttering the grid.
-22. As a user, I want a media player Tile that opens a Detail view with playback and volume controls, so that I can control music from the Panel.
+22. As a user, I want a media player Tile that opens a Detail view showing the album art of what is playing, with playback and volume controls, so that I can control music from the Panel.
 23. As a user, I want a weather Tile that opens a Detail view with the forecast, so that I can check the weather.
 24. As a user, I want a Timer Tile showing the countdowns of timers I set by voice, so that I can see how long is left.
 25. As a user, I want a List Tile showing a Home Assistant to-do list such as the shopping list, so that I can see what is on it.
