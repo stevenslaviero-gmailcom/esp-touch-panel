@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.12.0"
+  fw_version: "0.12.1"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -72,6 +72,21 @@ script:
   # A short two-note chime (880 Hz then 1175 Hz, 16 kHz mono 16-bit), generated in code so nothing is stored.
   # The amplifier is switched on a moment before the sound and off once the speaker has drained.
   # Free internal heap is logged before and after, to size the audio cost (docs/hardware.md).
+  # Ducking: music dips by 8 dB (fading in 200 ms) while a notification sound plays over it, then fades back up
+  # over 600 ms. The chime uses these; the voice assistant (tickets 13 to 15) should call them too.
+  - id: duck_music
+    then:
+      - mixer_speaker.apply_ducking:
+          id: media_in
+          decibel_reduction: 8
+          duration: 200ms
+  - id: unduck_music
+    then:
+      - mixer_speaker.apply_ducking:
+          id: media_in
+          decibel_reduction: 0
+          duration: 600ms
+
   - id: play_chime
     mode: single
     then:
@@ -88,6 +103,7 @@ script:
             lambda: 'return id(chime_in).is_running();'
           timeout: 1s
       - switch.turn_on: amp_enable
+      - script.execute: duck_music
       - delay: 30ms
       - lambda: |-
           const int rate = 16000;
@@ -113,6 +129,7 @@ script:
           condition:
             speaker.is_stopped: chime_in
           timeout: 3s
+      - script.execute: unduck_music
       - delay: 50ms   # tail margin before the amplifier goes off
       # Music may be playing through the same speaker: leave the amplifier on for it.
       - if:
@@ -790,7 +807,7 @@ speaker:
     channel: mono
     audio_dac: dac
   # The mixer lets music (Sendspin) and the chime share the one speaker (ticket 22). Both are mixed together:
-  # a chime during music is heard over it, at the same level (no ducking yet).
+  # a chime during music is heard over it, with the music ducked (duck_music / unduck_music scripts).
   - platform: mixer
     id: mix
     output_speaker: spk
