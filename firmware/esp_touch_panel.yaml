@@ -67,9 +67,6 @@ logger:
 debug:
   update_interval: 60s
 
-# Offline look: Tiles greyed and deaf to touch, offline icon in the Status bar. The last known
-# state stays on screen. Cleared by the first push from Home Assistant after a (re)connect, which
-# proves it is listening again (events fired earlier are dropped by ESPHome).
 script:
 
   # A short two-note chime (880 Hz then 1175 Hz, 16 kHz mono 16-bit), generated in code so nothing is stored.
@@ -110,6 +107,9 @@ script:
       - lambda: |-
           ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u after",
                    (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
+  # Offline look: Tiles greyed and deaf to touch, offline icon in the Status bar. The last known
+  # state stays on screen. Cleared by the first push from Home Assistant after a (re)connect, which
+  # proves it is listening again (events fired earlier are dropped by ESPHome).
   - id: set_offline
     parameters:
       offline: bool
