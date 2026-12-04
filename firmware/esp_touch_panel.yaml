@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.12.2"
+  fw_version: "0.12.3"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -72,35 +72,21 @@ script:
   # A short two-note chime (880 Hz then 1175 Hz, 16 kHz mono 16-bit), generated in code so nothing is stored.
   # The amplifier is switched on a moment before the sound and off once the speaker has drained.
   # Free internal heap is logged before and after, to size the audio cost (docs/hardware.md).
-  # Ducking: while a notification sound plays over the music, the player's volume is halved (about -6 dB), then put
-  # back exactly. The chime uses these; the voice assistant (tickets 13 to 15) should call them too.
-  # (The mixer's apply_ducking did not return to the original level on the device, so volume is used instead.)
+  # Ducking: music dips by 8 dB (fading in 200 ms) while a notification sound plays over it, then fades back up
+  # over 600 ms. Only the music source is ducked, so the chime stays at full level. The chime uses these; the
+  # voice assistant (tickets 13 to 15) should call them too.
   - id: duck_music
-    mode: single
     then:
-      - lambda: |-
-          if (id(panel_player).state == media_player::MEDIA_PLAYER_STATE_PLAYING && id(duck_saved) < 0.0f) {
-            id(duck_saved) = id(panel_player).volume;
-            ESP_LOGI("audio", "duck: volume %.2f -> %.2f", id(duck_saved), id(duck_saved) * 0.5f);
-          }
-      - if:
-          condition:
-            lambda: 'return id(duck_saved) >= 0.0f;'
-          then:
-            - media_player.volume_set:
-                id: panel_player
-                volume: !lambda 'return id(duck_saved) * 0.5f;'
+      - mixer_speaker.apply_ducking:
+          id: media_in
+          decibel_reduction: 8
+          duration: 200ms
   - id: unduck_music
-    mode: single
     then:
-      - if:
-          condition:
-            lambda: 'return id(duck_saved) >= 0.0f;'
-          then:
-            - media_player.volume_set:
-                id: panel_player
-                volume: !lambda 'return id(duck_saved);'
-            - lambda: 'id(duck_saved) = -1.0f;'
+      - mixer_speaker.apply_ducking:
+          id: media_in
+          decibel_reduction: 0
+          duration: 600ms
 
   - id: play_chime
     mode: single
@@ -108,7 +94,6 @@ script:
       - lambda: |-
           ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u before",
                    (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
-          id(chime_in).set_volume(0.6f);
       # Start the speaker first (I2S clocks and the ES8311 come up), then the amplifier, so the DAC start-up
       # is not amplified. play() would block the main loop while the speaker starts, so it is called only
       # once the speaker is running, with no wait.
@@ -331,10 +316,6 @@ script:
           lv_obj_set_style_text_color(id(status_battery), lv_color_hex(low ? 0xFF4D4D : 0xFFFFFF), 0);
 
 globals:
-  # The player's volume before ducking (ticket 22); negative when not ducked.
-  - id: duck_saved
-    type: float
-    initial_value: "-1.0"
   # The arc control's scale: its value is a step count, so the shown value is arc_min + count * arc_step.
   - id: arc_min
     type: float
@@ -826,13 +807,16 @@ speaker:
     channel: mono
     audio_dac: dac
   # The mixer lets music (Sendspin) and the chime share the one speaker (ticket 22). Both are mixed together:
-  # a chime during music is heard over it, with the music ducked (duck_music / unduck_music scripts, which lower the player's volume).
+  # a chime during music is heard over it, with the music ducked (duck_music / unduck_music scripts).
   - platform: mixer
     id: mix
     output_speaker: spk
     source_speakers:
       - id: media_in
+      # The chime (0.4 s, 12800 bytes) is written in one go, so its buffer must hold all of it: the default 100 ms
+      # buffer cut it to its first 0.1 s (seen in the log as `chime: only 3200 of 12800 bytes accepted`).
       - id: chime_in
+        buffer_duration: 450ms
 
 # The Panel as a Sendspin player (ticket 22, ADR 0006): Music Assistant 2.11.0b4+ finds it by mDNS and streams to
 # it. Experimental in ESPHome 2026.11.1. 16 kHz to match voice; FLAC and PCM only (Opus needs 48 kHz).
