@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.13.5"
+  fw_version: "0.13.6"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1686,6 +1686,7 @@ lvgl:
                   y: 282
                   width: 64
                   height: 64
+                  radius: 32
                   styles: tile_style
                   bg_color: 0xFFFFFF
                   bg_opa: COVER
@@ -1720,6 +1721,7 @@ lvgl:
                   y: 282
                   width: 64
                   height: 64
+                  radius: 32
                   styles: tile_style
                   bg_color: 0xFFFFFF
                   bg_opa: COVER
