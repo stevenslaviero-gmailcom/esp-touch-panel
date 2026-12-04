@@ -175,8 +175,8 @@ First copy `firmware/components/panel_screenshot/` (all four files) to `/config/
 - [x] Opening it shows the screen as it is now, within a few seconds. The log shows `Screenshot taken in N ms`; note N. Also note the times of the three log lines `Screenshot requested ... at T ms`, `Screenshot taken in N ms` and `Screenshot sent (B bytes) at T ms`, and roughly when you clicked: the gaps show whether the delay is before the Panel, in the Panel, or after it.
 - [x] Colours are right (not red/blue swapped) and nothing is garbled. If swapped, the B, G, R assumption is wrong.
 - [x] Side-by-side with the physical screen it matches for: the Dashboard with Status bar and Dashboard bar, the Quick settings strip, a Detail view and the timer alert. Note any difference (layer compositing is added only then).
-- [ ] Opening the entity's view (not the download button) shows the current screen by itself, and it refreshes about every 2 seconds while open; closing the view stops it.
-- [ ] Opening it again gives a fresh picture (change something on the Panel between opens).
+- [x] Opening the entity's view (not the download button) shows the current screen by itself, and it refreshes about every 2 seconds while open; closing the view stops it.
+- [x] Opening it again gives a fresh picture (change something on the Panel between opens).
 - [x] The Panel is unaffected while the picture is taken (touch still works afterwards). Note any visible stall.
 - [x] If it fails (no entity, no picture, build error), bring back the log: the fallback is the webhook route in ADR 0004.
 - [x] Panel asleep: not testable yet (no sleep state until ticket 11; tracked there). Use the entity's download button for all of the above, not the open view.
@@ -185,11 +185,11 @@ First copy `firmware/components/panel_screenshot/` (all four files) to `/config/
 
 Copy `firmware/components/` as usual, then flash firmware 0.11.2 (the boot log shows `ESP Touch Panel firmware 0.11.2`; the integration is unchanged at 0.10.0). This is the first compile with `i2s_audio`, `es8311`, `es7210` and a speaker: first check the build, and if it fails bring back the error. With the Logs view open:
 
-- [ ] The device has a button entity `Play chime`. At rest, with the speaker idle, there is no hiss and no pop.
-- [ ] Pressing it plays a short two-note chime (low then high) from the speaker, clean, with no click at the start or end of it, and the amplifier is quiet again afterwards. Press it five times in a row: same result each time, no reboot.
-- [ ] The log shows `chime: free_internal=N min_free_ever=M before` and `... after`. Note N and M, and the free heap in the `debug` line; record all in `docs/hardware.md` (about 147 KB was free before audio).
-- [ ] Display, touch, swiping, Wi-Fi and the Screenshot still work with audio configured, including while the chime plays; no visible stall.
-- [ ] Note anything odd at boot (a strapping pin warning is expected at build, but the Panel must still boot and not fall into download mode).
+- [x] The device has a button entity `Play chime`. At rest, with the speaker idle, there is no hiss and no pop.
+- [x] Pressing it plays a short two-note chime (low then high) from the speaker, clean, with no click at the start or end of it, and the amplifier is quiet again afterwards. Press it five times in a row: same result each time, no reboot.
+- [x] The log shows `chime: free_internal=N min_free_ever=M before` and `... after`. Note N and M, and the free heap in the `debug` line; record all in `docs/hardware.md` (about 147 KB was free before audio).
+- [x] Display, touch, swiping, Wi-Fi and the Screenshot still work with audio configured, including while the chime plays; no visible stall.
+- [x] Note anything odd at boot (a strapping pin warning is expected at build, but the Panel must still boot and not fall into download mode).
 
 ## Running the automated tests
 
