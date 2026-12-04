@@ -180,9 +180,9 @@ class PanelController:
         return payload
 
     def _media_payload(self, state: State, payload: dict) -> None:
-        attrs = state.attributes
         payload["status"] = _mode_name(state.state)
         payload["active"] = state.state == "playing"
+        attrs = state.attributes
         if state.state != "off":
             payload["art"] = self._art_url(state)
         payload["note"] = " - ".join(str(attrs[k]) for k in ("media_title", "media_artist") if attrs.get(k))
@@ -196,15 +196,13 @@ class PanelController:
             payload["range_max"] = 100.0
         buttons = self._media_buttons(state)
         payload["modes"] = [label for label, _ in buttons]
-        payload["mode_index"] = next(
-            (i for i, (label, _) in enumerate(buttons) if label == "Pause"), -1
-        )
+        payload["mode_index"] = next((i for i, (label, _) in enumerate(buttons) if label == "Pause"), -1)
 
     def _art_url(self, state: State) -> str:
         """Where the Panel can fetch the album art from; empty when there is none to fetch.
 
-        The proxy path Home Assistant puts in `entity_picture_local` carries its own access token, so
-        the Panel needs no login. A path alone is no use to the Panel: it gets the internal URL in front.
+        The proxy path in `entity_picture_local` carries its own access token, so the Panel needs no
+        login. A path alone is no use to the Panel: it gets the internal URL in front.
         """
         picture = state.attributes.get("entity_picture_local") or state.attributes.get("entity_picture")
         if not picture:
@@ -457,14 +455,13 @@ class PanelController:
         )
 
     async def _step_setpoint(self, state: State, direction: int) -> None:
-        domain = state.entity_id.split(".", 1)[0]
-        if domain == "climate":
-            target = self._number(state.attributes.get("temperature"))
-            step = self._range(state)[2]
-        else:
+        if state.entity_id.startswith("media_player."):
             volume = self._number(state.attributes.get("volume_level"))
-            target = None if volume is None else volume * 100
-            step = VOLUME_STEP
+            target, step = (None if volume is None else volume * 100), VOLUME_STEP
+        elif state.entity_id.startswith("climate."):
+            target, step = self._number(state.attributes.get("temperature")), self._range(state)[2]
+        else:
+            return
         if target is None:
             return
         if self._requested_setpoint is not None:
@@ -475,14 +472,13 @@ class PanelController:
         """Send a setpoint (a temperature or a volume), snapped and held within range."""
         if value is None:
             return
-        domain = state.entity_id.split(".", 1)[0]
-        if domain == "climate":
+        if state.entity_id.startswith("media_player."):
+            new = min(max(round(value), 0), 100)
+            domain, service, data = "media_player", "volume_set", {"volume_level": new / 100}
+        else:
             low, high, step = self._range(state)
             new = min(max(round(round((value - low) / step) * step + low, 2), low), high)
-            service, data = "set_temperature", {"temperature": new}
-        else:
-            new = min(max(round(value), 0), 100)
-            service, data = "volume_set", {"volume_level": new / 100}
+            domain, service, data = "climate", "set_temperature", {"temperature": new}
         self._requested_setpoint = new
         await self.hass.services.async_call(
             domain, service, {"entity_id": state.entity_id, **data}, blocking=False

@@ -152,7 +152,7 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 
 ## Ticket 09 checklist (media player Detail view with album art)
 
-Check first that Settings, System, Network has an **internal URL** in Home Assistant that the Panel can reach (an `http://` one is best). Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.10.0`), then flash firmware 0.10.0 (the boot log shows `ESP Touch Panel firmware 0.10.0`; also recopy `firmware/components/` as usual). This is the first compile with `http_request` and `online_image`, so first check the build: if it fails, bring back the error. Put a media player that has artwork (Spotify, Sonos, Cast...) on a Dashboard. With the Logs view open:
+Check first that Settings, System, Network has an **internal URL** in Home Assistant that the Panel can reach (an `http://` one is best). Install **integration 0.10.1** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.10.1`) and **firmware 0.12.4** (the boot log shows `ESP Touch Panel firmware 0.12.4`; also recopy `firmware/components/` as usual). The art path (`http_request`, `online_image`) has never run on the device, and the Panel now also plays music (about 58 KB internal heap free), so watch memory. This is the first compile with `http_request` and `online_image`: first check the build: if it fails, bring back the error. Put a media player that has artwork (Spotify, Sonos, Cast...) on a Dashboard. With the Logs view open:
 
 - [ ] The media player Tile shows its name and `Playing` / `Paused` / `Off`, amber when not off.
 - [ ] Play something and tap the Tile: the Detail view shows a ring with the **album art inside it**, the volume (for example `35%`) small at the top of the ring, the title and artist in the gap under the ring, and `Prev` / `Pause` / `Next` below with Pause amber. Nothing is clipped at the rounded corners, and a long title is cut short with dots instead of spilling over the ring.
@@ -166,6 +166,7 @@ Check first that Settings, System, Network has an **internal URL** in Home Assis
 - [ ] Open it on a player whose artwork is large or progressive (try a few): note any `Album art download failed` and any slowdown or reboot. If decoding fails, the fallback is in ADR 0005.
 - [ ] The climate Detail view and the Screenshot still work, and the Panel does not run out of memory (watch the free heap in the log).
 - [ ] The Screenshot of the media player view matches the screen.
+- [ ] While the Panel plays music from Music Assistant (ticket 22), open the view of another player with artwork: the art loads, music does not stutter, and note the free heap in the log (music alone leaves about 58 KB).
 
 ## Ticket 20 checklist (Screenshot)
 
