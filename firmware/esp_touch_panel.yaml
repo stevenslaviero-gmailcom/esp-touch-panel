@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.13.2"
+  fw_version: "0.13.3"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1732,15 +1732,15 @@ lvgl:
                   hidden: true
               - button:
                   id: media_prev
-                  x: 104
-                  y: 286
-                  width: 56
-                  height: 56
+                  x: 100
+                  y: 282
+                  width: 64
+                  height: 64
                   styles: tile_style
                   bg_opa: 60%
                   hidden: true
                   widgets:
-                    - label: {text: "\uF048", align: CENTER, text_font: montserrat_28}
+                    - label: {text: "\uF048", align: CENTER, text_font: montserrat_36}
                   on_release:
                     - script.execute:
                         id: detail_event
@@ -1765,15 +1765,15 @@ lvgl:
                         index: !lambda 'return id(media_play_idx);'
               - button:
                   id: media_next
-                  x: 304
-                  y: 286
-                  width: 56
-                  height: 56
+                  x: 300
+                  y: 282
+                  width: 64
+                  height: 64
                   styles: tile_style
                   bg_opa: 60%
                   hidden: true
                   widgets:
-                    - label: {text: "\uF051", align: CENTER, text_font: montserrat_28}
+                    - label: {text: "\uF051", align: CENTER, text_font: montserrat_36}
                   on_release:
                     - script.execute:
                         id: detail_event
