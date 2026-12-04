@@ -82,6 +82,7 @@ Measured on the device (firmware 0.11.2, 2026-12-04; about 147 KB was free befor
 
 - Configuring audio (bus, ES8311, ES7210, the idle microphone and speaker) costs about **54 KB of internal heap** (147 KB to 93 KB). Playing the chime costs about 12 bytes once it has finished: no leak seen over one chime.
 - While playing, the speaker task and a 16,000 byte ring buffer exist (`Created ring buffer with size 16000`); the heap during playback was not logged. Ticket 22 (Sendspin, bigger buffers) will need that figure.
+- Sendspin music (ticket 22, firmware 0.12.x, from the device log): free internal heap is about **58 KB while music plays** (84 KB at boot with Sendspin configured, 59 KB with the Panel idle after boot), and about **48 KB while the chime plays over music** (the chime's 450 ms buffer costs about 14 KB while it plays). No leak seen over repeated chimes and tracks. That is a safe margin on this build, but little room for the voice pipeline (tickets 13 to 15): measure again when it is added.
 - `min_free_ever` here is `esp_get_minimum_free_heap_size()`, which counts PSRAM too (7.6 MB), so it says nothing about internal RAM. Read the internal low-water mark from `heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)` if it is needed.
 - The chime ran for about 0.57 s (Starting 14:08:18.571, Stopped 14:08:19.138). One main-loop stall of 63 ms (limit 50 ms) was logged just after the start; the `start()` is the likely cause, to watch.
 

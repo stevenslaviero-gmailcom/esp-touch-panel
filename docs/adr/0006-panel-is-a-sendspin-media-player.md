@@ -9,6 +9,6 @@ The Panel plays music from Music Assistant out of its own speaker by being a Sen
 
 ## Consequences
 
-- Sendspin is experimental in ESPHome 2026.11.1 and needs Music Assistant 2.11.0b4 or newer; tickets 21 and 22 verify it on the device.
+- Sendspin is experimental in ESPHome 2026.11.1 and needs a Music Assistant with Sendspin support (2.10.15 stable worked; the research file said 2.11.0b4); tickets 21 and 22 verify it on the device.
 - Home Assistant's own card for the Panel's player shows state and volume only. Title and Album art appear on the Panel (ticket 23).
 - Heap is tight (about 147 KB internal free before audio); tickets 21 and 22 record it.
