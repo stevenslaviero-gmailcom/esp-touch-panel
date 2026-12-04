@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.11.1"
+  fw_version: "0.11.2"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -134,7 +134,7 @@ script:
           }
           lv_obj_t *detail_buttons[] = {id(detail_back), id(detail_minus), id(detail_plus), id(detail_arc),
               id(mode_1), id(mode_2), id(mode_3), id(mode_4), id(mode_5), id(mode_6)};
-          lv_obj_set_style_opa(id(detail), offline ? LV_OPA_40 : LV_OPA_COVER, 0);
+          lv_obj_set_style_opa(id(detail_view), offline ? LV_OPA_40 : LV_OPA_COVER, 0);
           for (lv_obj_t *btn : detail_buttons) {
             if (offline) lv_obj_remove_flag(btn, LV_OBJ_FLAG_CLICKABLE);
             else lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
@@ -452,9 +452,9 @@ api:
             offline: false
         - lambda: |-
             if (kind.empty()) {
-              lv_obj_add_flag(id(detail), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(detail_view), LV_OBJ_FLAG_HIDDEN);
             } else {
-              lv_obj_remove_flag(id(detail), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_remove_flag(id(detail_view), LV_OBJ_FLAG_HIDDEN);
               lv_label_set_text(id(detail_title), title.c_str());
               lv_label_set_text(id(detail_status), status.empty() ? "" : status.c_str());
               lv_label_set_text(id(detail_note), note.empty() ? "" : note.c_str());
@@ -1136,7 +1136,7 @@ lvgl:
                   tile: 4
         # Detail view: fills the Dashboard area over the Tiles while open (hidden otherwise). Last in the page so it is on top.
         - obj:
-            id: detail
+            id: detail_view
             x: ${grid_x}
             y: ${grid_y}
             width: 464

@@ -15,4 +15,4 @@ Bump the part you changed, in the same commit as the change:
 
 Firmware and integration may differ; when a protocol change needs both, note it in the commit message. `tests/test_versions.py` checks that both are valid and that neither is lower than the last released value recorded there.
 
-Current: integration 0.10.0 and firmware 0.11.1 (ticket 21, audio bring-up and chime). The integration is unchanged.
+Current: integration 0.10.0 and firmware 0.11.2 (ticket 21, audio bring-up and chime). The integration is unchanged.

@@ -63,7 +63,7 @@ Status bar layout: Room left at `safe_inset` (44 px), time centred, then the tem
 - ES8311 plays back; ES7210 captures. ES7210 mic-to-channel mapping is **unverified**.
 - ESPHome `voice_assistant` and `micro_wake_word` need a 16 kHz mono mic, which matches the vendor rate.
 
-### Audio bring-up (ticket 21, firmware 0.11.1)
+### Audio bring-up (ticket 21, firmware 0.11.2)
 
 Configured in `firmware/esp_touch_panel.yaml`: one `i2s_audio` bus (MCLK 42, BCLK 9, LRCK 45) at 16 kHz, 16-bit, `full_duplex: true`; `audio_dac: es8311`; `audio_adc: es7210`; an `i2s_audio` speaker (DOUT GPIO8, mono) and, only to make the bus full duplex, an `i2s_audio` microphone (DIN GPIO10, 16-bit, not started by anything yet). The amplifier (PA_CTRL GPIO46) is a `switch: gpio` held off at boot and switched on only around the `play_chime` script (after the speaker has started, 30 ms before the sound, off 50 ms after the speaker has drained). The Home Assistant button `Play chime` runs it.
 

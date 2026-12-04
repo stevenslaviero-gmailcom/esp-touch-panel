@@ -183,7 +183,7 @@ First copy `firmware/components/panel_screenshot/` (all four files) to `/config/
 
 ## Ticket 21 checklist (audio bring-up and chime)
 
-Copy `firmware/components/` as usual, then flash firmware 0.11.1 (the boot log shows `ESP Touch Panel firmware 0.11.1`; the integration is unchanged at 0.10.0). This is the first compile with `i2s_audio`, `es8311`, `es7210` and a speaker: first check the build, and if it fails bring back the error. With the Logs view open:
+Copy `firmware/components/` as usual, then flash firmware 0.11.2 (the boot log shows `ESP Touch Panel firmware 0.11.2`; the integration is unchanged at 0.10.0). This is the first compile with `i2s_audio`, `es8311`, `es7210` and a speaker: first check the build, and if it fails bring back the error. With the Logs view open:
 
 - [ ] The device has a button entity `Play chime`. At rest, with the speaker idle, there is no hiss and no pop.
 - [ ] Pressing it plays a short two-note chime (low then high) from the speaker, clean, with no click at the start or end of it, and the amplifier is quiet again afterwards. Press it five times in a row: same result each time, no reboot.
