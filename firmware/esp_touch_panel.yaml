@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.12.1"
+  fw_version: "0.12.2"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -72,20 +72,35 @@ script:
   # A short two-note chime (880 Hz then 1175 Hz, 16 kHz mono 16-bit), generated in code so nothing is stored.
   # The amplifier is switched on a moment before the sound and off once the speaker has drained.
   # Free internal heap is logged before and after, to size the audio cost (docs/hardware.md).
-  # Ducking: music dips by 8 dB (fading in 200 ms) while a notification sound plays over it, then fades back up
-  # over 600 ms. The chime uses these; the voice assistant (tickets 13 to 15) should call them too.
+  # Ducking: while a notification sound plays over the music, the player's volume is halved (about -6 dB), then put
+  # back exactly. The chime uses these; the voice assistant (tickets 13 to 15) should call them too.
+  # (The mixer's apply_ducking did not return to the original level on the device, so volume is used instead.)
   - id: duck_music
+    mode: single
     then:
-      - mixer_speaker.apply_ducking:
-          id: media_in
-          decibel_reduction: 8
-          duration: 200ms
+      - lambda: |-
+          if (id(panel_player).state == media_player::MEDIA_PLAYER_STATE_PLAYING && id(duck_saved) < 0.0f) {
+            id(duck_saved) = id(panel_player).volume;
+            ESP_LOGI("audio", "duck: volume %.2f -> %.2f", id(duck_saved), id(duck_saved) * 0.5f);
+          }
+      - if:
+          condition:
+            lambda: 'return id(duck_saved) >= 0.0f;'
+          then:
+            - media_player.volume_set:
+                id: panel_player
+                volume: !lambda 'return id(duck_saved) * 0.5f;'
   - id: unduck_music
+    mode: single
     then:
-      - mixer_speaker.apply_ducking:
-          id: media_in
-          decibel_reduction: 0
-          duration: 600ms
+      - if:
+          condition:
+            lambda: 'return id(duck_saved) >= 0.0f;'
+          then:
+            - media_player.volume_set:
+                id: panel_player
+                volume: !lambda 'return id(duck_saved);'
+            - lambda: 'id(duck_saved) = -1.0f;'
 
   - id: play_chime
     mode: single
@@ -316,6 +331,10 @@ script:
           lv_obj_set_style_text_color(id(status_battery), lv_color_hex(low ? 0xFF4D4D : 0xFFFFFF), 0);
 
 globals:
+  # The player's volume before ducking (ticket 22); negative when not ducked.
+  - id: duck_saved
+    type: float
+    initial_value: "-1.0"
   # The arc control's scale: its value is a step count, so the shown value is arc_min + count * arc_step.
   - id: arc_min
     type: float
@@ -807,7 +826,7 @@ speaker:
     channel: mono
     audio_dac: dac
   # The mixer lets music (Sendspin) and the chime share the one speaker (ticket 22). Both are mixed together:
-  # a chime during music is heard over it, with the music ducked (duck_music / unduck_music scripts).
+  # a chime during music is heard over it, with the music ducked (duck_music / unduck_music scripts, which lower the player's volume).
   - platform: mixer
     id: mix
     output_speaker: spk
@@ -831,6 +850,8 @@ media_player:
     id: panel_player
     name: Panel speaker
     volume_initial: 0.4
+    # Above this the speaker breaks up and could be damaged (found on the device at about 80%).
+    volume_max: 0.8
     media_pipeline:
       speaker: media_in
       sources: [sendspin_source]

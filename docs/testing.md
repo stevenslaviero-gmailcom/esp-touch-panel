@@ -193,13 +193,14 @@ Copy `firmware/components/` as usual, then flash firmware 0.11.2 (the boot log s
 
 ## Ticket 22 checklist (the Panel as a Sendspin media player)
 
-Copy `firmware/components/` as usual, then flash firmware 0.12.1 (the boot log shows `ESP Touch Panel firmware 0.12.1`; the integration is unchanged at 0.10.0). You need Music Assistant 2.11.0b4 or newer (record the exact version). This is the first compile with `sendspin`, `media_source`, `speaker_source` and a `mixer`: check the build first, and if it fails bring back the error. Sendspin is experimental in ESPHome 2026.11.1: if anything misbehaves, say so. With the Logs view open:
+Copy `firmware/components/` as usual, then flash firmware 0.12.2 (the boot log shows `ESP Touch Panel firmware 0.12.2`; the integration is unchanged at 0.10.0). You need Music Assistant 2.11.0b4 or newer (record the exact version). This is the first compile with `sendspin`, `media_source`, `speaker_source` and a `mixer`: check the build first, and if it fails bring back the error. Sendspin is experimental in ESPHome 2026.11.1: if anything misbehaves, say so. With the Logs view open:
 
 - [ ] Home Assistant has a media player entity `Panel speaker` on the device, showing state and a volume slider.
 - [ ] Music Assistant lists the Panel as a player (Sendspin). Start a track on it: music plays from the Panel's speaker (16 kHz mono, so thin sound is expected). The log shows `music: free_internal=N min_free_ever=M playing`.
 - [ ] Pause, resume, next track and volume from Music Assistant, then from Home Assistant's entity, take effect on the Panel. The amplifier is quiet (no hiss) after stopping.
 - [ ] While music plays, touch, swiping and the Dashboard stay smooth; no reboot over several minutes. Note free internal heap from the `debug` line and `min_free_ever`, and record them in `docs/hardware.md`.
-- [ ] Press `Play chime` during music: the music dips about 8 dB while the chime plays and fades back up within about a second; the chime is clearly audible, the music is not cut, and the amplifier stays on afterwards. Say if the dip is too little or too much (`decibel_reduction` in `duck_music`). Press it with no music: it still works as in ticket 21.
+- [ ] Press `Play chime` during music: the music dips to half volume while the chime plays and returns to exactly the level it had (press it five times: no drift; the log shows `duck: volume A -> B`); the chime is clearly audible, the music is not cut, and the amplifier stays on afterwards. Say if the dip is too little or too much (the `0.5f` in `duck_music`). Press it with no music: it still works as in ticket 21.
+- [ ] Set the volume to 100% in Home Assistant: the loudest it gets is clean, with no break-up (the player's `volume_max` is 0.8; if it is still too loud or can go higher, tell me).
 - [ ] Record anything odd (drop-outs, Wi-Fi power-save problems, the Panel not appearing in Music Assistant).
 
 ## Running the automated tests
