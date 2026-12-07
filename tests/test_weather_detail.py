@@ -156,3 +156,20 @@ async def test_status_bar_and_tile_can_use_the_same_weather_entity(hass, fake_pa
     assert fake_panel.status_pushes[-1]["condition"] == "snowy"
     assert fake_panel.tiles[1]["value"] == "Snowy -1°"
     assert fake_panel.detail["status"] == "Snowy"
+
+
+async def test_forecast_view_carries_the_raw_condition_for_the_background(hass, fake_panel):
+    register_forecast(hass)
+    await open_detail(hass, fake_panel, state="partlycloudy")
+
+    assert fake_panel.detail["condition"] == "partlycloudy"
+
+
+async def test_other_views_have_no_condition(hass, fake_panel):
+    hass.states.async_set("climate.hall", "heat", {"temperature": 20})
+    await setup_panel(hass, ["climate.hall", None, None, None])
+    await fake_panel.connect()
+    await fake_panel.tap(1)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert fake_panel.detail["condition"] == ""

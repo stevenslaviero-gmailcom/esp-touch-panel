@@ -221,13 +221,14 @@ Install **integration 0.12.0** (copy `custom_components/esp_touch_panel/` into H
 
 ## Ticket 10 checklist (weather Tile and forecast Detail view)
 
-Install **integration 0.13.0** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.13.0`) and **firmware 0.15.0** (boot log `ESP Touch Panel firmware 0.15.0`). Both together: `set_detail` gained `forecast`. The firmware change was checked with `esphome config` only, not compiled: if the build fails, bring back the error. Under **Configure**, set a Tile to a `weather` entity (ideally the same one as the Status bar's weather).
+Install **integration 0.14.0** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.14.0`) and **firmware 0.16.0** (boot log `ESP Touch Panel firmware 0.16.0`). Both together: `set_detail` gained `forecast` and `condition`. The firmware change was checked with `esphome config` only, not compiled: if the build fails, bring back the error. Under **Configure**, set a Tile to a `weather` entity (ideally the same one as the Status bar's weather).
 
 - [ ] The weather Tile shows the entity's name, then the condition in words and the temperature (for example `Partly cloudy 12°`).
 - [ ] Tapping it opens the forecast view: the condition and current temperature on top, then up to five lines like `Mon  Rainy  14° / 8°`, readable and not cut off at the edges or the bottom. `Back` returns to the Dashboard.
 - [ ] The Status bar weather and the Tile both follow the same entity: change its state in Developer tools (for example `snowy`) and both update, also while the forecast view is open.
 - [ ] A weather integration that gives no daily forecast shows the conditions with no forecast lines, not an error.
-- [ ] Climate and media player views still look as before (no leftover forecast text) after visiting the weather view.
+- [ ] The view's background follows the condition: change the entity's state in Developer tools through `sunny`, `partlycloudy`, `cloudy`, `rainy`, `pouring`, `snowy`, `lightning`, `lightning-rainy`, `fog`, `clear-night`, `windy`, `hail`. Each shows a sky gradient with its shapes (sun, clouds, rain, snow, moon and stars...) in the top right corner, the corners stay rounded, and the text stays readable. The sunny sky is a slightly light blue.
+- [ ] Climate and media player views still look as before (plain dark background, no leftover shapes or forecast text) after visiting the weather view.
 - [ ] Record anything odd (line spacing, long condition names, days in the wrong time zone).
 
 ## Running the automated tests

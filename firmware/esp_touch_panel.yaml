@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.15.0"
+  fw_version: "0.16.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -275,6 +275,110 @@ script:
           lv_label_set_text(id(media_title), id(sp_title).state.empty() ? id(own_name).c_str() : id(sp_title).state.c_str());
           lv_label_set_text(id(media_artist), id(sp_artist).state.empty() ? id(own_status).c_str() : id(sp_artist).state.c_str());
 
+  # The weather view's background (ticket 10): a sky gradient for the condition and a few shapes drawn from LVGL
+  # objects (no image assets, so no memory to speak of). Redrawn only when the condition changes; an empty
+  # condition (any other view) clears it and restores the plain background.
+  - id: draw_weather_scene
+    parameters:
+      cond: string
+    then:
+      - lambda: |-
+          if (cond == id(scene_cond)) return;
+          id(scene_cond) = cond;
+          lv_obj_t *scene = id(weather_scene);
+          lv_obj_t *view = id(detail_view);
+          lv_obj_clean(scene);
+          uint32_t top = 0, bottom = 0x1A1D22;
+          if (cond == "sunny") top = 0x4A90D4;
+          else if (cond == "clear-night") top = 0x0B1230;
+          else if (cond == "partlycloudy") top = 0x5A8CC2;
+          else if (cond == "cloudy") top = 0x4A5563;
+          else if (cond == "fog") { top = 0x59636E; bottom = 0x2A2F36; }
+          else if (cond == "rainy" || cond == "pouring") top = 0x2E3F55;
+          else if (cond == "snowy" || cond == "snowy-rainy") top = 0x4B6280;
+          else if (cond == "lightning" || cond == "lightning-rainy") top = 0x2B2540;
+          else if (cond == "hail") top = 0x3B4A5C;
+          else if (cond == "windy" || cond == "windy-variant") top = 0x3A5A6E;
+          else if (!cond.empty()) top = 0x3A4048;  // exceptional or unknown: just a lighter sky
+          if (top == 0) {
+            lv_obj_set_style_bg_color(view, lv_color_hex(0x1A1D22), 0);
+            lv_obj_set_style_bg_grad_dir(view, LV_GRAD_DIR_NONE, 0);
+            return;
+          }
+          lv_obj_set_style_bg_color(view, lv_color_hex(top), 0);
+          lv_obj_set_style_bg_grad_color(view, lv_color_hex(bottom), 0);
+          lv_obj_set_style_bg_grad_dir(view, LV_GRAD_DIR_VER, 0);
+
+          // One shape: a rounded rectangle (a circle when w == h and r is large).
+          auto blob = [&](int x, int y, int w, int h, uint32_t color, int opa) {
+            lv_obj_t *o = lv_obj_create(scene);
+            lv_obj_set_size(o, w, h);
+            lv_obj_set_pos(o, x, y);
+            lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+            lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
+            lv_obj_set_style_bg_opa(o, opa, 0);
+            lv_obj_set_style_border_width(o, 0, 0);
+            lv_obj_set_style_pad_all(o, 0, 0);
+            lv_obj_remove_flag(o, (lv_obj_flag_t) (LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+          };
+          auto cloud = [&](int x, int y, int w, uint32_t color, int opa) {
+            blob(x, y + w * 18 / 100, w, w * 30 / 100, color, opa);
+            blob(x + w * 16 / 100, y, w * 42 / 100, w * 42 / 100, color, opa);
+            blob(x + w * 42 / 100, y - w * 6 / 100, w * 50 / 100, w * 50 / 100, color, opa);
+          };
+          auto sun = [&](int x, int y, int d) {  // x, y: top-left of the core
+            blob(x - d / 2, y - d / 2, d * 2, d * 2, 0xFFD54F, 25);
+            blob(x - d / 4, y - d / 4, d * 3 / 2, d * 3 / 2, 0xFFD54F, 55);
+            blob(x, y, d, d, 0xFFC83D, 255);
+          };
+          // Deterministic scatter for drops and flakes: n points over the view, no random state to keep.
+          auto scatter = [&](int n, auto draw) {
+            for (int i = 0; i < n; i++) draw((i * 97 + 31) % 440 + 8, (i * 151 + 17) % 360 + 10, i);
+          };
+          if (cond == "sunny") {
+            sun(330, -30, 120);
+          } else if (cond == "clear-night") {
+            blob(368, 22, 64, 64, 0xF2EBC8, 255);
+            blob(384, 14, 58, 58, 0x0F1838, 255);  // the bite out of the moon: the sky's colour up there
+            scatter(14, [&](int x, int y, int i) { blob(x, y % 200 + 10, 3, 3, 0xFFFFFF, 40 + (i % 4) * 25); });
+          } else if (cond == "partlycloudy") {
+            sun(345, -20, 90);
+            cloud(290, 34, 150, 0xFFFFFF, 215);
+          } else if (cond == "cloudy") {
+            cloud(270, 8, 160, 0xC9CFD6, 150);
+            cloud(340, 54, 110, 0xDDE2E8, 200);
+            cloud(-40, 300, 210, 0xC9CFD6, 40);
+          } else if (cond == "fog") {
+            int xs[] = {20, 120, 60, 200, 90, 160};
+            int ws[] = {260, 300, 200, 240, 320, 180};
+            for (int i = 0; i < 6; i++) blob(xs[i], 110 + i * 46, ws[i], 12, 0xFFFFFF, 35);
+          } else if (cond == "rainy" || cond == "pouring" || cond == "lightning-rainy" || cond == "snowy-rainy") {
+            cloud(270, 8, 160, 0x8A94A0, 230);
+            int n = cond == "pouring" ? 26 : (cond == "snowy-rainy" ? 10 : 16);
+            scatter(n, [&](int x, int y, int i) { blob(x, y, 3, 16, 0x7FB2E5, 120); });
+            if (cond == "lightning-rainy") {
+              blob(392, 78, 9, 24, 0xFFE066, 255);
+              blob(384, 98, 9, 24, 0xFFE066, 255);
+              blob(376, 118, 9, 24, 0xFFE066, 255);
+            }
+            if (cond == "snowy-rainy") scatter(10, [&](int x, int y, int i) { blob((x + 53) % 440, (y + 90) % 360, 7, 7, 0xFFFFFF, 200); });
+          } else if (cond == "snowy") {
+            cloud(270, 8, 160, 0xB8C2CE, 200);
+            scatter(22, [&](int x, int y, int i) { int d = 5 + (i % 3) * 2; blob(x, y, d, d, 0xFFFFFF, 190); });
+          } else if (cond == "lightning") {
+            cloud(270, 8, 160, 0x6F6A85, 235);
+            blob(392, 78, 9, 24, 0xFFE066, 255);
+            blob(384, 98, 9, 24, 0xFFE066, 255);
+            blob(376, 118, 9, 24, 0xFFE066, 255);
+          } else if (cond == "hail") {
+            cloud(270, 8, 160, 0x8A94A0, 230);
+            scatter(14, [&](int x, int y, int i) { blob(x, y, 7, 7, 0xFFFFFF, 220); });
+          } else if (cond == "windy" || cond == "windy-variant") {
+            blob(300, 40, 130, 5, 0xFFFFFF, 90);
+            blob(330, 62, 90, 5, 0xFFFFFF, 70);
+            blob(280, 84, 150, 5, 0xFFFFFF, 90);
+          }
+
   # Draw Sendspin's current picture in the media view (on_image_display, and when the own player's view opens).
   - id: show_own_art
     then:
@@ -406,6 +510,9 @@ globals:
     type: bool
     initial_value: "false"
   - id: own_name
+    type: std::string
+  # The weather condition whose background is drawn now (empty: none), so it is only redrawn when it changes.
+  - id: scene_cond
     type: std::string
   - id: own_status
     type: std::string
@@ -542,7 +649,7 @@ api:
     # stand in when empty); a track bar from `position` / `duration` seconds (hidden when `duration` is 0,
     # draggable when `seekable`); Prev / Play-Pause / Next from `modes`; the volume (`setpoint`, percent, empty
     # for none) with - and +. A weather entity (kind `weather`) shows `status` (the condition) and `setpoint` + `unit`
-    # (the temperature) with no arc, and one line per day of `forecast` below.
+    # (the temperature) with no arc, and one line per day of `forecast` below, on a background drawn for `condition`.
     - action: set_detail
       variables:
         kind: string
@@ -567,6 +674,7 @@ api:
         duration: float
         seekable: bool
         forecast: string[]
+        condition: string
         seq: int
       then:
         - script.execute:
@@ -575,6 +683,7 @@ api:
         - lambda: |-
             bool media = kind == "media_player";
             bool weather = kind == "weather";
+            id(draw_weather_scene)->execute(weather ? condition : std::string(""));
             if (media) lv_obj_remove_flag(id(media_view), LV_OBJ_FLAG_HIDDEN);
             else lv_obj_add_flag(id(media_view), LV_OBJ_FLAG_HIDDEN);
             id(media_playing) = media && active;
@@ -1446,9 +1555,23 @@ lvgl:
             bg_opa: COVER
             border_width: 0
             pad_all: 0
+            clip_corner: true
             scrollable: false
             hidden: true
             widgets:
+              # The weather view's background shapes (ticket 10), drawn by draw_weather_scene; first, so everything else is on top.
+              - obj:
+                  id: weather_scene
+                  x: 0
+                  y: 0
+                  width: 464
+                  height: 392
+                  radius: 0
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
               - button:
                   id: detail_back
                   x: 8

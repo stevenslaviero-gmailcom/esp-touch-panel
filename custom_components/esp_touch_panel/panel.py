@@ -181,7 +181,7 @@ class PanelController:
                    "range_min": 0.0, "range_max": 0.0, "step": 1.0, "current": 0.0, "has_current": False,
                    "active": False, "modes": [], "mode_index": -1, "art": "", "own": False,
                    "track": "", "artist": "", "position": 0.0, "duration": 0.0, "seekable": False,
-                   "forecast": []}
+                   "forecast": [], "condition": ""}
         if self.detail is None:
             return payload
         state = self.hass.states.get(self.detail)
@@ -195,6 +195,7 @@ class PanelController:
             self._media_payload(state, payload)
         elif domain == "weather":
             payload["status"] = _condition_name(state.state)
+            payload["condition"] = state.state  # the Panel draws the background for it
             if (temp := self._number(state.attributes.get("temperature"))) is not None:
                 payload["setpoint"] = _temp(temp)
                 payload["unit"] = self.hass.config.units.temperature_unit
