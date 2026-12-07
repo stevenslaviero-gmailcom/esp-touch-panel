@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.17.2"
+  fw_version: "0.17.3"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1319,8 +1319,8 @@ binary_sensor:
     motion_id: imu
     type: moving
     id: panel_moving
-    threshold: 0.1
-    duration: 200ms
+    threshold: 0.2   # was 0.1 g / 200 ms: woke by itself on a window sill (0.17.2)
+    duration: 300ms
     internal: true
     on_press:
       - if:
