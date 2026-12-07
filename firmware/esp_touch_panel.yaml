@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.17.0"
+  fw_version: "0.17.1"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1406,7 +1406,9 @@ lvgl:
             id: set_offline
             offline: true
         # The owner's saved brightness (kept across reboots), applied once the widgets exist.
-        - lambda: 'id(power).set_user_percent(id(user_brightness));'
+        - lambda: |-
+            ESP_LOGI("power", "saved brightness restored: %d%%", id(user_brightness));
+            id(power).set_user_percent(id(user_brightness));
         - script.execute: apply_power
       widgets:
         # Status bar: Room left, time centre, weather and Wi-Fi right; all inside the Safe area.
@@ -2244,9 +2246,10 @@ lvgl:
                       on_value:
                         - lambda: |-
                             id(power).set_user_percent(lv_slider_get_value(id(qs_brightness)));
+                            // Saved to flash by the global itself (at most once a second, and only when it changed).
+                            // Not saved on release: that event did not reliably arrive after a drag (0.17.0).
+                            id(user_brightness) = id(power).user_percent();
                             id(apply_power).execute();
-                      on_release:
-                        - lambda: 'id(user_brightness) = id(power).user_percent();'
                   - button:
                       id: qs_sleep
                       x: 24
