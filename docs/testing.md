@@ -182,7 +182,7 @@ First copy `firmware/components/panel_screenshot/` (all four files) to `/config/
 - [x] The Panel is unaffected while the picture is taken (touch still works afterwards). Note any visible stall.
 - [x] If it fails (no entity, no picture, build error), bring back the log: the fallback is the webhook route in ADR 0004.
 - [x] Panel asleep: not testable yet (no sleep state until ticket 11; tracked there). Use the entity's download button for all of the above, not the open view.
-- [ ] Panel asleep, tested with the ticket 11 firmware (0.17.1): see the last box of the ticket 11 checklist; tick this one when that passes.
+- [ ] Panel asleep, tested with the ticket 11 firmware (0.17.2): see the last box of the ticket 11 checklist; tick this one when that passes.
 
 ## Ticket 21 checklist (audio bring-up and chime)
 
@@ -234,14 +234,14 @@ Install **integration 0.14.0** (copy `custom_components/esp_touch_panel/` into H
 
 ## Ticket 11 checklist (screen power and Quick settings)
 
-Install **firmware 0.17.1** (boot log `ESP Touch Panel firmware 0.17.1`; 0.17.0 did not keep the brightness across a reboot); the integration is unchanged (0.14.0). Copy `firmware/components/panel_power/` (all three files) to `/config/esphome/components/panel_power/` next to the other components, as for ticket 20. The firmware was checked with `esphome config` and a code generation only, not compiled: if the build fails, bring back the error. Open the Logs view; each state change logs `power: state=N brightness=B` (0 awake, 1 dim, 2 asleep). Home Assistant gets a new switch `Wake on pickup` (on by default).
+Install **firmware 0.17.2** (boot log `ESP Touch Panel firmware 0.17.2`; 0.17.0 and 0.17.1 did not keep the brightness across a reboot); the integration is unchanged (0.14.0). Copy `firmware/components/panel_power/` (all three files) to `/config/esphome/components/panel_power/` next to the other components, as for ticket 20. The firmware was checked with `esphome config` and a code generation only, not compiled: if the build fails, bring back the error. Open the Logs view; each state change logs `power: state=N brightness=B` (0 awake, 1 dim, 2 asleep). Home Assistant gets a new switch `Wake on pickup` (on by default).
 
 - [x] Leave the Panel alone: after 30 seconds the screen dims to about a quarter of its brightness, after 2 minutes it goes dark. Note the times from the log.
 - [x] A touch on the dimmed screen brightens it again at once. A touch on the dark screen wakes it and does **not** press the Tile under your finger (try it on a toggle Tile). The user key (the side button, GPIO18) wakes it too; note which key it was.
 - [x] A swipe down starting at the very top (in the Status bar) opens Quick settings: a strip with a brightness slider and a Sleep button. Tapping outside the strip closes it.
-- [ ] The slider changes the brightness live, down to a clearly dim but visible screen (never off). The setting is kept after a reboot (the log shows `saved brightness restored: N%` at boot; wait a couple of seconds after the last slider move before rebooting).
+- [ ] The slider changes the brightness live, down to a clearly dim but visible screen (never off). The setting is kept after a reboot (the log shows `power: brightness setting N% (saved N%)` 15 s after boot, since a Wi-Fi log misses the first lines; wait a couple of seconds after the last slider move before rebooting).
 - [x] The Sleep button turns the screen off at once; a touch wakes it.
-- [ ] The top-edge swipe does not get in the way: Tiles in the top row still toggle on a tap, a swipe left or right from the Status bar still changes the Dashboard, and a tap on the Status bar does nothing.
+- [x] The top-edge swipe does not get in the way: Tiles in the top row still toggle on a tap, a swipe left or right from the Status bar still changes the Dashboard, and a tap on the Status bar does nothing.
 - [ ] Quick settings close by themselves when the Panel dims.
 - [ ] Pickup: let the Panel sleep (or dim) on a table, then pick it up. It wakes (log `Picked up: waking`). If it never does, or wakes without being touched, note what happened: that decides whether the motion sensor stays. Turning `Wake on pickup` off in Home Assistant stops it.
 - [ ] Battery: on battery, compare the `Battery` readings over about 10 minutes awake with 10 minutes asleep (the AXP2101 gives no current figure; use the percentage or voltage falling): it should fall clearly slower while asleep.

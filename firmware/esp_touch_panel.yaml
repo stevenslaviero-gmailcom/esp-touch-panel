@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.17.1"
+  fw_version: "0.17.2"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -48,7 +48,21 @@ esphome:
     name: esp_touch_panel.firmware
     version: ${fw_version}
   on_boot:
-    - logger.log: "ESP Touch Panel firmware ${fw_version}"
+    - then:
+        - logger.log: "ESP Touch Panel firmware ${fw_version}"
+    # After everything else has started (ticket 11): the owner's saved brightness. Applying it earlier (from the
+    # page's on_load) lost to the display light's own start-up, which switched the screen to full brightness
+    # afterwards (0.17.0, 0.17.1). Logged again after 15 s because a Wi-Fi log misses everything before it connects.
+    - priority: -100
+      then:
+        - lambda: |-
+            ESP_LOGI("power", "saved brightness restored: %d%%", id(user_brightness));
+            id(power).set_user_percent(id(user_brightness));
+        - script.execute: apply_power
+        - delay: 15s
+        - logger.log:
+            format: "power: brightness setting %d%% (saved %d%%)"
+            args: ['id(power).user_percent()', 'id(user_brightness)']
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -1405,11 +1419,6 @@ lvgl:
         - script.execute:
             id: set_offline
             offline: true
-        # The owner's saved brightness (kept across reboots), applied once the widgets exist.
-        - lambda: |-
-            ESP_LOGI("power", "saved brightness restored: %d%%", id(user_brightness));
-            id(power).set_user_percent(id(user_brightness));
-        - script.execute: apply_power
       widgets:
         # Status bar: Room left, time centre, weather and Wi-Fi right; all inside the Safe area.
         - obj:
