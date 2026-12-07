@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.16.0"
+  fw_version: "0.17.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -37,7 +37,7 @@ external_components:
   - source:
       type: local
       path: components
-    components: [axp2101_battery, panel_screenshot]
+    components: [axp2101_battery, panel_screenshot, panel_power]
 
 esphome:
   name: ${name}
@@ -186,6 +186,72 @@ script:
           data:
             panel: ${name}
             direction: !lambda 'return direction;'
+
+  # Screen power (ticket 11). The state (awake, dim, asleep) comes from time since the last touch (panel_power,
+  # unit tested): dim after 30 s, asleep after 2 minutes. A dimmed or sleeping AMOLED draws next to nothing:
+  # the display's brightness is turned down (dim: a quarter of the owner's setting; asleep: 0) and LVGL keeps
+  # running, so the Screenshot still shows the awake view. While asleep a transparent shield over everything
+  # takes the touch that wakes the Panel, so that touch does not also press a Tile.
+  - id: apply_power
+    then:
+      - lambda: |-
+          int raw = id(power).raw_brightness();
+          ESP_LOGI("power", "state=%d brightness=%d", (int) id(power).state(), raw);
+          auto call = id(screen_light).make_call();
+          call.set_transition_length(0);
+          if (raw == 0) {
+            call.set_state(false);
+          } else {
+            call.set_state(true);
+            call.set_brightness(raw / 255.0f);
+          }
+          call.perform();
+          if (id(power).asleep()) {
+            lv_obj_remove_flag(id(wake_shield), LV_OBJ_FLAG_HIDDEN);
+          } else if (!lv_obj_has_state(id(wake_shield), LV_STATE_PRESSED)) {
+            lv_obj_add_flag(id(wake_shield), LV_OBJ_FLAG_HIDDEN);
+          }
+          if (id(power).state() != esphome::panel_power::PowerState::AWAKE) lv_obj_add_flag(id(qs_scrim), LV_OBJ_FLAG_HIDDEN);
+
+  # Any touch, key press or pickup.
+  - id: power_activity
+    then:
+      - lambda: 'if (id(power).activity()) id(apply_power).execute();'
+
+  - id: power_tick
+    then:
+      - lambda: 'if (id(power).tick()) id(apply_power).execute();'
+
+  - id: open_quick_settings
+    then:
+      - lambda: |-
+          lv_slider_set_value(id(qs_brightness), id(power).user_percent(), LV_ANIM_OFF);
+          lv_obj_remove_flag(id(qs_scrim), LV_OBJ_FLAG_HIDDEN);
+          ESP_LOGI("power", "quick settings opened");
+
+  - id: close_quick_settings
+    then:
+      - lambda: 'lv_obj_add_flag(id(qs_scrim), LV_OBJ_FLAG_HIDDEN);'
+
+  # The Sleep button in Quick settings.
+  - id: sleep_now
+    then:
+      - lambda: |-
+          lv_obj_add_flag(id(qs_scrim), LV_OBJ_FLAG_HIDDEN);
+          if (id(power).sleep_now()) id(apply_power).execute();
+
+  # A touch that began in the Status bar or the gap under it ended: a swipe down opens Quick settings; anything
+  # else is judged as for the rest of the screen (a sideways swipe changes Dashboard, a tap does nothing).
+  - id: top_released
+    then:
+      - lambda: |-
+          lv_point_t p;
+          lv_indev_get_point(lv_indev_active(), &p);
+          if (esphome::panel_power::is_top_edge_swipe(id(press_x), id(press_y), p.x, p.y)) {
+            id(open_quick_settings).execute();
+          } else {
+            id(tile_released).execute(0);
+          }
 
   # Remember where a Tile was pressed.
   - id: note_press
@@ -531,6 +597,11 @@ globals:
   - id: press_y
     type: int
     initial_value: "0"
+  # The brightness the owner chose in Quick settings (percent), kept across reboots.
+  - id: user_brightness
+    type: int
+    restore_value: true
+    initial_value: "100"
 
 # Until the integration has pushed state, ask for it every 5 s. Home Assistant drops events
 # until it has subscribed after a connect, so a single announcement can be lost; repeating is
@@ -539,6 +610,7 @@ interval:
   # The track bar moves on by itself while a track plays; each push from Home Assistant corrects it.
   - interval: 1s
     then:
+      - script.execute: power_tick   # dim and sleep (ticket 11)
       - lambda: |-
           if (!id(media_playing) || lv_obj_has_flag(id(media_view), LV_OBJ_FLAG_HIDDEN) ||
               lv_obj_has_flag(id(media_seek), LV_OBJ_FLAG_HIDDEN) || lv_obj_has_state(id(media_seek), LV_STATE_PRESSED)) return;
@@ -1199,6 +1271,62 @@ switch:
     id: amp_enable
     pin: GPIO46
     restore_mode: ALWAYS_OFF
+  # Lifting the sleeping Panel wakes it (ticket 11). Off for a Panel that rides in a bag.
+  - platform: template
+    name: Wake on pickup
+    id: wake_on_pickup
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+# Screen power (ticket 11): the display brightness is a light (not shown in Home Assistant), driven by the
+# power state. Brightness is set by SPI command 0x51 on the CO5300.
+panel_power:
+  id: power
+
+light:
+  - platform: mipi_spi
+    id: screen_light
+    display_id: panel
+    internal: true
+    restore_mode: ALWAYS_ON
+
+# The motion sensor (QMI8658) wakes a sleeping Panel when it is picked up. Slow sampling to keep the draw low.
+motion:
+  - platform: qmi8658
+    id: imu
+    address: 0x6B
+    update_interval: 100ms
+    accelerometer_odr: 62_5HZ
+    gyroscope_odr: 31_25HZ
+
+binary_sensor:
+  - platform: motion
+    motion_id: imu
+    type: moving
+    id: panel_moving
+    threshold: 0.1
+    duration: 200ms
+    internal: true
+    on_press:
+      - if:
+          condition:
+            and:
+              - switch.is_on: wake_on_pickup
+              - lambda: 'return id(power).state() != esphome::panel_power::PowerState::AWAKE;'
+          then:
+            - logger.log: "Picked up: waking"
+            - script.execute: power_activity
+  # The user key (GPIO18, wiki only: polarity unverified, so either edge wakes).
+  - platform: gpio
+    id: user_key
+    pin:
+      number: GPIO18
+      mode: INPUT_PULLUP
+    internal: true
+    on_state:
+      - logger.log: "User key: waking"
+      - script.execute: power_activity
 
 button:
   - platform: template
@@ -1252,6 +1380,9 @@ touchscreen:
     on_touch:
       - lambda: |-
           ESP_LOGI("touch", "x=%d y=%d", touch.x, touch.y);
+          // Any touch keeps the Panel awake. While asleep the wake shield handles it instead (below), so the
+          // touch that wakes the Panel does not also press a Tile.
+          if (!id(power).asleep() && id(power).activity()) id(apply_power).execute();
 
 lvgl:
   buffer_size: 25%
@@ -1274,6 +1405,9 @@ lvgl:
         - script.execute:
             id: set_offline
             offline: true
+        # The owner's saved brightness (kept across reboots), applied once the widgets exist.
+        - lambda: 'id(power).set_user_percent(id(user_brightness));'
+        - script.execute: apply_power
       widgets:
         # Status bar: Room left, time centre, weather and Wi-Fi right; all inside the Safe area.
         - obj:
@@ -1482,6 +1616,20 @@ lvgl:
               - script.execute:
                   id: tile_released
                   tile: 0
+        # The Status bar and the gap above the Tiles: a swipe down from here opens Quick settings (ticket 11).
+        # Tiles start at y=48, so no Tile tap starts here; sideways Dashboard swipes that start here still work.
+        - obj:
+            id: top_zone
+            x: 0
+            y: 0
+            width: 480
+            height: 48
+            bg_opa: TRANSP
+            border_width: 0
+            on_press:
+              - script.execute: note_press
+            on_release:
+              - script.execute: top_released
         # 2x2 grid of Cells below the Status bar: 4 x 1x1 Tiles
         - button:
             id: tile_1
@@ -2035,3 +2183,96 @@ lvgl:
                         id: detail_event
                         action: up
                         index: 0
+
+  # Above every page (ticket 11): Quick settings and the wake shield. The Screenshot takes the active page only,
+  # so neither appears in it.
+  top_layer:
+    widgets:
+      # Quick settings: a strip with the brightness slider and Sleep, over a dimmed scrim. Tapping the scrim
+      # closes it, and it closes by itself when the Panel dims.
+      - obj:
+          id: qs_scrim
+          x: 0
+          y: 0
+          width: 480
+          height: 480
+          radius: 0
+          bg_color: 0x000000
+          bg_opa: 60%
+          border_width: 0
+          pad_all: 0
+          scrollable: false
+          hidden: true
+          on_release:
+            - script.execute: close_quick_settings
+          widgets:
+            - obj:
+                id: qs_panel
+                x: 32
+                y: 56
+                width: 416
+                height: 176
+                radius: 18
+                bg_color: 0x2B2F36
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                scrollable: false
+                widgets:
+                  - label:
+                      x: 24
+                      y: 16
+                      text: "Brightness"
+                      text_color: 0xFFFFFF
+                  - slider:
+                      id: qs_brightness
+                      x: 24
+                      y: 62
+                      width: 368
+                      height: 8
+                      min_value: 5
+                      max_value: 100
+                      value: 100
+                      ext_click_area: 22
+                      bg_color: 0x6B7280
+                      bg_opa: COVER
+                      indicator:
+                        bg_color: 0xFFFFFF
+                      knob:
+                        bg_color: 0xFFFFFF
+                        pad_all: 7
+                      on_value:
+                        - lambda: |-
+                            id(power).set_user_percent(lv_slider_get_value(id(qs_brightness)));
+                            id(apply_power).execute();
+                      on_release:
+                        - lambda: 'id(user_brightness) = id(power).user_percent();'
+                  - button:
+                      id: qs_sleep
+                      x: 24
+                      y: 104
+                      width: 368
+                      height: 54
+                      styles: tile_style
+                      widgets:
+                        - label: {text: "Sleep", align: CENTER}
+                      on_release:
+                        - script.execute: sleep_now
+      # While asleep this covers the whole screen. The touch that wakes the Panel goes to it, not to a Tile, and
+      # it goes away when that finger lifts.
+      - obj:
+          id: wake_shield
+          x: 0
+          y: 0
+          width: 480
+          height: 480
+          radius: 0
+          bg_opa: TRANSP
+          border_width: 0
+          pad_all: 0
+          scrollable: false
+          hidden: true
+          on_press:
+            - script.execute: power_activity
+          on_release:
+            - lvgl.widget.hide: wake_shield

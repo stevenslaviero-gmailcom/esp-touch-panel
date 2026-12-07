@@ -15,4 +15,4 @@ Bump the part you changed, in the same commit as the change:
 
 Firmware and integration may differ; when a protocol change needs both, note it in the commit message. `tests/test_versions.py` checks that both are valid and that neither is lower than the last released value recorded there.
 
-Current: integration 0.14.0 and firmware 0.16.0 (ticket 10: the weather view's background drawn for the condition; `set_detail` gained `condition`, so update both parts together; the weather Tile and forecast arrived in 0.13.0 / 0.15.0).
+Current: integration 0.14.0 and firmware 0.17.0 (ticket 11: screen dim and sleep, Quick settings, wake on touch, key and pickup; firmware only, the integration is unchanged. Before that, ticket 10: the weather view's background drawn for the condition; `set_detail` gained `condition`, so update both parts together; the weather Tile and forecast arrived in 0.13.0 / 0.15.0).

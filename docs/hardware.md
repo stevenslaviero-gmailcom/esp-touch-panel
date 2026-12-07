@@ -99,6 +99,13 @@ Measured on the device (firmware 0.11.2, 2026-12-04; about 147 KB was free befor
 - **Rail setup: not needed (checked on the device, 2026-11-30).** With no rail setup the chip answered and gave sane readings: battery present, discharging (`status1=0x18 status2=0x55`), 3.74 to 3.75 V with the chip reporting 54%, which agrees with the voltage curve (about 43%) within the 25 point limit. The component logs the raw registers every 10 s (`raw status1=... chip_pct=... vbat=...`). 
 - Exposed to Home Assistant by the native API on the Panel's ESPHome device: `Battery` (percentage), `Battery voltage`, `Battery charging`, `USB power`.
 
+## Screen power (ticket 11, firmware 0.17.0)
+
+- Dim and sleep come from time since the last touch (`firmware/components/panel_power/power_logic.h`, unit tested): dim at 30 s, asleep at 2 minutes. Both only change the display's brightness (command 0x51 through ESPHome's `mipi_spi` light): dim is a quarter of the owner's setting, asleep is 0. On an AMOLED a black or brightness-0 screen draws next to nothing, but the CPU, LVGL and Wi-Fi keep running (light power-save, ADR 0003), so the saving is the display's share only. Not measured yet: see the ticket 11 checklist.
+- LVGL keeps running while asleep, so the Screenshot (ticket 20) shows the awake view whenever it is asked for.
+- Wake: touch (a shield over the screen takes the waking touch so it does not press a Tile), the user key GPIO18 (wiki only: polarity unverified, so either edge wakes), and pickup.
+- Pickup uses the QMI8658 through ESPHome's `motion` platform (`moving` binary sensor, 0.1 g for 200 ms, sampled every 100 ms with the accelerometer at 62.5 Hz). **Unverified on the device**: whether the sensor responds at 0x6B and whether a threshold this size wakes on pickup without waking on table bumps. The Home Assistant switch `Wake on pickup` turns it off. If it proves unusable, record why here.
+
 ## ESPHome support for the open questions
 
 | Question | Answer |
