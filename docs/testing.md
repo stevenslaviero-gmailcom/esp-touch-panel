@@ -263,6 +263,7 @@ Install **firmware 0.18.3** (boot log `ESP Touch Panel firmware 0.18.3`; 0.18.3 
 - [x] **Microphone channel:** if the first test is not heard (stops at Thinking with nothing recognised), change `mic_channel: left` to `right`, reflash and retry. Say which one works, and record it in `docs/hardware.md`.
 - [x] **Memory:** note the lowest `free_internal` in the voice stage log lines over several requests, and `Battery`/Wi-Fi staying normal. Record it in `docs/hardware.md`.
 - [x] Touch, the Dashboards, the Screenshot (it does not show the Listening screen) and music still work after several voice requests; no reboot.
+- [ ] **Screenshot during voice (firmware 0.18.4):** 0.18.3 crashed (`std::bad_alloc` in the Screenshot, on battery, after many requests, with the `Screenshot` entity open so Home Assistant asked every 2 s). Install 0.18.4, leave the entity open, and make a dozen voice requests, also while one is speaking. No reboot (no `CRASH DETECTED ON PREVIOUS BOOT`); the picture keeps updating; if memory is short the log says `Not enough free memory for the JPEG` and the last picture is served again.
 
 ## Running the automated tests
 

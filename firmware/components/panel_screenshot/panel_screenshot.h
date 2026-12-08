@@ -4,7 +4,9 @@
 
 #ifdef USE_CAMERA
 
+#include <cstring>
 #include <memory>
+#include <new>
 #include <vector>
 
 #include "esphome/components/camera/camera.h"
@@ -17,15 +19,36 @@ namespace panel_screenshot {
 // One JPEG, shared between the entity (which keeps the last one) and the API connections sending it.
 class ScreenshotImage : public camera::CameraImage {
  public:
-  explicit ScreenshotImage(std::vector<uint8_t> &&jpeg) : jpeg_(std::move(jpeg)) {}
-  uint8_t *get_data_buffer() override { return this->jpeg_.data(); }
-  size_t get_data_length() override { return this->jpeg_.size(); }
+  // A copy of the JPEG kept in PSRAM, so it never competes with the small internal heap that voice, Wi-Fi and
+  // LVGL use. Returns nullptr when there is no memory for it (exceptions are off in this build, so an ordinary
+  // std::vector that cannot be allocated would abort the Panel: seen with voice running, firmware 0.18.3).
+  static std::shared_ptr<ScreenshotImage> create(const uint8_t *data, size_t length) {
+    RAMAllocator<uint8_t> allocator(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+    uint8_t *copy = allocator.allocate(length);
+    if (copy == nullptr)
+      return nullptr;
+    memcpy(copy, data, length);
+    auto *image = new (std::nothrow) ScreenshotImage(copy, length);
+    if (image == nullptr) {
+      allocator.deallocate(copy, length);
+      return nullptr;
+    }
+    return std::shared_ptr<ScreenshotImage>(image);
+  }
+  ~ScreenshotImage() override {
+    RAMAllocator<uint8_t> allocator(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+    allocator.deallocate(this->data_, this->length_);
+  }
+  uint8_t *get_data_buffer() override { return this->data_; }
+  size_t get_data_length() override { return this->length_; }
   bool was_requested_by(camera::CameraRequester requester) const override {
     return requester == camera::API_REQUESTER;
   }
 
  protected:
-  std::vector<uint8_t> jpeg_;
+  ScreenshotImage(uint8_t *data, size_t length) : data_(data), length_(length) {}
+  uint8_t *data_;
+  size_t length_;
 };
 
 class ScreenshotReader : public camera::CameraImageReader {

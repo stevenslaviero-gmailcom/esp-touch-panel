@@ -81,7 +81,7 @@ bool PanelScreenshot::capture_() {
   }
   camera::CameraImageSpec spec{(uint16_t) snap->header.w, (uint16_t) snap->header.h, camera::PIXEL_FORMAT_BGR888};
   bool ok = false;
-  std::vector<uint8_t> jpeg;
+  std::shared_ptr<ScreenshotImage> image;
   do {
     camera::Buffer *pixels = nullptr;
     std::unique_ptr<camera::Buffer> packed;
@@ -107,19 +107,20 @@ bool PanelScreenshot::capture_() {
       ESP_LOGW(TAG, "JPEG encoding failed (%s)", camera::to_string(err));
       break;
     }
-    // Exceptions are off in this build, so a failed allocation inside the vector would abort the Panel:
-    // check that a block that big is free first, and serve the last Screenshot instead if not.
-    if (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < out->get_size() + 1024) {
+    // Kept in PSRAM, and a failed allocation returns nullptr instead of aborting (exceptions are off in this build):
+    // the last Screenshot is served again instead. The earlier check of the largest free block counted PSRAM but
+    // the copy was made in the small internal heap, and aborted with voice running (firmware 0.18.3).
+    image = ScreenshotImage::create(out->get_data(), out->get_size());
+    if (image == nullptr) {
       ESP_LOGW(TAG, "Not enough free memory for the JPEG (%u bytes)", (unsigned) out->get_size());
       break;
     }
-    jpeg.assign(out->get_data(), out->get_data() + out->get_size());
     ok = true;
   } while (false);
   lv_draw_buf_destroy(snap);
   if (!ok)
     return false;
-  this->last_image_ = std::make_shared<ScreenshotImage>(std::move(jpeg));
+  this->last_image_ = std::move(image);
   this->publish_(this->last_image_);
   return true;
 }
