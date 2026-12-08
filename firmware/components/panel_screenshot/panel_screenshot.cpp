@@ -49,6 +49,8 @@ void PanelScreenshot::loop() {
     this->disable_loop();
     return;
   }
+  if (this->paused_)
+    return;
   uint32_t start = millis();
   // Too soon after the last one: stay enabled and try again on a later pass. (Disabling and re-enabling the
   // loop from inside loop() does not restart it reliably.)

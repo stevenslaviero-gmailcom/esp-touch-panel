@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.18.4"
+  fw_version: "0.18.5"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -170,6 +170,10 @@ script:
           if (id(listen_screen) == nullptr || id(listen_icon) == nullptr || id(status_mic) == nullptr ||
               id(qs_mic_label) == nullptr || id(qs_scrim) == nullptr) return;
           Stage st = id(voice).stage();
+          // No Screenshot while the Listening screen is up: a capture blocks the main loop for ~350 ms, and the
+          // reply's audio was then dropped (`Cannot receive audio, buffer is full`, firmware 0.18.4). It is
+          // taken right after instead.
+          id(panel_shot).set_paused(st != Stage::IDLE);
           ESP_LOGI("voice", "stage=%d muted=%d free_internal=%u", (int) st, (int) id(voice).muted(),
                    (unsigned) esp_get_free_internal_heap_size());
           if (st == Stage::IDLE) {
@@ -1347,6 +1351,7 @@ camera_encoder:
   buffer_expand_size: 32768
 
 panel_screenshot:
+  id: panel_shot
   name: Screenshot
   encoder: screenshot_encoder
 

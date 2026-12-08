@@ -70,6 +70,10 @@ class ScreenshotReader : public camera::CameraImageReader {
 class PanelScreenshot : public camera::Camera {
  public:
   void set_encoder(camera::Encoder *encoder) { this->encoder_ = encoder; }
+  // While paused a requested picture waits (the request stays pending) and is taken once resumed. A capture
+  // blocks the main loop for about 350 ms, long enough for the voice pipeline to lose the start of a reply
+  // (`Cannot receive audio, buffer is full`), so voice pauses it from the Listening screen until it goes.
+  void set_paused(bool paused) { this->paused_ = paused; }
   void setup() override { this->disable_loop(); }
   void loop() override;
   void dump_config() override;
@@ -91,6 +95,7 @@ class PanelScreenshot : public camera::Camera {
   std::vector<camera::CameraListener *> listeners_;
   std::shared_ptr<camera::CameraImage> last_image_;
   bool pending_{false};
+  bool paused_{false};
   bool have_last_capture_{false};
   uint32_t last_capture_ms_{0};
 };
