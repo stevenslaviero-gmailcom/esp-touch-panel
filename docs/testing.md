@@ -259,10 +259,10 @@ Install **firmware 0.18.3** (boot log `ESP Touch Panel firmware 0.18.3`; 0.18.3 
 - [x] Music playing (ticket 22): the music dips while voice listens and speaks and comes back to its level afterwards; the amplifier is silent (no hiss) afterwards.
 - [x] Mic mute: swipe down for Quick settings, tap `Mic on` (it becomes `Mic muted`): the Status bar mic shows red mic-off; tapping the Status bar now does nothing (no Listening screen) and the key does not start voice. Turn it back: voice works. The `Mic mute` switch in Home Assistant follows and is kept across a reboot. Muting during a request ends it.
 - [ ] The Status bar mic icon sits left of the time, clear of the Room name and the corner (tune `x: -92` if it collides with a long Room name). It is a plain white mic while the mic is on and a red mic-off only when muted (the wake word, ticket 14, does not change it).
-- [ ] The Panel does not dim during a long reply, and still dims 30 s after the screen returns.
-- [ ] **Microphone channel:** if the first test is not heard (stops at Thinking with nothing recognised), change `mic_channel: left` to `right`, reflash and retry. Say which one works, and record it in `docs/hardware.md`.
+- [x] The Panel does not dim during a long reply, and still dims 30 s after the screen returns.
+- [x] **Microphone channel:** if the first test is not heard (stops at Thinking with nothing recognised), change `mic_channel: left` to `right`, reflash and retry. Say which one works, and record it in `docs/hardware.md`.
 - [ ] **Memory:** note the lowest `free_internal` in the voice stage log lines over several requests, and `Battery`/Wi-Fi staying normal. Record it in `docs/hardware.md`.
-- [ ] Touch, the Dashboards, the Screenshot (it does not show the Listening screen) and music still work after several voice requests; no reboot.
+- [x] Touch, the Dashboards, the Screenshot (it does not show the Listening screen) and music still work after several voice requests; no reboot.
 
 ## Running the automated tests
 

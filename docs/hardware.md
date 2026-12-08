@@ -94,8 +94,8 @@ Configured in `firmware/esp_touch_panel.yaml` (checked with `esphome config` and
 
 - `voice_assistant` uses the shared microphone (`mic`, 16 kHz, 16-bit) and a new mixer source `voice_in` for the spoken reply. The pipeline (Whisper, Piper, built-in intents) is chosen on the Panel's device in Home Assistant. It starts from a tap on the Status bar, a gap between Tiles or the bottom strip, or the user key (on an awake Panel; on a sleeping one the key only wakes it).
 - The amplifier switches on when the reply starts and off after it (unless music or the chime still play). Music is ducked from the moment voice starts until the request ends.
-- **Microphone channel mapping: unverified.** The substitution `mic_channel` (`left` by default) picks the ES7210 channel the microphone reads. If the Panel never hears speech (the Listening screen reaches Thinking only after silence, or Home Assistant's Assist log shows empty speech), flip it to `right`, reflash and try again; record the working value here: _channel: (to be filled in from the device)_.
-- **Memory headroom: not yet measured.** Each Listening screen stage logs `voice: stage=N muted=M free_internal=B`; record the lowest figure seen with the screen, Wi-Fi and a voice request running here, and compare with the 58 KB seen while music plays (ticket 22): _free internal heap during a request: (to be filled in)_.
+- **Microphone channel mapping: unverified.** The substitution `mic_channel` (`left` by default) picks the ES7210 channel the microphone reads. If the Panel never hears speech (the Listening screen reaches Thinking only after silence, or Home Assistant's Assist log shows empty speech), flip it to `right`, reflash and try again; record the working value here: **Verified on the device (firmware 0.18.3, 2026-12-08): `left` works**, speech was recognised correctly every time..
+- **Memory headroom, measured (firmware 0.18.3, 2026-12-08, one-tile Dashboard, no music, USB power):** Each Listening screen stage logs `voice: stage=N muted=M free_internal=B`; record the lowest figure seen with the screen, Wi-Fi and a voice request running here, and compare with the 58 KB seen while music plays (ticket 22): free internal heap is about **64 KB idle, 58 KB while listening and thinking, 54.5 KB while the reply plays** (the lowest sampled, logged at the stage events, so the true low-water mark may be a little lower), back to 64 KB after each request over six requests: no leak. Voice together with music playing, and a busier Dashboard (the 0.18.0 log with three Tiles and the media view showed 35 KB while a reply played), are not measured..
 - The Listening screen is drawn in LVGL's top layer, so the Screenshot (active page only) does not show it.
 
 ## AXP2101 (battery)
@@ -129,6 +129,6 @@ Configured in `firmware/esp_touch_panel.yaml` (checked with `esphome config` and
 ## Still unverified
 
 - Touch coverage of the bottom edge: no logged touch had y above about 381, though tapping the bottom corners was asked for. Needs a retest with taps on the very bottom edge.
-- ES7210 mic mapping and gain (ticket 13 firmware 0.18.0 has the `mic_channel` setting; waits for a device test).
+- ES7210 mic gain (the channel is settled: `left`, ticket 13). Voice with music playing: heap not measured.
 - Pins 41, 17, 21, 13, 18 (wiki only).
 - Whether Bluetooth beacon, LVGL, voice and wake word fit together in RAM (bench test in milestone 5/6).
