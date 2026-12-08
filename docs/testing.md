@@ -261,7 +261,7 @@ Install **firmware 0.18.3** (boot log `ESP Touch Panel firmware 0.18.3`; 0.18.3 
 - [ ] The Status bar mic icon sits left of the time, clear of the Room name and the corner (tune `x: -92` if it collides with a long Room name). It is a plain white mic while the mic is on and a red mic-off only when muted (the wake word, ticket 14, does not change it).
 - [x] The Panel does not dim during a long reply, and still dims 30 s after the screen returns.
 - [x] **Microphone channel:** if the first test is not heard (stops at Thinking with nothing recognised), change `mic_channel: left` to `right`, reflash and retry. Say which one works, and record it in `docs/hardware.md`.
-- [ ] **Memory:** note the lowest `free_internal` in the voice stage log lines over several requests, and `Battery`/Wi-Fi staying normal. Record it in `docs/hardware.md`.
+- [x] **Memory:** note the lowest `free_internal` in the voice stage log lines over several requests, and `Battery`/Wi-Fi staying normal. Record it in `docs/hardware.md`.
 - [x] Touch, the Dashboards, the Screenshot (it does not show the Listening screen) and music still work after several voice requests; no reboot.
 
 ## Running the automated tests
