@@ -130,8 +130,8 @@ class VoiceTracker {
   uint32_t since_{0};
 };
 
-// The Status bar's mic icon: on only while the wake word is listening and the mic is not muted; otherwise mic-off.
-inline bool status_mic_on(bool muted, bool wake_word_active) { return wake_word_active && !muted; }
+// The Status bar's mic icon: a plain mic while the mic is not muted, mic-off (drawn red) only when it is muted.
+inline bool status_mic_on(bool muted) { return !muted; }
 
 }  // namespace panel_voice
 }  // namespace esphome

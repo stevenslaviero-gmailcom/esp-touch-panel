@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.18.2"
+  fw_version: "0.18.3"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -187,7 +187,7 @@ script:
             // A request in progress keeps the Panel awake, so the screen does not dim mid-answer.
             if (id(power).activity()) id(apply_power).execute();
           }
-          // The Status bar mic: on only while the wake word listens (ticket 14), mic-off otherwise and when muted.
+          // The Status bar mic: a plain white mic, or a red mic-off when muted.
           lv_label_set_text(id(status_mic), id(voice).status_mic_on() ? "\U000F036C" : "\U000F036D");
           lv_label_set_text(id(qs_mic_label), id(voice).muted() ? "Mic muted" : "Mic on");
           lv_obj_set_style_text_color(id(status_mic), id(voice).muted() ? lv_color_hex(0xFF6B6B) : lv_color_hex(0xFFFFFF), 0);
@@ -1666,7 +1666,7 @@ lvgl:
                   x: -60
                   text: ""
                   text_color: 0xFF6B6B
-              # Mic state (ticket 13): mic when the wake word listens, mic-off otherwise or when muted (red).
+              # Mic state (ticket 13): a plain mic, or a red mic-off when muted.
               - label:
                   id: status_mic
                   align: CENTER

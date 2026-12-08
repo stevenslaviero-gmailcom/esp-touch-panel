@@ -164,11 +164,9 @@ int main() {
     v.start(0);
     CHECK(v.speaking(1));
     CHECK(v.stage() == Stage::SPEAKING); }
-  // The Status bar mic: on only when the wake word is listening and the mic is not muted.
-  CHECK(status_mic_on(false, true));
-  CHECK(!status_mic_on(true, true));
-  CHECK(!status_mic_on(false, false));
-  CHECK(!status_mic_on(true, false));
+  // The Status bar mic: a plain mic while the mic is not muted, mic-off only when it is muted.
+  CHECK(status_mic_on(false));
+  CHECK(!status_mic_on(true));
 
   if (failures) { printf("%d failure(s)\n", failures); return 1; }
   printf("ok\n");

@@ -7,8 +7,7 @@
 namespace esphome {
 namespace panel_voice {
 
-// The state the YAML's lambdas read and change: which stage the Listening screen shows, mic mute, and whether the
-// wake word is listening (always false until ticket 14 adds it).
+// The state the YAML's lambdas read and change: which stage the Listening screen shows, and mic mute.
 class PanelVoice : public Component {
  public:
   Stage stage() const { return this->tracker_.stage(); }
@@ -25,13 +24,10 @@ class PanelVoice : public Component {
   bool tick() { return this->tracker_.tick(millis()); }
   bool set_muted(bool muted) { return this->tracker_.set_muted(muted); }
 
-  bool wake_word_active() const { return this->wake_word_active_; }
-  void set_wake_word_active(bool active) { this->wake_word_active_ = active; }
-  bool status_mic_on() const { return panel_voice::status_mic_on(this->muted(), this->wake_word_active_); }
+  bool status_mic_on() const { return panel_voice::status_mic_on(this->muted()); }
 
  protected:
   VoiceTracker tracker_;
-  bool wake_word_active_{false};
 };
 
 }  // namespace panel_voice
