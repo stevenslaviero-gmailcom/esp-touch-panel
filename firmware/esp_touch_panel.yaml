@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. No voice yet. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.17.3"
+  fw_version: "0.18.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -29,6 +29,9 @@ substitutions:
   cell_w: "228"
   cell_h: "192"
   cell_gap: "8"
+  # Voice (ticket 13). Which ES7210 channel carries the microphone is unverified: left or right. If the Panel never
+  # hears speech, flip this and reflash (docs/hardware.md).
+  mic_channel: left
   # HA event names are esphome.<node name with underscores>_<event>.
   event_prefix: esp_touch_panel
 
@@ -37,7 +40,7 @@ external_components:
   - source:
       type: local
       path: components
-    components: [axp2101_battery, panel_screenshot, panel_power]
+    components: [axp2101_battery, panel_screenshot, panel_power, panel_voice]
 
 esphome:
   name: ${name}
@@ -59,6 +62,7 @@ esphome:
             ESP_LOGI("power", "saved brightness restored: %d%%", id(user_brightness));
             id(power).set_user_percent(id(user_brightness));
         - script.execute: apply_power
+        - script.execute: voice_apply
         - delay: 15s
         - logger.log:
             format: "power: brightness setting %d%% (saved %d%%)"
@@ -155,6 +159,143 @@ script:
       - lambda: |-
           ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u after",
                    (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
+  # Voice on demand (ticket 13). The Listening screen's stage is kept by panel_voice (unit tested); these scripts
+  # carry the pipeline's events into it and draw the result. The screen replaces the Dashboard from the tap or key
+  # press until 2 s after the reply, and a tap on it cancels.
+  - id: voice_apply
+    then:
+      - lambda: |-
+          using esphome::panel_voice::Stage;
+          // The restored Mic mute switch can run this before LVGL has built the widgets; the boot step draws it again.
+          if (id(listen_screen) == nullptr || id(listen_icon) == nullptr || id(status_mic) == nullptr ||
+              id(qs_mic_label) == nullptr || id(qs_scrim) == nullptr) return;
+          Stage st = id(voice).stage();
+          ESP_LOGI("voice", "stage=%d muted=%d free_internal=%u", (int) st, (int) id(voice).muted(),
+                   (unsigned) esp_get_free_internal_heap_size());
+          if (st == Stage::IDLE) {
+            lv_obj_add_flag(id(listen_screen), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            const char *icon = "\U000F036C";                  // microphone: listening
+            uint32_t color = 0x4DA3FF;
+            if (st == Stage::THINKING) { icon = "\U000F01D8"; color = 0xFFC145; }   // dots: thinking
+            if (st == Stage::SPEAKING) { icon = "\U000F057E"; color = 0x3DDC63; }   // speaker: speaking
+            if (st == Stage::ERROR) { icon = "\U000F05D6"; color = 0xFF6B6B; }      // alert: Home Assistant did not respond
+            lv_label_set_text(id(listen_icon), icon);
+            lv_obj_set_style_text_color(id(listen_icon), lv_color_hex(color), 0);
+            lv_obj_remove_flag(id(listen_screen), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(qs_scrim), LV_OBJ_FLAG_HIDDEN);
+            // A request in progress keeps the Panel awake, so the screen does not dim mid-answer.
+            if (id(power).activity()) id(apply_power).execute();
+          }
+          // The Status bar mic: on only while the wake word listens (ticket 14), mic-off otherwise and when muted.
+          lv_label_set_text(id(status_mic), id(voice).status_mic_on() ? "\U000F036C" : "\U000F036D");
+          lv_label_set_text(id(qs_mic_label), id(voice).muted() ? "Mic muted" : "Mic on");
+          lv_obj_set_style_text_color(id(status_mic), id(voice).muted() ? lv_color_hex(0xFF6B6B) : lv_color_hex(0xFFFFFF), 0);
+
+  # The speaker side of a request ends: music comes back up, and the amplifier goes off unless music or the chime
+  # still need it. Safe to run more than once.
+  - id: voice_audio_off
+    then:
+      - script.execute: unduck_music
+      - delay: 50ms
+      - if:
+          condition:
+            lambda: 'return id(panel_player).state != media_player::MEDIA_PLAYER_STATE_PLAYING && !id(play_chime).is_running();'
+          then:
+            - switch.turn_off: amp_enable
+
+  # A tap on the Status bar or a gap, or the key. Does nothing when muted or a request is already on screen.
+  - id: voice_start
+    then:
+      - if:
+          condition:
+            lambda: 'return id(voice).start();'
+          then:
+            - logger.log: "Voice: started"
+            - script.execute: voice_apply
+            - script.execute: duck_music
+            - if:
+                condition:
+                  api.connected:
+                then:
+                  - if:
+                      condition:
+                        voice_assistant.is_running:
+                      then:
+                        - voice_assistant.stop:
+                        - delay: 200ms   # stopping is asynchronous: a start straight after could be dropped
+                  - voice_assistant.start:
+                else:
+                  # Nobody to answer: show the error icon at once.
+                  - script.execute: voice_error
+
+  # The pipeline is listening. The screen already shows it (voice_start); a request that this Panel did not start,
+  # such as one from Home Assistant, is not shown (the wake word of ticket 14 will start through voice_start).
+  - id: voice_listening
+    then:
+      - logger.log: "Voice: listening"
+
+  - id: voice_thinking
+    then:
+      - lambda: 'if (id(voice).thinking()) id(voice_apply).execute();'
+
+  - id: voice_speaking
+    then:
+      - if:
+          condition:
+            lambda: 'return id(voice).speaking();'
+          then:
+            - script.execute: voice_apply
+            # Only for a request still on screen: a late event after a cancel must not leave the amplifier on.
+            - switch.turn_on: amp_enable
+
+  - id: voice_reply_ended
+    then:
+      - lambda: 'if (id(voice).reply_ended()) id(voice_apply).execute();'
+      - script.execute: voice_audio_off
+
+  - id: voice_error
+    then:
+      - lambda: 'if (id(voice).error()) id(voice_apply).execute();'
+      - script.execute: voice_audio_off
+
+  # A tap on the Listening screen cancels the request.
+  - id: voice_cancel
+    then:
+      - if:
+          condition:
+            lambda: 'return id(voice).cancel();'
+          then:
+            - logger.log: "Voice: cancelled by a tap"
+            - if:
+                condition:
+                  voice_assistant.is_running:
+                then:
+                  - voice_assistant.stop:
+            - script.execute: voice_apply
+            - script.execute: voice_audio_off
+
+  # Once a second: the 2 s return to the Dashboard, and the error for a Home Assistant that never answers.
+  - id: voice_tick
+    then:
+      - lambda: |-
+          if (id(voice).tick()) {
+            id(voice_apply).execute();
+            if (!id(voice).showing()) id(voice_audio_off).execute();
+          }
+
+  # The user key (GPIO18, polarity unverified, so both edges arrive). A press on a sleeping Panel only wakes it; on
+  # an awake one it starts voice. The edge that follows within a second (the release) is ignored.
+  - id: key_pressed
+    then:
+      - lambda: |-
+          uint32_t now = millis();
+          if (now - id(key_ms) < 1000) return;
+          id(key_ms) = now;
+          bool was_asleep = id(power).asleep();
+          if (id(power).activity()) id(apply_power).execute();
+          if (!was_asleep) id(voice_start).execute();
+
   # Offline look: Tiles greyed and deaf to touch, offline icon in the Status bar. The last known
   # state stays on screen. Cleared by the first push from Home Assistant after a (re)connect, which
   # proves it is listening again (events fired earlier are dropped by ESPHome).
@@ -296,6 +437,9 @@ script:
           if (tile >= 1 && abs(dx) + abs(dy) <= 24) {
             ESP_LOGI("tiles", "Tile %d tapped (dashboard %d)", tile, id(current_dashboard));
             id(send_tap).execute(tile);
+          } else if (tile == 0 && abs(dx) + abs(dy) <= 24) {
+            // A tap on the Status bar, a gap between Tiles or the bottom strip starts voice (ticket 13).
+            id(voice_start).execute();
           }
 
   # A control in the Detail view was touched: back, up, down, or mode button `index` (0-based).
@@ -611,6 +755,10 @@ globals:
   - id: press_y
     type: int
     initial_value: "0"
+  # When the user key last acted (ms), so its release edge is not taken for a second press.
+  - id: key_ms
+    type: uint32_t
+    initial_value: "0"
   # The brightness the owner chose in Quick settings (percent), kept across reboots.
   - id: user_brightness
     type: int
@@ -625,6 +773,7 @@ interval:
   - interval: 1s
     then:
       - script.execute: power_tick   # dim and sleep (ticket 11)
+      - script.execute: voice_tick   # the Listening screen's 2 s return (ticket 13)
       - lambda: |-
           if (!id(media_playing) || lv_obj_has_flag(id(media_view), LV_OBJ_FLAG_HIDDEN) ||
               lv_obj_has_flag(id(media_seek), LV_OBJ_FLAG_HIDDEN) || lv_obj_has_state(id(media_seek), LV_STATE_PRESSED)) return;
@@ -1148,7 +1297,15 @@ font:
     size: 24
     bpp: 4
     glyphs: ["\U000F0599", "\U000F0594", "\U000F0595", "\U000F0590", "\U000F0591", "\U000F0592", "\U000F0593", "\U000F067E", "\U000F0596", "\U000F0597", "\U000F0598", "\U000F067F", "\U000F059D", "\U000F059E", "\U000F05D6",
-             "\U000F0928", "\U000F0925", "\U000F091F"]
+             "\U000F0928", "\U000F0925", "\U000F091F",
+             "\U000F036C", "\U000F036D"]
+
+  # The Listening screen's big icon (ticket 13): microphone, microphone-off is Status bar only, dots, speaker, alert.
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_voice
+    size: 160
+    bpp: 4
+    glyphs: ["\U000F036C", "\U000F01D8", "\U000F057E", "\U000F05D6"]
 
   # The charging bolt drawn over the battery, taller than it: a yellow bolt on a larger black one, which
   # reads as a black outline.
@@ -1210,6 +1367,7 @@ microphone:
     i2s_din_pin: GPIO10
     sample_rate: 16000
     bits_per_sample: 16bit
+    channel: ${mic_channel}
 
 speaker:
   - platform: i2s_audio
@@ -1232,6 +1390,36 @@ speaker:
       # buffer cut it to its first 0.1 s (seen in the log as `chime: only 3200 of 12800 bytes accepted`).
       - id: chime_in
         buffer_duration: 450ms
+      # The voice assistant's spoken replies (ticket 13).
+      - id: voice_in
+
+# Voice on demand (ticket 13): the local Assist pipeline (Whisper, Piper, built-in intents) is chosen on the Panel's
+# device in Home Assistant. Started by a tap or the key (no wake word until ticket 14). The Listening screen follows
+# the pipeline's events through the `voice_*` scripts.
+voice_assistant:
+  id: va
+  microphone: mic
+  speaker: voice_in
+  on_listening:
+    - script.execute: voice_listening
+  on_stt_vad_end:
+    - script.execute: voice_thinking
+  on_stt_end:
+    - script.execute: voice_thinking
+  on_tts_start:
+    - script.execute: voice_thinking
+  on_tts_stream_start:
+    - script.execute: voice_speaking
+  on_tts_stream_end:
+    - script.execute: voice_reply_ended
+  # The pipeline has finished. With a spoken reply the screen waits for on_tts_stream_end (the audio still playing).
+  on_end:
+    - lambda: 'if (id(voice).stage() != esphome::panel_voice::Stage::SPEAKING) id(voice_reply_ended).execute();'
+  on_error:
+    - script.execute: voice_error
+  # The fallback end of a request whose reply never reported its end (ignored when it already ended).
+  on_idle:
+    - script.execute: voice_reply_ended
 
 # The Panel as a Sendspin player (ticket 22, ADR 0006): Music Assistant 2.11.0b4+ finds it by mDNS and streams to
 # it. Experimental in ESPHome 2026.11.1. 16 kHz to match voice; FLAC and PCM only (Opus needs 48 kHz).
@@ -1285,6 +1473,27 @@ switch:
     id: amp_enable
     pin: GPIO46
     restore_mode: ALWAYS_OFF
+  # Mic mute (ticket 13), also in Quick settings: voice cannot be started and a request on screen is ended.
+  - platform: template
+    name: Mic mute
+    id: mic_mute
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+    turn_on_action:
+      - lambda: 'id(voice).set_muted(true);'
+      - microphone.mute: mic
+      - if:
+          condition:
+            voice_assistant.is_running:
+          then:
+            - voice_assistant.stop:
+      - script.execute: voice_apply
+      - script.execute: voice_audio_off
+    turn_off_action:
+      - lambda: 'id(voice).set_muted(false);'
+      - microphone.unmute: mic
+      - script.execute: voice_apply
   # Lifting the sleeping Panel wakes it (ticket 11). Off for a Panel that rides in a bag.
   - platform: template
     name: Wake on pickup
@@ -1297,6 +1506,10 @@ switch:
 # power state. Brightness is set by SPI command 0x51 on the CO5300.
 panel_power:
   id: power
+
+# Voice on demand (ticket 13): the Listening screen's stage, mic mute and the Status bar mic.
+panel_voice:
+  id: voice
 
 light:
   - platform: mipi_spi
@@ -1339,8 +1552,8 @@ binary_sensor:
       mode: INPUT_PULLUP
     internal: true
     on_state:
-      - logger.log: "User key: waking"
-      - script.execute: power_activity
+      - logger.log: "User key"
+      - script.execute: key_pressed
 
 button:
   - platform: template
@@ -1442,6 +1655,14 @@ lvgl:
                   x: -60
                   text: ""
                   text_color: 0xFF6B6B
+              # Mic state (ticket 13): mic when the wake word listens, mic-off otherwise or when muted (red).
+              - label:
+                  id: status_mic
+                  align: CENTER
+                  x: -92
+                  text_font: mdi
+                  text: ""
+                  text_color: 0xFFFFFF
               - label:
                   id: status_time
                   align: CENTER
@@ -2222,7 +2443,7 @@ lvgl:
                 x: 32
                 y: 56
                 width: 416
-                height: 176
+                height: 240
                 radius: 18
                 bg_color: 0x2B2F36
                 bg_opa: COVER
@@ -2259,10 +2480,22 @@ lvgl:
                             // Not saved on release: that event did not reliably arrive after a drag (0.17.0).
                             id(user_brightness) = id(power).user_percent();
                             id(apply_power).execute();
+                  # Mic mute (ticket 13): the same as the `Mic mute` switch in Home Assistant.
+                  - button:
+                      id: qs_mic
+                      x: 24
+                      y: 104
+                      width: 368
+                      height: 54
+                      styles: tile_style
+                      widgets:
+                        - label: {id: qs_mic_label, text: "Mic on", align: CENTER}
+                      on_release:
+                        - switch.toggle: mic_mute
                   - button:
                       id: qs_sleep
                       x: 24
-                      y: 104
+                      y: 170
                       width: 368
                       height: 54
                       styles: tile_style
@@ -2270,6 +2503,30 @@ lvgl:
                         - label: {text: "Sleep", align: CENTER}
                       on_release:
                         - script.execute: sleep_now
+      # The Listening screen (ticket 13): one big icon over the whole screen from the start of voice until 2 s after
+      # the reply. No text. A tap anywhere cancels. Below the wake shield, so a sleeping Panel's first touch only wakes it.
+      - obj:
+          id: listen_screen
+          x: 0
+          y: 0
+          width: 480
+          height: 480
+          radius: 0
+          bg_color: 0x000000
+          bg_opa: COVER
+          border_width: 0
+          pad_all: 0
+          scrollable: false
+          hidden: true
+          on_release:
+            - script.execute: voice_cancel
+          widgets:
+            - label:
+                id: listen_icon
+                align: CENTER
+                text_font: mdi_voice
+                text: ""
+                text_color: 0x4DA3FF
       # While asleep this covers the whole screen. The touch that wakes the Panel goes to it, not to a Tile, and
       # it goes away when that finger lifts.
       - obj:

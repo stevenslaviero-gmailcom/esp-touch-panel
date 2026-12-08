@@ -86,6 +86,16 @@ Measured on the device (firmware 0.11.2, 2026-12-04; about 147 KB was free befor
 - `min_free_ever` here is `esp_get_minimum_free_heap_size()`, which counts PSRAM too (7.6 MB), so it says nothing about internal RAM. Read the internal low-water mark from `heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)` if it is needed.
 - The chime ran for about 0.57 s (Starting 14:08:18.571, Stopped 14:08:19.138). One main-loop stall of 63 ms (limit 50 ms) was logged just after the start; the `start()` is the likely cause, to watch.
 
+### Voice on demand (ticket 13, firmware 0.18.0)
+
+Configured in `firmware/esp_touch_panel.yaml` (checked with `esphome config` and unit tests only, not yet run on the device):
+
+- `voice_assistant` uses the shared microphone (`mic`, 16 kHz, 16-bit) and a new mixer source `voice_in` for the spoken reply. The pipeline (Whisper, Piper, built-in intents) is chosen on the Panel's device in Home Assistant. It starts from a tap on the Status bar, a gap between Tiles or the bottom strip, or the user key (on an awake Panel; on a sleeping one the key only wakes it).
+- The amplifier switches on when the reply starts and off after it (unless music or the chime still play). Music is ducked from the moment voice starts until the request ends.
+- **Microphone channel mapping: unverified.** The substitution `mic_channel` (`left` by default) picks the ES7210 channel the microphone reads. If the Panel never hears speech (the Listening screen reaches Thinking only after silence, or Home Assistant's Assist log shows empty speech), flip it to `right`, reflash and try again; record the working value here: _channel: (to be filled in from the device)_.
+- **Memory headroom: not yet measured.** Each Listening screen stage logs `voice: stage=N muted=M free_internal=B`; record the lowest figure seen with the screen, Wi-Fi and a voice request running here, and compare with the 58 KB seen while music plays (ticket 22): _free internal heap during a request: (to be filled in)_.
+- The Listening screen is drawn in LVGL's top layer, so the Screenshot (active page only) does not show it.
+
 ## AXP2101 (battery)
 
 - No vendor example enables any rail; display and audio work on power-on defaults (an inference, not stated).
@@ -117,6 +127,6 @@ Measured on the device (firmware 0.11.2, 2026-12-04; about 147 KB was free befor
 ## Still unverified
 
 - Touch coverage of the bottom edge: no logged touch had y above about 381, though tapping the bottom corners was asked for. Needs a retest with taps on the very bottom edge.
-- ES7210 mic mapping and gain.
+- ES7210 mic mapping and gain (ticket 13 firmware 0.18.0 has the `mic_channel` setting; waits for a device test).
 - Pins 41, 17, 21, 13, 18 (wiki only).
 - Whether Bluetooth beacon, LVGL, voice and wake word fit together in RAM (bench test in milestone 5/6).
