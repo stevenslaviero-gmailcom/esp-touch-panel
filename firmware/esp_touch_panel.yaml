@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.18.0"
+  fw_version: "0.18.1"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -192,10 +192,12 @@ script:
           lv_label_set_text(id(qs_mic_label), id(voice).muted() ? "Mic muted" : "Mic on");
           lv_obj_set_style_text_color(id(status_mic), id(voice).muted() ? lv_color_hex(0xFF6B6B) : lv_color_hex(0xFFFFFF), 0);
 
-  # The speaker side of a request ends: music comes back up, and the amplifier goes off unless music or the chime
-  # still need it. Safe to run more than once.
+  # The speaker side of a request ends: the voice speaker (started early, and not stopped by the pipeline when no
+  # reply plays) is stopped, music comes back up, and the amplifier goes off unless music or the chime still need
+  # it. Safe to run more than once.
   - id: voice_audio_off
     then:
+      - lambda: 'if (id(voice_in).is_running()) id(voice_in).stop();'
       - script.execute: unduck_music
       - delay: 50ms
       - if:
@@ -235,9 +237,16 @@ script:
     then:
       - logger.log: "Voice: listening"
 
+  # The speaker is started as soon as the request is heard, so it is running when the reply's audio arrives. Started
+  # only when the reply came (as in 0.18.0) it took about 300 ms to come up, the audio that arrived meanwhile was
+  # dropped (`Cannot receive audio, buffer is full`) and the start of the reply was lost. Same fix as the chime's.
   - id: voice_thinking
     then:
-      - lambda: 'if (id(voice).thinking()) id(voice_apply).execute();'
+      - lambda: |-
+          if (id(voice).thinking()) {
+            id(voice_apply).execute();
+            if (!id(voice_in).is_running()) id(voice_in).start();
+          }
 
   - id: voice_speaking
     then:

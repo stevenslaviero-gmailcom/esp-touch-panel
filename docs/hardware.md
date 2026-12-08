@@ -86,7 +86,9 @@ Measured on the device (firmware 0.11.2, 2026-12-04; about 147 KB was free befor
 - `min_free_ever` here is `esp_get_minimum_free_heap_size()`, which counts PSRAM too (7.6 MB), so it says nothing about internal RAM. Read the internal low-water mark from `heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)` if it is needed.
 - The chime ran for about 0.57 s (Starting 14:08:18.571, Stopped 14:08:19.138). One main-loop stall of 63 ms (limit 50 ms) was logged just after the start; the `start()` is the likely cause, to watch.
 
-### Voice on demand (ticket 13, firmware 0.18.0)
+### Voice on demand (ticket 13, firmware 0.18.0, 0.18.1)
+
+Device log (0.18.0, 2026-12-08, no music): free internal heap about 44 KB idle, 35 KB while the speaker plays a reply, lowest seen 29 KB while thinking (ESPHome's microphone ring buffer is 16 KB, the reply's 3 KB). The speaker took about 300 ms to start when the reply arrived and `Cannot receive audio, buffer is full` dropped its first audio; 0.18.1 starts it as the request is heard.
 
 Configured in `firmware/esp_touch_panel.yaml` (checked with `esphome config` and unit tests only, not yet run on the device):
 
