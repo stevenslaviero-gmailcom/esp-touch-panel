@@ -17,6 +17,9 @@ constexpr uint32_t kErrorShowMs = 3000;
 // Home Assistant not answering: listening or thinking for this long becomes the error icon, so the screen can never
 // stay up for ever. Speaking has no limit: a long answer is allowed to finish.
 constexpr uint32_t kNoAnswerMs = 30000;
+// Home Assistant never reports that the pipeline is listening (it accepted the connection but ignores the request):
+// the error icon comes after this long.
+constexpr uint32_t kNoStartMs = 5000;
 
 class VoiceTracker {
  public:
@@ -61,6 +64,9 @@ class VoiceTracker {
     return true;
   }
 
+  // The pipeline reported that it is listening: Home Assistant is answering.
+  void pipeline_listening() { started_ = true; }
+
   // A tap on the Listening screen. Returns true when it cancelled a request, so the caller stops the pipeline.
   bool cancel() {
     if (stage_ == Stage::IDLE) return false;
@@ -80,6 +86,11 @@ class VoiceTracker {
         return false;
       case Stage::LISTENING:
       case Stage::THINKING:
+        if (stage_ == Stage::LISTENING && !started_ && !ending_ && since >= kNoStartMs) {
+          stage_ = Stage::ERROR;
+          since_ = now_ms;
+          return true;
+        }
         if (!ending_ && since >= kNoAnswerMs) {
           stage_ = Stage::ERROR;
           since_ = now_ms;
@@ -101,6 +112,8 @@ class VoiceTracker {
 
  private:
   bool enter_(Stage s, uint32_t now_ms) {
+    // A new request starts un-acknowledged; any later stage means the pipeline is running.
+    started_ = (s != Stage::LISTENING);
     stage_ = s;
     ending_ = false;
     since_ = now_ms;
@@ -112,6 +125,7 @@ class VoiceTracker {
   }
   Stage stage_{Stage::IDLE};
   bool ending_{false};
+  bool started_{false};
   bool muted_{false};
   uint32_t since_{0};
 };

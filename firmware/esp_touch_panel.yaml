@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.18.1"
+  fw_version: "0.18.2"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -236,6 +236,8 @@ script:
   - id: voice_listening
     then:
       - logger.log: "Voice: listening"
+      - lambda: 'id(voice).pipeline_listening();'
+
 
   # The speaker is started as soon as the request is heard, so it is running when the reply's audio arrives. Started
   # only when the reply came (as in 0.18.0) it took about 300 ms to come up, the audio that arrived meanwhile was

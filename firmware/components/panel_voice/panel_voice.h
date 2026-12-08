@@ -16,6 +16,7 @@ class PanelVoice : public Component {
   bool muted() const { return this->tracker_.muted(); }
   // Each returns true when the screen needs redrawing.
   bool start() { return this->tracker_.start(millis()); }
+  void pipeline_listening() { this->tracker_.pipeline_listening(); }
   bool thinking() { return this->tracker_.thinking(millis()); }
   bool speaking() { return this->tracker_.speaking(millis()); }
   bool error() { return this->tracker_.error(millis()); }

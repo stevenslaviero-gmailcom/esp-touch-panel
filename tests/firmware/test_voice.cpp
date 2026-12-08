@@ -83,7 +83,7 @@ int main() {
     CHECK(v.stage() == Stage::LISTENING); }
   // The listening stage times out if Home Assistant never answers, so the screen cannot stay up for ever.
   { VoiceTracker v;
-    v.start(0);
+    v.start(0); v.pipeline_listening();
     CHECK(!v.tick(kNoAnswerMs - 1));
     CHECK(v.tick(kNoAnswerMs));
     CHECK(v.stage() == Stage::ERROR); }
@@ -92,6 +92,26 @@ int main() {
     CHECK(!v.tick(1000 + kNoAnswerMs - 1));
     CHECK(v.tick(1000 + kNoAnswerMs));
     CHECK(v.stage() == Stage::ERROR); }
+  // Home Assistant accepts the connection but never starts the pipeline (for example the device is disabled there):
+  // no "listening" event within kNoStartMs is the error, long before the 30 s no-answer limit.
+  { VoiceTracker v;
+    v.start(0);
+    CHECK(!v.tick(kNoStartMs - 1));
+    CHECK(v.tick(kNoStartMs));
+    CHECK(v.stage() == Stage::ERROR); }
+  { VoiceTracker v;                        // the pipeline reported it is listening: no early error
+    v.start(0);
+    v.pipeline_listening();
+    CHECK(!v.tick(kNoStartMs));
+    CHECK(v.stage() == Stage::LISTENING);
+    CHECK(!v.tick(kNoAnswerMs - 1));
+    CHECK(v.tick(kNoAnswerMs)); }
+  { VoiceTracker v;                        // a pipeline that skips straight to thinking counts as started
+    v.start(0); v.thinking(1000);
+    CHECK(!v.tick(1000 + kNoStartMs)); }
+  { VoiceTracker v;                        // a new request starts un-acknowledged again
+    v.start(0); v.pipeline_listening(); v.cancel(); v.start(100);
+    CHECK(v.tick(100 + kNoStartMs)); }
   // Mic mute: voice does not start, and muting while a request is on screen ends it.
   { VoiceTracker v;
     v.set_muted(true);
