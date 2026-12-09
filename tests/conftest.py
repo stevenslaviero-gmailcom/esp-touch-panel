@@ -23,6 +23,7 @@ class FakePanel:
         self.status_pushes: list[dict] = []
         self.dashboard_pushes: list[dict] = []
         self.detail_pushes: list[dict] = []
+        self.timer_tile_pushes: list[dict] = []
         self.ignore_next_pushes = 0  # simulate pushes the Panel is not yet ready for
         self.connected = False
 
@@ -37,6 +38,11 @@ class FakePanel:
         """The last pushed Dashboard list: {"names": [...], "current": index}."""
         push = self.dashboard_pushes[-1]
         return {"names": list(push["names"]), "current": push["current"]}
+
+    @property
+    def timer_tile(self) -> int:
+        """The Tile number the Panel was last told to fill with the timer countdowns; 0 for none."""
+        return self.timer_tile_pushes[-1]["index"]
 
     @property
     def tiles(self) -> dict[int, dict]:
@@ -79,6 +85,15 @@ class FakePanel:
             "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
         )
 
+    async def _on_set_timer_tile(self, call: ServiceCall) -> None:
+        if self.ignore_next_pushes > 0:
+            self.ignore_next_pushes -= 1
+            return
+        self.timer_tile_pushes.append(dict(call.data))
+        self.hass.bus.async_fire(
+            "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
+        )
+
     async def _on_set_tile(self, call: ServiceCall) -> None:
         if self.ignore_next_pushes > 0:
             self.ignore_next_pushes -= 1
@@ -89,7 +104,7 @@ class FakePanel:
             "esphome.esp_touch_panel_ack", {"panel": NODE, "seq": str(call.data["seq"])}
         )
 
-    async def connect(self) -> None:
+    async def connect(self, timer_tile: bool = True) -> None:
         """The Panel (re)connects: ESPHome registers its actions as services."""
         self.disconnect()
         self.connected = True
@@ -106,6 +121,8 @@ class FakePanel:
             "esphome", f"{NODE}_set_dashboards", self._on_set_dashboards
         )
         self.hass.services.async_register("esphome", f"{NODE}_set_detail", self._on_set_detail)
+        if timer_tile:
+            self.hass.services.async_register("esphome", f"{NODE}_set_timer_tile", self._on_set_timer_tile)
         await self.hass.async_block_till_done()
 
     async def connect_old_firmware(self) -> None:
@@ -115,6 +132,10 @@ class FakePanel:
         self.hass.services.async_register("esphome", f"{NODE}_set_tile", self._on_set_tile)
         self.hass.services.async_register("esphome", f"{NODE}_set_layout", self._on_set_layout)
         await self.hass.async_block_till_done(wait_background_tasks=True)
+
+    async def connect_without_timer_tile(self) -> None:
+        """Connect a Panel whose firmware has everything but set_timer_tile (before ticket 15)."""
+        await self.connect(timer_tile=False)
 
     async def ask_for_state(self) -> None:
         """A Panel with no Tile state announces it, repeatedly, until it gets some."""
@@ -128,6 +149,7 @@ class FakePanel:
             self.hass.services.async_remove("esphome", f"{NODE}_set_status")
             self.hass.services.async_remove("esphome", f"{NODE}_set_dashboards")
             self.hass.services.async_remove("esphome", f"{NODE}_set_detail")
+            self.hass.services.async_remove("esphome", f"{NODE}_set_timer_tile")  # a no-op if never registered
             self.connected = False
 
     async def tap(self, tile: int, dashboard: int | None = None) -> None:

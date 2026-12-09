@@ -10,5 +10,5 @@
 - [ ] Several timers show and count down correctly, and cancelling one removes it
 - [ ] A finished timer plays a chime and shows a full-screen alert on any Dashboard until touched
 - [ ] The Timer Tile can be placed on any Dashboard, including the Home dashboard
-- [ ] Integration tests (fake Panel) cover timer data pushed, if the integration is involved
+- [x] Integration tests (fake Panel) cover timer data pushed, if the integration is involved
 - [ ] Verified on the device

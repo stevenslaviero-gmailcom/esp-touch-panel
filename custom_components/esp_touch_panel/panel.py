@@ -16,7 +16,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.util import dt as dt_util
 
 
-from .const import CONF_LAYOUT, CONF_NAME, CONF_PANEL_NAME, CONF_TILES, CONF_WEATHER, ROOM_PLACEHOLDER
+from .const import CONF_LAYOUT, CONF_NAME, CONF_PANEL_NAME, CONF_TILES, CONF_WEATHER, ROOM_PLACEHOLDER, TIMER_TILE
 from .layout import DETAIL_DOMAINS, PRESETS, RUN_DOMAINS, SENSOR_DOMAINS, dashboards_from_entry
 
 _LOGGER = logging.getLogger(__name__)
@@ -76,7 +76,7 @@ class PanelController:
         # quick taps on + / - build on it instead of repeating the same step.
         self._requested_setpoint: float | None = None
         self.weather: str | None = entry.options.get(CONF_WEATHER)
-        self._entities = {e for d in self.dashboards for e in d[CONF_TILES] if e}
+        self._entities = {e for d in self.dashboards for e in d[CONF_TILES] if e and e != TIMER_TILE}
         self.node: str = entry.data[CONF_PANEL_NAME].replace("-", "_")
         self._seq = 0
         self.last_acked_seq = 0
@@ -166,6 +166,9 @@ class PanelController:
         rects = [n for rect in PRESETS[self.layout] for n in rect]
         if not await self._call("set_layout", {"rects": rects}):
             return False
+        # Before the Tiles, so the Panel never shows another Dashboard's countdowns in a Tile. Firmware older than
+        # ticket 15 has no set_timer_tile: its Tiles still work (the Timer tile is then a plain "Timers" Tile).
+        await self._call("set_timer_tile", {"index": self._timer_tile_number()})
         for number, entity_id in enumerate(self.tiles, start=1):
             if not await self._call("set_tile", self._tile_payload(number, entity_id)):
                 return False
@@ -174,6 +177,10 @@ class PanelController:
         # Firmware older than ticket 08 has no set_detail: its Tiles still work without one.
         await self._call("set_detail", await self._detail_payload())
         return True
+
+    def _timer_tile_number(self) -> int:
+        """The Tile number on this Dashboard that shows the timers; 0 when there is none."""
+        return next((n for n, e in enumerate(self.tiles, start=1) if e == TIMER_TILE), 0)
 
     async def _detail_payload(self) -> dict:
         """The Detail view to show; an empty kind means the Dashboard is showing."""
@@ -368,6 +375,9 @@ class PanelController:
     def _tile_payload(self, number: int, entity_id: str | None) -> dict:
         if entity_id is None:
             return {"index": number, "label": "Not set", "value": "", "is_on": False}
+        if entity_id == TIMER_TILE:
+            # The Panel draws the countdowns itself, from the voice pipeline's timer events.
+            return {"index": number, "label": "Timers", "value": "", "is_on": False}
         state: State | None = self.hass.states.get(entity_id)
         if state is None or state.state in ("unavailable", "unknown"):
             value, is_on = "Unavailable", False
@@ -433,6 +443,8 @@ class PanelController:
             await self._call("set_status", self._status_payload())
         elif service == f"{self.node}_set_dashboards":
             await self._call("set_dashboards", self._dashboards_payload())
+        elif service == f"{self.node}_set_timer_tile":
+            await self._call("set_timer_tile", {"index": self._timer_tile_number()})
         elif service == f"{self.node}_set_detail":
             await self._call("set_detail", await self._detail_payload())
 
@@ -475,6 +487,8 @@ class PanelController:
         if str(event.data.get("dashboard", self.current)) != str(self.current):
             return
         if self.detail or not 1 <= tile <= len(self.tiles) or not (entity_id := self.tiles[tile - 1]):
+            return
+        if entity_id == TIMER_TILE:
             return
         domain = entity_id.split(".", 1)[0]
         if domain in SENSOR_DOMAINS:

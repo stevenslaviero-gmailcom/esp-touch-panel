@@ -19,10 +19,12 @@ from .const import (
     CONF_NAME,
     CONF_PANEL_NAME,
     CONF_TILES,
+    CONF_TIMER_TILE,
     CONF_WEATHER,
     DEFAULT_PANEL_NAME,
     DOMAIN,
     HOME_NAME,
+    TIMER_TILE,
 )
 from .layout import (
     DEFAULT_LAYOUT,
@@ -181,6 +183,10 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             tiles = [user_input.get(key) for key in keys]
+            # One Tile of the Dashboard can be the Timer tile (ticket 15); it replaces any entity picked for it.
+            timer = user_input.get(CONF_TIMER_TILE, "none")
+            if timer != "none" and 1 <= int(timer) <= count:
+                tiles[int(timer) - 1] = TIMER_TILE
             dashboard = {CONF_NAME: self._name, CONF_LAYOUT: self._layout, CONF_TILES: tiles}
             updated = list(self.dashboards)
             if self._editing is None:
@@ -197,8 +203,21 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         picker = selector.EntitySelector(
             selector.EntitySelectorConfig(domain=list(TILE_DOMAINS))
         )
-        schema = vol.Schema({vol.Optional(key): picker for key in keys})
-        suggested = {k: e for k, e in zip(keys, current) if e}
+        schema = vol.Schema(
+            {
+                **{vol.Optional(key): picker for key in keys},
+                vol.Optional(CONF_TIMER_TILE, default="none"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=["none", *(str(i) for i in range(1, count + 1))],
+                        translation_key="timer_tile",
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+            }
+        )
+        suggested = {k: e for k, e in zip(keys, current) if e and e != TIMER_TILE}
+        if TIMER_TILE in current:
+            suggested[CONF_TIMER_TILE] = str(current.index(TIMER_TILE) + 1)
         return self.async_show_form(
             step_id="tiles",
             data_schema=self.add_suggested_values_to_schema(schema, suggested),

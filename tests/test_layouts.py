@@ -148,7 +148,7 @@ async def test_options_flow_asks_for_one_entity_per_tile_of_the_layout(hass):
         result["flow_id"], {"name": "Home", "layout": "stacked"}
     )
 
-    assert list(result["data_schema"].schema) == ["tile_1", "tile_2"]
+    assert list(result["data_schema"].schema) == ["tile_1", "tile_2", "timer_tile"]
 
 
 async def test_a_layout_with_no_entities_is_rejected(hass):

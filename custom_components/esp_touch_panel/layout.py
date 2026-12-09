@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from .const import CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_TILES, HOME_NAME
+from .const import CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_TILES, HOME_NAME, TIMER_TILE
 
 Rect = tuple[int, int, int, int]  # col, row, cols, rows, in Cells
 
@@ -37,7 +37,7 @@ def validate(layout: str, tiles: list[str | None]) -> str | None:
         return "unknown_layout"
     if len(tiles) != len(PRESETS[layout]):
         return "wrong_tile_count"
-    if any(e and e.split(".", 1)[0] not in TILE_DOMAINS for e in tiles):
+    if any(e and e != TIMER_TILE and e.split(".", 1)[0] not in TILE_DOMAINS for e in tiles):
         return "unsupported_entity"
     if not any(tiles):
         return "no_tiles"

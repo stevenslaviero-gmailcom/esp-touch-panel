@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 24 adds the volume slider and icon ends in Quick settings. Ticket 14 adds the wake word while charging. Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 15 adds the Timer tile and the finished-timer alert. Ticket 24 adds the volume slider and icon ends in Quick settings. Ticket 14 adds the wake word while charging. Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.20.0"
+  fw_version: "0.21.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -40,7 +40,7 @@ external_components:
   - source:
       type: local
       path: components
-    components: [axp2101_battery, panel_screenshot, panel_power, panel_voice]
+    components: [axp2101_battery, panel_screenshot, panel_power, panel_voice, panel_timers]
 
 esphome:
   name: ${name}
@@ -161,6 +161,59 @@ script:
       - lambda: |-
           ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u after",
                    (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
+  # Timers (ticket 15). Timers set by voice reach the Panel as the voice_assistant's timer events (Home Assistant keeps
+  # no timer for the Panel: the Panel counts down itself, from `seconds_left` and its own 1 s tick). The Timer tile
+  # (the Tile the integration names in set_timer_tile) shows them; a finished one raises the alert until touched.
+  # The Tile's text is panel_timers' tile_text (unit tested).
+  - id: timers_refresh
+    then:
+      - lambda: |-
+          if (id(timer_tile) < 1 || id(timer_tile) > 4) return;
+          lv_obj_t *labels[] = {id(tile_1_label), id(tile_2_label), id(tile_3_label), id(tile_4_label)};
+          std::vector<esphome::panel_timers::TimerEntry> entries;
+          for (const auto &t : id(va).get_timers()) entries.push_back({t.name, t.seconds_left, t.is_active});
+          std::string text = "Timers\n" + esphome::panel_timers::tile_text(entries);
+          lv_label_set_text(labels[id(timer_tile) - 1], text.c_str());
+
+  # A finished or cancelled timer leaves the voice assistant's list just after its event: show the list as it is then.
+  - id: timers_refresh_later
+    mode: restart
+    then:
+      - delay: 250ms
+      - script.execute: timers_refresh
+
+  # Show or hide the alert from the tracker's state. A new alert wakes the screen.
+  - id: timer_alert_apply
+    then:
+      - lambda: |-
+          if (id(timer_alert_screen) == nullptr || id(timer_alert_title) == nullptr || id(timer_alert_more) == nullptr) return;
+          if (!id(timers).alert_showing()) {
+            lv_obj_add_flag(id(timer_alert_screen), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          lv_label_set_text(id(timer_alert_title), id(timers).alert_title().c_str());
+          lv_label_set_text(id(timer_alert_more), id(timers).alert_more().c_str());
+          lv_obj_remove_flag(id(timer_alert_screen), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(qs_scrim), LV_OBJ_FLAG_HIDDEN);
+          ESP_LOGI("timers", "alert up: '%s' %s", id(timers).alert_title().c_str(), id(timers).alert_more().c_str());
+          if (id(power).activity()) id(apply_power).execute();
+
+  # A touch on the alert.
+  - id: timer_alert_dismiss
+    then:
+      - lambda: |-
+          if (id(timers).dismiss_alert()) ESP_LOGI("timers", "alert dismissed");
+          id(timer_alert_apply).execute();
+
+  # Every second while the alert is up: chime (at once, then every 4 s, for 2 minutes), keeping the screen awake meanwhile.
+  - id: timer_alert_tick
+    then:
+      - lambda: |-
+          if (!id(timers).alert_showing()) return;
+          if (!id(timers).chime_due()) return;
+          if (id(power).activity()) id(apply_power).execute();   // awake while it chimes; dims after that to save battery
+          id(play_chime).execute();
+
   # The wake word (ticket 14) listens only while USB power is connected, the mic is not muted and no request is on
   # screen. Stopping is carried out by the component on its own task: until it has finished, is_running() is still
   # true and a start is ignored. So this runs from voice_apply (every change) and again every second (voice_tick), and a start that
@@ -819,6 +872,10 @@ globals:
   - id: current_dashboard
     type: int
     initial_value: "0"
+  # The Tile (1-4) that shows the timers on the Dashboard being shown, as last pushed by set_timer_tile; 0 for none.
+  - id: timer_tile
+    type: int
+    initial_value: "0"
   # Where the finger went down on a Tile, to tell a tap from a swipe that started on it.
   - id: press_x
     type: int
@@ -845,6 +902,7 @@ interval:
     then:
       - script.execute: power_tick   # dim and sleep (ticket 11)
       - script.execute: voice_tick   # the Listening screen's 2 s return (ticket 13)
+      - script.execute: timer_alert_tick   # the finished-timer alert's chime (ticket 15)
       - lambda: |-
           if (!id(media_playing) || lv_obj_has_flag(id(media_view), LV_OBJ_FLAG_HIDDEN) ||
               lv_obj_has_flag(id(media_seek), LV_OBJ_FLAG_HIDDEN) || lv_obj_has_state(id(media_seek), LV_STATE_PRESSED)) return;
@@ -1197,6 +1255,21 @@ api:
             data:
               panel: ${name}
               seq: !lambda 'return to_string(seq);'
+    # Which Tile of the Dashboard being shown holds the timer countdowns (ticket 15); 0 for none. Sent before the Tiles.
+    - action: set_timer_tile
+      variables:
+        index: int
+        seq: int
+      then:
+        - lambda: |-
+            id(timer_tile) = (index >= 1 && index <= 4) ? index : 0;
+            ESP_LOGI("timers", "set_timer_tile %d seq=%d", id(timer_tile), seq);
+        - script.execute: timers_refresh
+        - homeassistant.event:
+            event: esphome.${event_prefix}_ack
+            data:
+              panel: ${name}
+              seq: !lambda 'return to_string(seq);'
     - action: set_tile
       variables:
         index: int
@@ -1220,6 +1293,7 @@ api:
             lv_obj_t *lbl = labels[index - 1];
             std::string text = label + "\n" + value;
             lv_label_set_text(lbl, text.c_str());
+            if (index == id(timer_tile)) id(timers_refresh).execute();   // the countdowns replace the value (ticket 15)
             lv_obj_set_style_bg_color(btn, lv_color_hex(is_on ? 0xF5B83D : 0x2B2F36), 0);
             lv_obj_set_style_text_color(lbl, lv_color_hex(is_on ? 0x000000 : 0xFFFFFF), 0);
             ESP_LOGI("tiles", "set_tile %d '%s' '%s' on=%d seq=%d", index, label.c_str(), value.c_str(), is_on, seq);
@@ -1371,12 +1445,12 @@ font:
              "\U000F0928", "\U000F0925", "\U000F091F",
              "\U000F036C", "\U000F036D"]
 
-  # The Listening screen's big icon (ticket 13): microphone, microphone-off is Status bar only, dots, speaker, alert.
+  # The Listening screen's big icon (ticket 13): microphone, microphone-off is Status bar only, dots, speaker, alert. Ticket 15's timer alert uses alarm.
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_voice
     size: 160
     bpp: 4
-    glyphs: ["\U000F036C", "\U000F01D8", "\U000F057E", "\U000F05D6"]
+    glyphs: ["\U000F036C", "\U000F01D8", "\U000F057E", "\U000F05D6", "\U000F0020"]
 
   # The ends of the Quick settings sliders (ticket 24): small = low end, large = full end.
   # Small: circle-outline (brightness low), volume-low (speaker, one wave). Large: white-balance-sunny (sun), volume-high (three waves).
@@ -1505,6 +1579,19 @@ voice_assistant:
   # The fallback end of a request whose reply never reported its end (ignored when it already ended).
   on_idle:
     - script.execute: voice_reply_ended
+  # Timers set by voice (ticket 15). Having these triggers tells Home Assistant this Panel handles timers.
+  on_timer_started:
+    - script.execute: timers_refresh
+  on_timer_updated:
+    - script.execute: timers_refresh
+  on_timer_cancelled:
+    - script.execute: timers_refresh_later
+  on_timer_finished:
+    - lambda: 'id(timers).timer_finished(timer.name);'
+    - script.execute: timer_alert_apply
+    - script.execute: timers_refresh_later
+  on_timer_tick:
+    - script.execute: timers_refresh
 
 # Wake word (ticket 14): listened for only while USB power is connected (voice_apply starts and stops it). All four
 # stock models are in the firmware; the `Wake word` dropdown in Home Assistant picks which one listens ("okay nabu" by
@@ -1638,6 +1725,10 @@ panel_power:
 # Voice on demand (ticket 13): the Listening screen's stage, mic mute and the Status bar mic.
 panel_voice:
   id: voice
+
+# Timer tile and finished-timer alert (ticket 15): which finished timers the alert shows.
+panel_timers:
+  id: timers
 
 light:
   - platform: mipi_spi
@@ -2680,6 +2771,50 @@ lvgl:
                 text_font: mdi_voice
                 text: ""
                 text_color: 0x4DA3FF
+      # The finished-timer alert (ticket 15): over everything (also the Listening screen and Quick settings) until
+      # touched, with the timer's name. Below the wake shield, so a sleeping Panel's first touch only wakes it (an alert
+      # wakes the screen itself, so this is the usual case).
+      - obj:
+          id: timer_alert_screen
+          x: 0
+          y: 0
+          width: 480
+          height: 480
+          radius: 0
+          bg_color: 0x7A1F1F
+          bg_opa: COVER
+          border_width: 0
+          pad_all: 0
+          scrollable: false
+          hidden: true
+          on_release:
+            - script.execute: timer_alert_dismiss
+          widgets:
+            - label:
+                id: timer_alert_icon
+                x: 0
+                y: -40
+                align: CENTER
+                text_font: mdi_voice
+                text: "\U000F0020"
+                text_color: 0xFFFFFF
+            - label:
+                id: timer_alert_title
+                align: CENTER
+                y: 90
+                width: 400
+                long_mode: DOT
+                text_align: CENTER
+                text_font: montserrat_48
+                text: ""
+                text_color: 0xFFFFFF
+            - label:
+                id: timer_alert_more
+                align: CENTER
+                y: 150
+                text_font: montserrat_20
+                text: ""
+                text_color: 0xFFFFFF
       # While asleep this covers the whole screen. The touch that wakes the Panel goes to it, not to a Tile, and
       # it goes away when that finger lifts.
       - obj:

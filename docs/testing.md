@@ -292,6 +292,22 @@ Install **firmware 0.20.0** (boot log `ESP Touch Panel firmware 0.20.0`); the in
 - [x] **Shared level:** the chime and spoken replies get quieter and louder with the slider too, as they share the speaker (expected). Volume kept across a reboot.
 - [x] **Closing:** tapping the scrim closes Quick settings; the Panel dimming closes it.
 
+## Ticket 15 checklist (Timer tile, chime and alert)
+
+Install **firmware 0.21.0** (boot log `ESP Touch Panel firmware 0.21.0`) **and integration 0.15.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.15.0`). Copy `firmware/components/panel_timers/` (all three files) to `/config/esphome/components/panel_timers/` next to the other components, as for ticket 13. The firmware was checked with `esphome config` and the unit tests only, not compiled: if the build fails, bring back the error. In Home Assistant, Settings, Devices, ESP Touch Panel, Configure, edit a Dashboard (for example Home): the Tile form now ends with `Timer tile`; choose a Tile (say Tile 2) and save. The Panel needs the Assist pipeline from ticket 13. The log shows `timers: set_timer_tile N` when the Dashboard is pushed, and `timers: alert up: '<name>'` / `timers: alert dismissed`.
+
+- [ ] **Placing it:** that Tile shows `Timers` and `No timers`. Choose it for a Tile on another Dashboard too (and on a `One Tile filling the screen` Dashboard): it works on any Dashboard, and swiping between Dashboards shows `No timers` only on the Dashboards that have the Tile (the other Tiles are unchanged). Tapping the Timer tile does nothing.
+- [ ] **Set a timer by voice:** say "set a timer for 2 minutes" (tap the Status bar first). The reply is spoken, and the Timer tile shows `Timer  1:59`, counting down every second, on the Dashboard you are looking at (also when voice was started from another Dashboard: swipe over to it). Try a name: "set a pasta timer for 5 minutes" shows `Pasta  4:5x`.
+- [ ] **Several timers:** set two or three more (different lengths). They show soonest first, one per line. With more than three the last line says `+N more`.
+- [ ] **Cancel:** "cancel the pasta timer" removes its line at once (within a second). Cancelling the last one goes back to `No timers`.
+- [ ] **Finish:** set a 10 second timer. When it ends the Panel plays the chime and the whole screen turns dark red with an alarm icon and the timer's name. The chime repeats about every 4 seconds. Touching anywhere ends it (chime stops, the Dashboard is back), and the Timer tile no longer lists that timer.
+- [ ] **On any Dashboard, over anything:** with the alert due, be on a Dashboard without a Timer tile, then in a Detail view, then with Quick settings open, then asleep (screen dark; the alert wakes the screen) and then on the Listening screen: each time the alert shows over it. After touching, the screen you were on is still there.
+- [ ] **Two finish together:** set two 10 second timers (or one while the alert is up): the alert shows one name and `+1 more`; one touch ends both.
+- [ ] **Kept awake:** leave the alert up for a minute: the screen does not dim. The chime stops after about two minutes, the screen may then dim, but the alert stays until touched (a touch wakes it first, then a second touch dismisses it).
+- [ ] **Music:** with music playing, the chime plays over it, ducked like the voice replies, and the music comes back after the touch.
+- [ ] Touch, the Dashboards, the Screenshot and voice still work afterwards; no reboot.
+- [ ] Record anything odd (long timer names on the alert, how the Tile looks with three timers, the chime volume).
+
 ## Running the automated tests
 
 ```bash
