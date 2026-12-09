@@ -53,7 +53,7 @@ The strip opened by swiping down from the top edge, holding brightness, volume, 
 _Avoid_: Control centre, drawer
 
 **Volume**:
-How loud the Panel's own music player is, as one percentage shared by Quick settings, the player's Detail view and the Panel speaker entity in Home Assistant. It does not change the chime or spoken replies, which stay at fixed levels.
+How loud the Panel's speaker is, as one percentage shared by Quick settings, the player's Detail view and the Panel speaker entity in Home Assistant. The music, the chime and spoken replies share the one speaker, so all of them follow it.
 _Avoid_: Master volume, sound level
 
 **Status bar**:

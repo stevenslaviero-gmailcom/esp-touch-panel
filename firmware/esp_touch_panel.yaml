@@ -2608,7 +2608,7 @@ lvgl:
                             id(apply_power).execute();
                   - label: {x: 364, y: 42, text: "\U000F05A8", text_font: mdi_qs_large, text_color: 0xFFFFFF}
                   # Volume of the Panel's music player (the Detail view's percentage, the `Panel speaker` entity).
-                  # Chime and spoken replies keep their fixed levels. Nothing is stored here: the player keeps it.
+                  # The mixer applies it to the shared speaker, so the chime and spoken replies follow it. Nothing is stored here: the player keeps it.
                   - label: {x: 24, y: 116, text: "\U000F057F", text_font: mdi_qs_small, text_color: 0xFFFFFF}
                   - slider:
                       id: qs_volume

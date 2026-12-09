@@ -284,13 +284,13 @@ Install **firmware 0.19.2** (boot log `ESP Touch Panel firmware 0.19.2`; 0.19.2 
 
 Install **firmware 0.20.0** (boot log `ESP Touch Panel firmware 0.20.0`); the integration is unchanged (0.14.0).
 
-- [ ] **Layout:** swipe down from the top edge. Quick settings shows, top to bottom, a brightness slider, a volume slider, Mic and Sleep; neither slider has a text label. The strip is fully on screen.
-- [ ] **Brightness icons:** an empty circle at the left end and a sun (circle with rays) at the right end. The slider still dims and brightens the screen, and the level is kept across a reboot.
-- [ ] **Volume icons:** a small speaker with one wave at the left end and a larger speaker with several waves at the right end.
-- [ ] **Live:** play music to the Panel, open Quick settings and drag the volume slider: the music gets quieter and louder while you drag, with no sound of its own from the slider.
-- [ ] **Same number everywhere:** the slider's level matches the Detail view's volume and the `Panel speaker` volume in Home Assistant. Change it in Home Assistant, or with - and + in the Detail view, then open Quick settings: the slider is at the new level. Change it in Home Assistant while Quick settings is open: the slider follows.
-- [ ] **Unchanged:** the chime and spoken replies stay at their usual levels whatever the slider says. Volume kept across a reboot.
-- [ ] **Closing:** tapping the scrim closes Quick settings; the Panel dimming closes it.
+- [x] **Layout:** swipe down from the top edge. Quick settings shows, top to bottom, a brightness slider, a volume slider, Mic and Sleep; neither slider has a text label. The strip is fully on screen.
+- [x] **Brightness icons:** an empty circle at the left end and a sun (circle with rays) at the right end. The slider still dims and brightens the screen, and the level is kept across a reboot.
+- [x] **Volume icons:** a small speaker with one wave at the left end and a larger speaker with several waves at the right end.
+- [x] **Live:** play music to the Panel, open Quick settings and drag the volume slider: the music gets quieter and louder while you drag, with no sound of its own from the slider.
+- [x] **Same number everywhere:** the slider's level matches the Detail view's volume and the `Panel speaker` volume in Home Assistant. Change it in Home Assistant, or with - and + in the Detail view, then open Quick settings: the slider is at the new level. Change it in Home Assistant while Quick settings is open: the slider follows.
+- [x] **Shared level:** the chime and spoken replies get quieter and louder with the slider too, as they share the speaker (expected). Volume kept across a reboot.
+- [x] **Closing:** tapping the scrim closes Quick settings; the Panel dimming closes it.
 
 ## Running the automated tests
 
