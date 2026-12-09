@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.19.1"
+  fw_version: "0.19.2"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -97,8 +97,10 @@ script:
     then:
       - mixer_speaker.apply_ducking:
           id: media_in
-          decibel_reduction: 8
-          duration: 200ms
+          # Nearly silent while voice listens and speaks: at 8 dB the music still drowned the speech at high volume
+          # (half the requests ended "no text recognised", 0.19.1 log).
+          decibel_reduction: 30
+          duration: 150ms
   - id: unduck_music
     then:
       - mixer_speaker.apply_ducking:
