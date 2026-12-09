@@ -30,10 +30,10 @@ class VoiceTracker {
   bool muted() const { return muted_; }
 
   // A tap on the screen or the key press starts voice. Does nothing when the mic is muted or a request is already
-  // on screen (one that has finished and is only waiting out its 2 s does not count: a new request replaces it).
+  // on screen (one that has finished and is only waiting out its 2 s, or that is showing the error icon, does not count: a new request replaces it).
   // Returns true when the Listening screen should appear.
   bool start(uint32_t now_ms) {
-    if (muted_ || (stage_ != Stage::IDLE && !ending_)) return false;
+    if (muted_ || (stage_ != Stage::IDLE && !ending_ && stage_ != Stage::ERROR)) return false;
     return enter_(Stage::LISTENING, now_ms);
   }
 

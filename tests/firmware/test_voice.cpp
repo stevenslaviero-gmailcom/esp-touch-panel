@@ -64,6 +64,15 @@ int main() {
     CHECK(!v.tick(500 + kErrorShowMs - 1));
     CHECK(v.tick(500 + kErrorShowMs));
     CHECK(v.stage() == Stage::IDLE); }
+  // A press while the error icon is up starts a new request at once (found on the device: it was ignored for the
+  // error's 3 s, so the key seemed not to work after "no text recognised").
+  { VoiceTracker v;
+    v.start(0);
+    CHECK(v.error(500));
+    CHECK(v.start(1000));
+    CHECK(v.stage() == Stage::LISTENING);
+    CHECK(!v.tick(500 + kErrorShowMs));   // the old error's timer is gone
+    CHECK(v.stage() == Stage::LISTENING); }
   // An error can arrive from any stage, and a tap clears it at once.
   { VoiceTracker v;
     v.start(0); v.thinking(1);
