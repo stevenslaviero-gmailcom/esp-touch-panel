@@ -6,14 +6,18 @@ The slider sets the Panel's own music player volume only: the same 0 to 100% the
 
 **Blocked by:** 11 (Quick settings), 22 (the Panel as a media player)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Quick settings shows brightness, volume, Mic and Sleep in that order, with no text labels on the sliders
-- [ ] Brightness has an empty circle at the left end and a sun at the right; volume has a small one-wave speaker at the left and a larger three-wave speaker at the right
-- [ ] Dragging volume changes the music level live; it matches the Detail view's percentage and the Panel speaker entity in Home Assistant
-- [ ] The slider's position is right on opening, and follows a change made elsewhere while open
-- [ ] The chime and spoken replies follow the slider, as they share the speaker (accepted, found on the device)
-- [ ] The strip fits on screen and tapping the scrim still closes it
-- [ ] Verified on the device (checklist in `docs/testing.md`)
+- [x] Quick settings shows brightness, volume, Mic and Sleep in that order, with no text labels on the sliders
+- [x] Brightness has an empty circle at the left end and a sun at the right; volume has a small one-wave speaker at the left and a larger three-wave speaker at the right
+- [x] Dragging volume changes the music level live; it matches the Detail view's percentage and the Panel speaker entity in Home Assistant
+- [x] The slider's position is right on opening, and follows a change made elsewhere while open
+- [x] The chime and spoken replies follow the slider, as they share the speaker (accepted, found on the device)
+- [x] The strip fits on screen and tapping the scrim still closes it
+- [x] Verified on the device (checklist in `docs/testing.md`)
 
 Versions: firmware MINOR bump to 0.20.0 (integration unchanged, 0.14.0), floor raised in `tests/test_versions.py`.
+
+## Comments
+
+Verified on the device (firmware 0.20.0, checklist in `docs/testing.md`). The volume is the speaker's overall level, so the chime and spoken replies follow it (accepted; a music-only level would need software gain on the music input).
