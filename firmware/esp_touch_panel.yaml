@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 14 adds the wake word while charging. Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 24 adds the volume slider and icon ends in Quick settings. Ticket 14 adds the wake word while charging. Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.19.2"
+  fw_version: "0.20.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -433,8 +433,19 @@ script:
     then:
       - lambda: |-
           lv_slider_set_value(id(qs_brightness), id(power).user_percent(), LV_ANIM_OFF);
+          lv_slider_set_value(id(qs_volume), (int) lroundf(id(panel_player).volume * 100.0f), LV_ANIM_OFF);
           lv_obj_remove_flag(id(qs_scrim), LV_OBJ_FLAG_HIDDEN);
           ESP_LOGI("power", "quick settings opened");
+
+  # The player's volume changed (here, the Detail view or Home Assistant): the open Quick settings follows, unless
+  # the finger is on the slider. A slider that is not built yet, or hidden, is left alone.
+  - id: qs_volume_sync
+    then:
+      - lambda: |-
+          if (id(qs_volume) == nullptr || id(qs_scrim) == nullptr) return;
+          if (lv_obj_has_flag(id(qs_scrim), LV_OBJ_FLAG_HIDDEN)) return;
+          if (lv_obj_has_state(id(qs_volume), LV_STATE_PRESSED)) return;
+          lv_slider_set_value(id(qs_volume), (int) lroundf(id(panel_player).volume * 100.0f), LV_ANIM_OFF);
 
   - id: close_quick_settings
     then:
@@ -1367,6 +1378,19 @@ font:
     bpp: 4
     glyphs: ["\U000F036C", "\U000F01D8", "\U000F057E", "\U000F05D6"]
 
+  # The ends of the Quick settings sliders (ticket 24): small = low end, large = full end.
+  # Small: circle-outline (brightness low), volume-low (speaker, one wave). Large: white-balance-sunny (sun), volume-high (three waves).
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_qs_small
+    size: 24
+    bpp: 4
+    glyphs: ["\U000F0766", "\U000F057F"]
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_qs_large
+    size: 36
+    bpp: 4
+    glyphs: ["\U000F05A8", "\U000F057E"]
+
   # The charging bolt drawn over the battery, taller than it: a yellow bolt on a larger black one, which
   # reads as a black outline.
   # The house for the Home dot in the Dashboard bar.
@@ -1528,6 +1552,9 @@ media_player:
     # Below this the speaker is inaudible. The player's 0 to 100% slider is stretched over min..max, so 0% is the quietest
     # audible level and 100% the loudest clean one.
     volume_min: 0.3
+    # Quick settings' volume slider follows changes made elsewhere (ticket 24).
+    on_state:
+      - script.execute: qs_volume_sync
     media_pipeline:
       speaker: media_in
       sources: [sendspin_source]
@@ -2521,8 +2548,9 @@ lvgl:
   # so neither appears in it.
   top_layer:
     widgets:
-      # Quick settings: a strip with the brightness slider and Sleep, over a dimmed scrim. Tapping the scrim
-      # closes it, and it closes by itself when the Panel dims.
+      # Quick settings: a strip with the brightness and volume sliders, Mic and Sleep, over a dimmed scrim. Each
+      # slider has an icon at each end and no text. Tapping the scrim closes it, and it closes by itself when the
+      # Panel dims.
       - obj:
           id: qs_scrim
           x: 0
@@ -2544,7 +2572,7 @@ lvgl:
                 x: 32
                 y: 56
                 width: 416
-                height: 240
+                height: 310
                 radius: 18
                 bg_color: 0x2B2F36
                 bg_opa: COVER
@@ -2552,16 +2580,13 @@ lvgl:
                 pad_all: 0
                 scrollable: false
                 widgets:
-                  - label:
-                      x: 24
-                      y: 16
-                      text: "Brightness"
-                      text_color: 0xFFFFFF
+                  # Brightness: empty circle (low), slider, sun (full).
+                  - label: {x: 24, y: 48, text: "\U000F0766", text_font: mdi_qs_small, text_color: 0xFFFFFF}
                   - slider:
                       id: qs_brightness
-                      x: 24
-                      y: 62
-                      width: 368
+                      x: 68
+                      y: 56
+                      width: 280
                       height: 8
                       min_value: 5
                       max_value: 100
@@ -2581,11 +2606,38 @@ lvgl:
                             // Not saved on release: that event did not reliably arrive after a drag (0.17.0).
                             id(user_brightness) = id(power).user_percent();
                             id(apply_power).execute();
+                  - label: {x: 364, y: 42, text: "\U000F05A8", text_font: mdi_qs_large, text_color: 0xFFFFFF}
+                  # Volume of the Panel's music player (the Detail view's percentage, the `Panel speaker` entity).
+                  # Chime and spoken replies keep their fixed levels. Nothing is stored here: the player keeps it.
+                  - label: {x: 24, y: 116, text: "\U000F057F", text_font: mdi_qs_small, text_color: 0xFFFFFF}
+                  - slider:
+                      id: qs_volume
+                      x: 68
+                      y: 124
+                      width: 280
+                      height: 8
+                      min_value: 0
+                      max_value: 100
+                      value: 40
+                      ext_click_area: 22
+                      bg_color: 0x6B7280
+                      bg_opa: COVER
+                      indicator:
+                        bg_color: 0xFFFFFF
+                      knob:
+                        bg_color: 0xFFFFFF
+                        pad_all: 7
+                      on_value:
+                        - lambda: |-
+                            auto call = id(panel_player).make_call();
+                            call.set_volume(lv_slider_get_value(id(qs_volume)) / 100.0f);
+                            call.perform();
+                  - label: {x: 364, y: 110, text: "\U000F057E", text_font: mdi_qs_large, text_color: 0xFFFFFF}
                   # Mic mute (ticket 13): the same as the `Mic mute` switch in Home Assistant.
                   - button:
                       id: qs_mic
                       x: 24
-                      y: 104
+                      y: 172
                       width: 368
                       height: 54
                       styles: tile_style
@@ -2596,7 +2648,7 @@ lvgl:
                   - button:
                       id: qs_sleep
                       x: 24
-                      y: 170
+                      y: 238
                       width: 368
                       height: 54
                       styles: tile_style

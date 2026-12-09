@@ -49,8 +49,12 @@ The part of the screen clear of the rounded display corners, within which text a
 _Avoid_: Margin, padding
 
 **Quick settings**:
-The strip opened by swiping down from the top edge, holding brightness, mic mute and sleep.
+The strip opened by swiping down from the top edge, holding brightness, volume, mic mute and sleep.
 _Avoid_: Control centre, drawer
+
+**Volume**:
+How loud the Panel's own music player is, as one percentage shared by Quick settings, the player's Detail view and the Panel speaker entity in Home Assistant. It does not change the chime or spoken replies, which stay at fixed levels.
+_Avoid_: Master volume, sound level
 
 **Status bar**:
 The thin strip along the top of the screen showing Panel-wide information such as battery, time and weather.
