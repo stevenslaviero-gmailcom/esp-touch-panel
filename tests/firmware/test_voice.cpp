@@ -1,5 +1,6 @@
 // Unit tests for the Listening screen logic (run by tests/firmware/test_voice.py).
 #include <cstdio>
+#include <string>
 #include "voice_logic.h"
 
 using namespace esphome::panel_voice;
@@ -164,9 +165,27 @@ int main() {
     v.start(0);
     CHECK(v.speaking(1));
     CHECK(v.stage() == Stage::SPEAKING); }
-  // The Status bar mic: a plain mic while the mic is not muted, mic-off only when it is muted.
-  CHECK(status_mic_on(false));
-  CHECK(!status_mic_on(true));
+  // Wake word (ticket 14): listened for only while USB power is connected, the mic is not muted and no request is on
+  // screen (the pipeline is using the microphone then).
+  CHECK(wake_word_wanted(true, false, false));
+  CHECK(!wake_word_wanted(false, false, false));   // on battery: off
+  CHECK(!wake_word_wanted(true, true, false));     // muted: off
+  CHECK(!wake_word_wanted(true, false, true));     // a request is on screen: paused
+  CHECK(!wake_word_wanted(false, true, true));
+  // The Status bar mic: mic while the wake word listens, mic-off (grey) on battery, mic-off (red) when muted.
+  CHECK(status_mic_icon(false, true) == MicIcon::MIC);
+  CHECK(status_mic_icon(false, false) == MicIcon::MIC_OFF);
+  CHECK(status_mic_icon(true, true) == MicIcon::MIC_OFF_MUTED);
+  CHECK(status_mic_icon(true, false) == MicIcon::MIC_OFF_MUTED);
+  // The wake word dropdown: the stock models, "okay nabu" first and the default; anything unknown falls back to it.
+  CHECK(kWakeWordCount == 4);
+  CHECK(std::string(kWakeWords[0]) == "okay nabu");
+  CHECK(wake_word_index("okay nabu") == 0);
+  CHECK(wake_word_index("hey jarvis") == 1);
+  CHECK(wake_word_index("hey mycroft") == 2);
+  CHECK(wake_word_index("alexa") == 3);
+  CHECK(wake_word_index("") == 0);
+  CHECK(wake_word_index("computer") == 0);
 
   if (failures) { printf("%d failure(s)\n", failures); return 1; }
   printf("ok\n");

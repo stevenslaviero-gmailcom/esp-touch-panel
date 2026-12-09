@@ -73,7 +73,7 @@ A full-screen icon that replaces the Dashboard from the moment the Wake word (or
 _Avoid_: Overlay, voice popup
 
 **Wake word**:
-The spoken phrase that starts voice capture; only listened for while the Panel is charging.
+The spoken phrase that starts voice capture; only listened for while the Panel is charging (USB power connected). The owner picks it from the stock models in a dropdown on the Panel's device in Home Assistant; "okay nabu" is the default.
 _Avoid_: Hotword, trigger phrase
 
 **Screenshot**:

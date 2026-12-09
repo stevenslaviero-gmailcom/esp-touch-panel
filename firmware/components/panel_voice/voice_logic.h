@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 
 namespace esphome {
 namespace panel_voice {
@@ -130,8 +131,31 @@ class VoiceTracker {
   uint32_t since_{0};
 };
 
-// The Status bar's mic icon: a plain mic while the mic is not muted, mic-off (drawn red) only when it is muted.
-inline bool status_mic_on(bool muted) { return !muted; }
+// The Status bar's mic icon (ticket 14): a mic while the wake word listens, a grey mic-off on battery (voice starts by
+// touch or key), a red mic-off when muted.
+enum class MicIcon { MIC, MIC_OFF, MIC_OFF_MUTED };
+inline MicIcon status_mic_icon(bool muted, bool wake_listening) {
+  if (muted) return MicIcon::MIC_OFF_MUTED;
+  return wake_listening ? MicIcon::MIC : MicIcon::MIC_OFF;
+}
+
+// The wake word is listened for only while USB power is connected (saves the battery), the mic is not muted, and no
+// request is on screen (the pipeline is using the microphone then; listening resumes when the screen goes).
+inline bool wake_word_wanted(bool usb_power, bool muted, bool request_showing) {
+  return usb_power && !muted && !request_showing;
+}
+
+// The stock open wake word models, as the dropdown in Home Assistant offers them. The first is the default. The
+// order is the order of the models in the firmware's micro_wake_word block.
+constexpr int kWakeWordCount = 4;
+constexpr const char *kWakeWords[kWakeWordCount] = {"okay nabu", "hey jarvis", "hey mycroft", "alexa"};
+
+// The model a dropdown option names; anything unknown (an option removed in a later version) is the default.
+inline int wake_word_index(const char *option) {
+  for (int i = 0; i < kWakeWordCount; i++)
+    if (option != nullptr && std::strcmp(option, kWakeWords[i]) == 0) return i;
+  return 0;
+}
 
 }  // namespace panel_voice
 }  // namespace esphome

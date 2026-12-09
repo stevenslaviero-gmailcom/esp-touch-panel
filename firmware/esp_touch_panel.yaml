@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 14 adds the wake word while charging. Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.18.5"
+  fw_version: "0.19.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -159,6 +159,18 @@ script:
       - lambda: |-
           ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u after",
                    (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
+  # The wake word (ticket 14) listens only while USB power is connected, the mic is not muted and no request is on
+  # screen. Stopping is carried out by the component on its own task: until it has finished, is_running() is still
+  # true and a start is ignored. So this runs from voice_apply (every change) and again every second (voice_tick), and a start that
+  # was dropped is simply asked for again.
+  - id: wake_sync
+    then:
+      - lambda: |-
+          bool want = id(voice).wake_wanted();
+          if (want && !id(wake).is_running()) id(wake).start();
+          if (!want && id(wake).is_running()) id(wake).stop();
+          id(voice).set_wake_listening(want);   // voice_apply draws the Status bar mic from it
+
   # Voice on demand (ticket 13). The Listening screen's stage is kept by panel_voice (unit tested); these scripts
   # carry the pipeline's events into it and draw the result. The screen replaces the Dashboard from the tap or key
   # press until 2 s after the reply, and a tap on it cancels.
@@ -166,6 +178,7 @@ script:
     then:
       - lambda: |-
           using esphome::panel_voice::Stage;
+          id(wake_sync).execute();
           // The restored Mic mute switch can run this before LVGL has built the widgets; the boot step draws it again.
           if (id(listen_screen) == nullptr || id(listen_icon) == nullptr || id(status_mic) == nullptr ||
               id(qs_mic_label) == nullptr || id(qs_scrim) == nullptr) return;
@@ -191,10 +204,14 @@ script:
             // A request in progress keeps the Panel awake, so the screen does not dim mid-answer.
             if (id(power).activity()) id(apply_power).execute();
           }
-          // The Status bar mic: a plain white mic, or a red mic-off when muted.
-          lv_label_set_text(id(status_mic), id(voice).status_mic_on() ? "\U000F036C" : "\U000F036D");
+          // The Status bar mic: a white mic while the wake word listens, a grey mic-off on battery (touch or key
+          // starts voice), a red mic-off when muted.
+          using esphome::panel_voice::MicIcon;
+          MicIcon mi = id(voice).mic_icon();
+          lv_label_set_text(id(status_mic), mi == MicIcon::MIC ? "\U000F036C" : "\U000F036D");
           lv_label_set_text(id(qs_mic_label), id(voice).muted() ? "Mic muted" : "Mic on");
-          lv_obj_set_style_text_color(id(status_mic), id(voice).muted() ? lv_color_hex(0xFF6B6B) : lv_color_hex(0xFFFFFF), 0);
+          lv_obj_set_style_text_color(id(status_mic),
+              lv_color_hex(mi == MicIcon::MIC ? 0xFFFFFF : (mi == MicIcon::MIC_OFF ? 0x8A8A8A : 0xFF6B6B)), 0);
 
   # The speaker side of a request ends: the voice speaker (started early, and not stopped by the pipeline when no
   # reply plays) is stopped, music comes back up, and the amplifier goes off unless music or the chime still need
@@ -209,6 +226,23 @@ script:
             lambda: 'return id(panel_player).state != media_player::MEDIA_PLAYER_STATE_PLAYING && !id(play_chime).is_running();'
           then:
             - switch.turn_off: amp_enable
+
+  # The Wake word dropdown changed (or was restored at boot): only the chosen model listens. The detector is stopped
+  # and started again so the change is picked up at once.
+  - id: wake_model_apply
+    parameters:
+      option: string
+    then:
+      - lambda: |-
+          int idx = esphome::panel_voice::PanelVoice::wake_word_index(option.c_str());
+          ESP_LOGI("voice", "wake word: %s", esphome::panel_voice::kWakeWords[idx]);
+          idx == 0 ? id(ww_okay_nabu).enable() : id(ww_okay_nabu).disable();
+          idx == 1 ? id(ww_hey_jarvis).enable() : id(ww_hey_jarvis).disable();
+          idx == 2 ? id(ww_hey_mycroft).enable() : id(ww_hey_mycroft).disable();
+          idx == 3 ? id(ww_alexa).enable() : id(ww_alexa).disable();
+          if (id(wake).is_running()) id(wake).stop();
+      - delay: 500ms
+      - script.execute: voice_apply
 
   # A tap on the Status bar or a gap, or the key. Does nothing when muted or a request is already on screen.
   - id: voice_start
@@ -236,7 +270,7 @@ script:
                   - script.execute: voice_error
 
   # The pipeline is listening. The screen already shows it (voice_start); a request that this Panel did not start,
-  # such as one from Home Assistant, is not shown (the wake word of ticket 14 will start through voice_start).
+  # such as one from Home Assistant, is not shown (the wake word starts through voice_start).
   - id: voice_listening
     then:
       - logger.log: "Voice: listening"
@@ -293,6 +327,7 @@ script:
   # Once a second: the 2 s return to the Dashboard, and the error for a Home Assistant that never answers.
   - id: voice_tick
     then:
+      - script.execute: wake_sync
       - lambda: |-
           if (id(voice).tick()) {
             id(voice_apply).execute();
@@ -689,6 +724,14 @@ script:
   # Nothing is shown when no battery is fitted.
   - id: update_battery
     then:
+      # Plugging in or unplugging switches the wake word on or off (ticket 14), no reboot.
+      - lambda: |-
+          bool usb = id(battery_usb).state;
+          if (usb != id(voice).usb_power()) {
+            ESP_LOGI("voice", "usb power=%d free_internal=%u", (int) usb, (unsigned) esp_get_free_internal_heap_size());
+            id(voice).set_usb_power(usb);
+            id(voice_apply).execute();
+          }
       - lambda: |-
           float pct = id(battery_pct).state;
           lv_obj_t *parts[] = {id(status_battery_body), id(status_battery_nub), id(status_battery_fill),
@@ -1437,6 +1480,31 @@ voice_assistant:
   on_idle:
     - script.execute: voice_reply_ended
 
+# Wake word (ticket 14): listened for only while USB power is connected (voice_apply starts and stops it). All four
+# stock models are in the firmware; the `Wake word` dropdown in Home Assistant picks which one listens ("okay nabu" by
+# default). It shares the microphone with the voice assistant and is paused while a request is on screen.
+micro_wake_word:
+  id: wake
+  microphone: mic
+  stop_after_detection: true
+  models:
+    - model: okay_nabu
+      id: ww_okay_nabu
+    - model: hey_jarvis
+      id: ww_hey_jarvis
+    - model: hey_mycroft
+      id: ww_hey_mycroft
+    - model: alexa
+      id: ww_alexa
+  on_wake_word_detected:
+    - logger.log:
+        format: "Wake word: %s"
+        args: ['wake_word.c_str()']
+        level: INFO
+    - script.execute: voice_start
+    # The detector stops itself after a detection; wake_sync (every second) starts it again when the rule allows.
+    - script.execute: voice_apply
+
 # The Panel as a Sendspin player (ticket 22, ADR 0006): Music Assistant 2.11.0b4+ finds it by mDNS and streams to
 # it. Experimental in ESPHome 2026.11.1. 16 kHz to match voice; FLAC and PCM only (Opus needs 48 kHz).
 sendspin:
@@ -1517,6 +1585,21 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
     entity_category: config
+
+select:
+  # The wake word (ticket 14): the stock open models. Kept across reboots.
+  - platform: template
+    name: Wake word
+    id: wake_word_select
+    options: ["okay nabu", "hey jarvis", "hey mycroft", "alexa"]
+    initial_option: "okay nabu"
+    optimistic: true
+    restore_value: true
+    entity_category: config
+    on_value:
+      - script.execute:
+          id: wake_model_apply
+          option: !lambda 'return x;'
 
 # Screen power (ticket 11): the display brightness is a light (not shown in Home Assistant), driven by the
 # power state. Brightness is set by SPI command 0x51 on the CO5300.
@@ -1671,7 +1754,7 @@ lvgl:
                   x: -60
                   text: ""
                   text_color: 0xFF6B6B
-              # Mic state (ticket 13): a plain mic, or a red mic-off when muted.
+              # Mic state (tickets 13, 14): a mic while the wake word listens, a grey mic-off on battery, a red mic-off when muted.
               - label:
                   id: status_mic
                   align: CENTER
