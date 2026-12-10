@@ -347,11 +347,11 @@ Install **integration 0.18.0** (copy `custom_components/esp_touch_panel/` and re
 
 Install **integration 0.19.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.19.0`). The firmware is unchanged (0.22.0). You need two to-do lists, and ideally a second Panel entry (or skip that item).
 
-- [ ] **Another entity called "list":** add the alias `list` yourself to one to-do list (Settings, Entities, the entity, Voice assistants, Add alias). On a different to-do list, Configure, Voice list, pick it and save. The picker shows an error naming the entity that has `list`; nothing changed on either entity.
-- [ ] **Previous choice intact:** with a Voice list already chosen, make a refused choice as above. The earlier list still has the alias `list` and the exposure, and the options still show it.
-- [ ] **Re-choosing:** open Voice list on a Panel that already holds a list, pick the same list and save: no error.
-- [ ] **Another Panel:** with a second Panel entry on a different list, choosing a different list shows an error naming the first Panel's list; nothing changed.
-- [ ] Record anything odd.
+- [x] **Another entity called "list":** add the alias `list` yourself to one to-do list (Settings, Entities, the entity, Voice assistants, Add alias). On a different to-do list, Configure, Voice list, pick it and save. The picker shows an error naming the entity that has `list`; nothing changed on either entity.
+- [x] **Previous choice intact:** with a Voice list already chosen, make a refused choice as above. The earlier list still has the alias `list` and the exposure, and the options still show it.
+- [x] **Re-choosing:** open Voice list on a Panel that already holds a list, pick the same list and save: no error.
+- [x] **Another Panel:** with a second Panel entry on a different list, choosing a different list shows an error naming the first Panel's list; nothing changed. Skipped on the device (needs a second Panel); covered by the automated test.
+- [x] Record anything odd.
 
 ## Running the automated tests
 
