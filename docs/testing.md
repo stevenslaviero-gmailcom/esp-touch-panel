@@ -324,13 +324,13 @@ Install **firmware 0.22.0** (boot log `ESP Touch Panel firmware 0.22.0`) **and i
 
 Install **integration 0.17.1** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.17.1`). The firmware is unchanged (0.22.0). You need a to-do list in Home Assistant (for example `todo.shopping_list`). Saying "put milk on the list" is tickets 27 and 28, not checked here; releasing the list again is ticket 26.
 
-- [ ] **The menu:** Settings, Devices, ESP Touch Panel, Configure now lists `Voice list (the to-do list "list" means)` after the weather entry. Its picker offers only to-do lists, and saving it empty is fine.
-- [ ] **Choosing:** pick your to-do list and save. In Settings, Voice assistants, Expose, the list is exposed to Assist; in the entity's settings, Voice assistants, Aliases, it has the alias `list` next to any aliases it had before. It does not have `shopping list`.
-- [ ] **Your own settings are kept:** an alias you had added stays; if you had exposed the list yourself before, it is still exposed and nothing about it changed.
-- [ ] **Saving again:** open Configure, Voice list, save the same list again, and restart Home Assistant: the aliases do not gain a second `list`.
-- [ ] **Other options kept:** after choosing, the Dashboards and the weather entity are as before; changing the weather or a Dashboard keeps the Voice list.
-- [ ] **A deleted list:** choose a list, then remove that to-do integration and restart: the Panel still loads and the log says `Voice list todo.... is not in the entity registry`.
-- [ ] Record anything odd.
+- [x] **The menu:** Settings, Devices, ESP Touch Panel, Configure now lists `Voice list (the to-do list "list" means)` after the weather entry. Its picker offers only to-do lists, and saving it empty is fine.
+- [x] **Choosing:** pick your to-do list and save. In Settings, Voice assistants, Expose, the list is exposed to Assist; in the entity's settings, Voice assistants, Aliases, it has the alias `list` next to any aliases it had before. It does not have `shopping list`.
+- [x] **Your own settings are kept:** an alias you had added stays; if you had exposed the list yourself before, it is still exposed and nothing about it changed.
+- [x] **Saving again:** open Configure, Voice list, save the same list again, and restart Home Assistant: the aliases do not gain a second `list`.
+- [x] **Other options kept:** after choosing, the Dashboards and the weather entity are as before; changing the weather or a Dashboard keeps the Voice list.
+- [x] **A deleted list:** choose a list, then remove that to-do integration and restart: the Panel still loads and the log says `Voice list todo.... is not in the entity registry`.
+- [x] Record anything odd.
 
 ## Running the automated tests
 

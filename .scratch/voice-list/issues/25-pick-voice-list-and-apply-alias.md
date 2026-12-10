@@ -4,16 +4,21 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The options menu has a Voice list entry whose picker offers only to-do entities, and leaving it empty is fine
-- [ ] Choosing a list adds the alias "list" and the Assist exposure to that entity, keeping existing aliases
-- [ ] An exposure the owner already set is neither claimed nor altered; the integration records only what it added
-- [ ] Choosing the same list again, or reloading the integration, changes nothing and does not duplicate the alias
-- [ ] "shopping list" is never added as an alias
-- [ ] Saving the Voice list keeps the Dashboards and weather options, and saving them keeps the Voice list
-- [ ] A missing to-do entity does not stop setup (log line only)
-- [ ] The choice survives a Home Assistant restart
-- [ ] Strings and English translation for the new menu entry and step
-- [ ] Integration tests drive the options flow and assert on the to-do entity's aliases and Assist exposure (real registries, fake to-do entities)
-- [ ] Integration version minor bump and the floor in `tests/test_versions.py` raised, per `docs/versioning.md`; firmware unchanged
+- [x] The options menu has a Voice list entry whose picker offers only to-do entities, and leaving it empty is fine
+- [x] Choosing a list adds the alias "list" and the Assist exposure to that entity, keeping existing aliases
+- [x] An exposure the owner already set is neither claimed nor altered; the integration records only what it added
+- [x] Choosing the same list again, or reloading the integration, changes nothing and does not duplicate the alias
+- [x] "shopping list" is never added as an alias
+- [x] Saving the Voice list keeps the Dashboards and weather options, and saving them keeps the Voice list
+- [x] A missing to-do entity does not stop setup (log line only)
+- [x] The choice survives a Home Assistant restart
+- [x] Strings and English translation for the new menu entry and step
+- [x] Integration tests drive the options flow and assert on the to-do entity's aliases and Assist exposure (real registries, fake to-do entities)
+- [x] Integration version minor bump and the floor in `tests/test_versions.py` raised, per `docs/versioning.md`; firmware unchanged
+- [x] Verified on the device (integration 0.17.1: "Ticket 25 checklist" in `docs/testing.md`)
+
+## Comments
+
+Closed after the owner confirmed it on the device (integration 0.17.1, firmware unchanged at 0.22.0). 0.17.0 crashed setup on a to-do entity whose aliases hold the computed-name marker newer Home Assistant keeps there; fixed in 0.17.1. Known limit until ticket 26: changing the Voice list leaves the alias and exposure on the old list.
