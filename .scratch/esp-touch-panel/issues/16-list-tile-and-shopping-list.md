@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] The List Tile shows the open items of a chosen to-do list
-- [ ] The Detail view lists items and ticking one marks it done in Home Assistant
-- [ ] Saying that something should be added to the shopping list adds it, and it appears on the Panel
-- [ ] Changes made elsewhere update the Tile and Detail view
-- [ ] Integration tests (fake Panel) cover list data and tick calls
-- [ ] Verified on the device
+- [x] The List Tile shows the open items of a chosen to-do list
+- [x] The Detail view lists items and ticking one marks it done in Home Assistant
+- [ ] Saying that something should be added to the shopping list adds it, and it appears on the Panel (the voice half is the Voice list, tickets 25 to 28)
+- [x] Changes made elsewhere update the Tile and Detail view (when the number of open items changes: an item renamed in place does not change the entity's state, so it shows at the next change)
+- [x] Integration tests (fake Panel) cover list data and tick calls (`tests/test_list_tile.py`)
+- [ ] Verified on the device (firmware 0.22.0, integration 0.16.0: "Ticket 16 checklist" in `docs/testing.md`)

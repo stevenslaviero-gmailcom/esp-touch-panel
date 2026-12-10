@@ -27,7 +27,8 @@ MAX_DASHBOARDS = 8
 TOGGLE_DOMAINS = ("light", "switch", "input_boolean", "fan")  # tap toggles
 SENSOR_DOMAINS = ("sensor",)  # shows a value; tap does nothing
 RUN_DOMAINS = ("scene", "script")  # tap runs it
-DETAIL_DOMAINS = ("climate", "media_player", "weather")  # tap opens a Detail view
+LIST_DOMAINS = ("todo",)  # a List tile: shows the open items; tap opens the list to tick them off
+DETAIL_DOMAINS = ("climate", "media_player", "weather", *LIST_DOMAINS)  # tap opens a Detail view
 TILE_DOMAINS = (*TOGGLE_DOMAINS, *SENSOR_DOMAINS, *RUN_DOMAINS, *DETAIL_DOMAINS)
 
 

@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 15 adds the Timer tile and the finished-timer alert. Ticket 24 adds the volume slider and icon ends in Quick settings. Ticket 14 adds the wake word while charging. Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 16 adds the List tile's Detail view (the to-do list, ticked off by touch). Ticket 15 adds the Timer tile and the finished-timer alert. Ticket 24 adds the volume slider and icon ends in Quick settings. Ticket 14 adds the wake word while charging. Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.21.0"
+  fw_version: "0.22.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -419,6 +419,13 @@ script:
               id(mode_1), id(mode_2), id(mode_3), id(mode_4), id(mode_5), id(mode_6)};
           lv_obj_set_style_opa(id(detail_view), offline ? LV_OPA_40 : LV_OPA_COVER, 0);
           lv_obj_set_style_opa(id(media_view), offline ? LV_OPA_40 : LV_OPA_COVER, 0);
+          lv_obj_set_style_opa(id(todo_view), offline ? LV_OPA_40 : LV_OPA_COVER, 0);
+          lv_obj_t *todo_controls[] = {id(todo_back), id(todo_row_1), id(todo_row_2), id(todo_row_3),
+              id(todo_row_4), id(todo_row_5), id(todo_row_6)};
+          for (lv_obj_t *btn : todo_controls) {
+            if (offline) lv_obj_remove_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+            else lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+          }
           lv_obj_t *media_controls[] = {id(media_back), id(media_prev), id(media_play), id(media_next),
               id(media_minus), id(media_plus), id(media_seek)};
           for (lv_obj_t *btn : media_controls) {
@@ -1014,6 +1021,9 @@ api:
     # draggable when `seekable`); Prev / Play-Pause / Next from `modes`; the volume (`setpoint`, percent, empty
     # for none) with - and +. A weather entity (kind `weather`) shows `status` (the condition) and `setpoint` + `unit`
     # (the temperature) with no arc, and one line per day of `forecast` below, on a background drawn for `condition`.
+    # A to-do list (kind `todo`, ticket 16) has its own view (`todo_view`): `title` (the list's name), `status` ("3 to do", or
+    # "All done" / "Unavailable" shown large when `items` is empty), one row per open item in `items` (up to six) that sends
+    # `tick` with the row's index when touched, and `note` ("+3 more") under the rows.
     - action: set_detail
       variables:
         kind: string
@@ -1039,6 +1049,7 @@ api:
         seekable: bool
         forecast: string[]
         condition: string
+        items: string[]
         seq: int
       then:
         - script.execute:
@@ -1047,6 +1058,27 @@ api:
         - lambda: |-
             bool media = kind == "media_player";
             bool weather = kind == "weather";
+            bool todo = kind == "todo";
+            if (todo) {
+              lv_label_set_text(id(todo_title), title.c_str());
+              lv_label_set_text(id(todo_status), items.empty() ? "" : status.c_str());
+              lv_label_set_text(id(todo_empty), items.empty() ? status.c_str() : "");
+              lv_label_set_text(id(todo_note), note.c_str());
+              lv_obj_t *rows[] = {id(todo_row_1), id(todo_row_2), id(todo_row_3), id(todo_row_4), id(todo_row_5), id(todo_row_6)};
+              lv_obj_t *row_labels[] = {id(todo_row_1_label), id(todo_row_2_label), id(todo_row_3_label),
+                                        id(todo_row_4_label), id(todo_row_5_label), id(todo_row_6_label)};
+              for (int i = 0; i < 6; i++) {
+                if (i < (int) items.size()) {
+                  lv_label_set_text(row_labels[i], items[i].c_str());
+                  lv_obj_remove_flag(rows[i], LV_OBJ_FLAG_HIDDEN);
+                } else {
+                  lv_obj_add_flag(rows[i], LV_OBJ_FLAG_HIDDEN);
+                }
+              }
+              lv_obj_remove_flag(id(todo_view), LV_OBJ_FLAG_HIDDEN);
+            } else {
+              lv_obj_add_flag(id(todo_view), LV_OBJ_FLAG_HIDDEN);
+            }
             id(draw_weather_scene)->execute(weather ? condition : std::string(""));
             if (media) lv_obj_remove_flag(id(media_view), LV_OBJ_FLAG_HIDDEN);
             else lv_obj_add_flag(id(media_view), LV_OBJ_FLAG_HIDDEN);
@@ -1131,7 +1163,7 @@ api:
                 id(album_art)->update();
               }
             }
-            if (kind.empty() || media) {
+            if (kind.empty() || media || todo) {
               lv_obj_add_flag(id(detail_view), LV_OBJ_FLAG_HIDDEN);
             } else {
               lv_obj_remove_flag(id(detail_view), LV_OBJ_FLAG_HIDDEN);
@@ -1214,9 +1246,9 @@ api:
               }
             }
             if (media) id(update_media_times).execute();
-            ESP_LOGI("detail", "set_detail kind='%s' title='%s' setpoint='%s' status='%s' active=%d current=%s%.1f modes=%d forecast=%d seq=%d",
+            ESP_LOGI("detail", "set_detail kind='%s' title='%s' setpoint='%s' status='%s' active=%d current=%s%.1f modes=%d forecast=%d items=%d seq=%d",
                      kind.c_str(), title.c_str(), setpoint.c_str(), status.c_str(), (int) active,
-                     has_current ? "" : "none:", current, (int) modes.size(), (int) forecast.size(), seq);
+                     has_current ? "" : "none:", current, (int) modes.size(), (int) forecast.size(), (int) items.size(), seq);
         - homeassistant.event:
             event: esphome.${event_prefix}_ack
             data:
@@ -2399,6 +2431,278 @@ lvgl:
                         id: detail_event
                         action: mode
                         index: 5
+
+        # To-do list view (ticket 16): the open items of a List tile's list as rows to tick off by touch. Same place and size as the Detail view; hidden unless a list is open.
+        - obj:
+            id: todo_view
+            x: ${grid_x}
+            y: ${grid_y}
+            width: 464
+            height: 392
+            radius: 14
+            clip_corner: true
+            bg_color: 0x1A1D22
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - button:
+                  id: todo_back
+                  x: 8
+                  y: 8
+                  width: 120
+                  height: 48
+                  styles: tile_style
+                  widgets:
+                    - label: {text: "\uF053 Back", align: CENTER}
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: back
+                        index: 0
+              - label:
+                  id: todo_title
+                  align: TOP_MID
+                  y: 20
+                  width: 190
+                  long_mode: DOT
+                  text_align: CENTER
+                  text: ""
+                  text_color: 0xFFFFFF
+              - label:
+                  id: todo_status
+                  align: TOP_RIGHT
+                  x: -14
+                  y: 22
+                  width: 110
+                  text_align: RIGHT
+                  text: ""
+                  text_color: 0x9AA0A8
+              # Shown instead of the rows when there are none: "All done" or "Unavailable".
+              - label:
+                  id: todo_empty
+                  align: CENTER
+                  y: 10
+                  width: 400
+                  text_align: CENTER
+                  text_font: montserrat_36
+                  text: ""
+                  text_color: 0x9AA0A8
+              - button:
+                  id: todo_row_1
+                  x: 16
+                  y: 64
+                  width: 432
+                  height: 44
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - obj:
+                        align: LEFT_MID
+                        x: 10
+                        width: 24
+                        height: 24
+                        radius: 6
+                        bg_opa: TRANSP
+                        border_width: 2
+                        border_color: 0x9AA0A8
+                        pad_all: 0
+                        scrollable: false
+                        clickable: false
+                    - label:
+                        id: todo_row_1_label
+                        align: LEFT_MID
+                        x: 46
+                        width: 372
+                        long_mode: DOT
+                        text: ""
+                        text_font: montserrat_20
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: tick
+                        index: 0
+              - button:
+                  id: todo_row_2
+                  x: 16
+                  y: 112
+                  width: 432
+                  height: 44
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - obj:
+                        align: LEFT_MID
+                        x: 10
+                        width: 24
+                        height: 24
+                        radius: 6
+                        bg_opa: TRANSP
+                        border_width: 2
+                        border_color: 0x9AA0A8
+                        pad_all: 0
+                        scrollable: false
+                        clickable: false
+                    - label:
+                        id: todo_row_2_label
+                        align: LEFT_MID
+                        x: 46
+                        width: 372
+                        long_mode: DOT
+                        text: ""
+                        text_font: montserrat_20
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: tick
+                        index: 1
+              - button:
+                  id: todo_row_3
+                  x: 16
+                  y: 160
+                  width: 432
+                  height: 44
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - obj:
+                        align: LEFT_MID
+                        x: 10
+                        width: 24
+                        height: 24
+                        radius: 6
+                        bg_opa: TRANSP
+                        border_width: 2
+                        border_color: 0x9AA0A8
+                        pad_all: 0
+                        scrollable: false
+                        clickable: false
+                    - label:
+                        id: todo_row_3_label
+                        align: LEFT_MID
+                        x: 46
+                        width: 372
+                        long_mode: DOT
+                        text: ""
+                        text_font: montserrat_20
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: tick
+                        index: 2
+              - button:
+                  id: todo_row_4
+                  x: 16
+                  y: 208
+                  width: 432
+                  height: 44
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - obj:
+                        align: LEFT_MID
+                        x: 10
+                        width: 24
+                        height: 24
+                        radius: 6
+                        bg_opa: TRANSP
+                        border_width: 2
+                        border_color: 0x9AA0A8
+                        pad_all: 0
+                        scrollable: false
+                        clickable: false
+                    - label:
+                        id: todo_row_4_label
+                        align: LEFT_MID
+                        x: 46
+                        width: 372
+                        long_mode: DOT
+                        text: ""
+                        text_font: montserrat_20
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: tick
+                        index: 3
+              - button:
+                  id: todo_row_5
+                  x: 16
+                  y: 256
+                  width: 432
+                  height: 44
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - obj:
+                        align: LEFT_MID
+                        x: 10
+                        width: 24
+                        height: 24
+                        radius: 6
+                        bg_opa: TRANSP
+                        border_width: 2
+                        border_color: 0x9AA0A8
+                        pad_all: 0
+                        scrollable: false
+                        clickable: false
+                    - label:
+                        id: todo_row_5_label
+                        align: LEFT_MID
+                        x: 46
+                        width: 372
+                        long_mode: DOT
+                        text: ""
+                        text_font: montserrat_20
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: tick
+                        index: 4
+              - button:
+                  id: todo_row_6
+                  x: 16
+                  y: 304
+                  width: 432
+                  height: 44
+                  styles: tile_style
+                  hidden: true
+                  widgets:
+                    - obj:
+                        align: LEFT_MID
+                        x: 10
+                        width: 24
+                        height: 24
+                        radius: 6
+                        bg_opa: TRANSP
+                        border_width: 2
+                        border_color: 0x9AA0A8
+                        pad_all: 0
+                        scrollable: false
+                        clickable: false
+                    - label:
+                        id: todo_row_6_label
+                        align: LEFT_MID
+                        x: 46
+                        width: 372
+                        long_mode: DOT
+                        text: ""
+                        text_font: montserrat_20
+                  on_release:
+                    - script.execute:
+                        id: detail_event
+                        action: tick
+                        index: 5
+              - label:
+                  id: todo_note
+                  align: BOTTOM_MID
+                  y: -8
+                  width: 400
+                  text_align: CENTER
+                  text_font: montserrat_20
+                  text: ""
+                  text_color: 0x9AA0A8
 
         # Media player view (ticket 09): the album art in the middle on a plain dark background, then the controls. Same place and size as the Detail view; hidden unless a media player is open.
         - obj:

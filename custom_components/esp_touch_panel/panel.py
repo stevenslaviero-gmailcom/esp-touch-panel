@@ -17,7 +17,7 @@ from homeassistant.util import dt as dt_util
 
 
 from .const import CONF_LAYOUT, CONF_NAME, CONF_PANEL_NAME, CONF_TILES, CONF_WEATHER, ROOM_PLACEHOLDER, TIMER_TILE
-from .layout import DETAIL_DOMAINS, PRESETS, RUN_DOMAINS, SENSOR_DOMAINS, dashboards_from_entry
+from .layout import DETAIL_DOMAINS, LIST_DOMAINS, PRESETS, RUN_DOMAINS, SENSOR_DOMAINS, dashboards_from_entry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -53,6 +53,9 @@ MEDIA_PAUSE, MEDIA_SEEK, MEDIA_VOLUME_SET, MEDIA_PREVIOUS, MEDIA_NEXT = 1, 2, 4,
 MEDIA_TURN_ON, MEDIA_PLAY = 128, 16384
 
 VOLUME_STEP = 5  # percent per press of the Detail view's - and +
+TILE_ITEMS = 3  # open items a List tile lists before "+N more"
+LIST_ITEMS = 6  # open items the list Detail view has room for
+TODO_TIMEOUT = 5.0  # seconds to wait for a list's items
 
 
 def _supports(state: State, flag: int) -> bool:
@@ -76,6 +79,9 @@ class PanelController:
         # quick taps on + / - build on it instead of repeating the same step.
         self._requested_setpoint: float | None = None
         self.weather: str | None = entry.options.get(CONF_WEATHER)
+        # Open items of each to-do list on screen, as (uid, summary): what the Panel was last shown, so a tap on
+        # row N ticks the item the user saw there. Refreshed before every push.
+        self._todo: dict[str, list[tuple[str, str]] | None] = {}
         self._entities = {e for d in self.dashboards for e in d[CONF_TILES] if e and e != TIMER_TILE}
         self.node: str = entry.data[CONF_PANEL_NAME].replace("-", "_")
         self._seq = 0
@@ -169,6 +175,7 @@ class PanelController:
         # Before the Tiles, so the Panel never shows another Dashboard's countdowns in a Tile. Firmware older than
         # ticket 15 has no set_timer_tile: its Tiles still work (the Timer tile is then a plain "Timers" Tile).
         await self._call("set_timer_tile", {"index": self._timer_tile_number()})
+        await self._refresh_todo()
         for number, entity_id in enumerate(self.tiles, start=1):
             if not await self._call("set_tile", self._tile_payload(number, entity_id)):
                 return False
@@ -177,6 +184,26 @@ class PanelController:
         # Firmware older than ticket 08 has no set_detail: its Tiles still work without one.
         await self._call("set_detail", await self._detail_payload())
         return True
+
+    async def _refresh_todo(self) -> None:
+        """Read the open items of every to-do list the Panel is showing (a List tile or the open list view)."""
+        lists = {e for e in (*self.tiles, self.detail) if e and e.split(".", 1)[0] in LIST_DOMAINS}
+        ids = sorted(lists)
+        # Together, so one slow list does not hold up the others (or the Tiles behind them).
+        self._todo = dict(zip(ids, await asyncio.gather(*(self._open_items(e) for e in ids))))
+
+    async def _open_items(self, entity_id: str) -> list[tuple[str, str]] | None:
+        """The (uid, summary) of each open item, or None when Home Assistant cannot say."""
+        try:
+            async with asyncio.timeout(TODO_TIMEOUT):  # a slow list must not stall the push
+                response = await self.hass.services.async_call(
+                    "todo", "get_items", {"entity_id": entity_id, "status": "needs_action"},
+                    blocking=True, return_response=True,
+                )
+            return [(str(i.get("uid") or i["summary"]), str(i["summary"])) for i in response[entity_id]["items"]]
+        except (HomeAssistantError, ValueError, KeyError, TypeError, TimeoutError):
+            _LOGGER.debug("Could not read the items of %s", entity_id)
+            return None
 
     def _timer_tile_number(self) -> int:
         """The Tile number on this Dashboard that shows the timers; 0 when there is none."""
@@ -188,7 +215,7 @@ class PanelController:
                    "range_min": 0.0, "range_max": 0.0, "step": 1.0, "current": 0.0, "has_current": False,
                    "active": False, "modes": [], "mode_index": -1, "art": "", "own": False,
                    "track": "", "artist": "", "position": 0.0, "duration": 0.0, "seekable": False,
-                   "forecast": [], "condition": ""}
+                   "forecast": [], "condition": "", "items": []}
         if self.detail is None:
             return payload
         state = self.hass.states.get(self.detail)
@@ -200,6 +227,8 @@ class PanelController:
             return payload
         if domain == "media_player":
             self._media_payload(state, payload)
+        elif domain in LIST_DOMAINS:
+            self._list_payload(state, payload)
         elif domain == "weather":
             payload["status"] = _condition_name(state.state)
             payload["condition"] = state.state  # the Panel draws the background for it
@@ -236,6 +265,16 @@ class PanelController:
         buttons = self._media_buttons(state)
         payload["modes"] = [label for label, _ in buttons]
         payload["mode_index"] = next((i for i, (label, _) in enumerate(buttons) if label == "Pause"), -1)
+
+    def _list_payload(self, state: State, payload: dict) -> None:
+        items = self._todo.get(state.entity_id)
+        if items is None:  # the items could not be read: the entity still knows how many there are
+            payload["status"] = f"{state.state} to do"
+            return
+        payload["status"] = f"{len(items)} to do" if items else "All done"
+        payload["items"] = [summary for _, summary in items[:LIST_ITEMS]]
+        if len(items) > LIST_ITEMS:
+            payload["note"] = f"+{len(items) - LIST_ITEMS} more"
 
     async def _forecast(self, state: State) -> list[str]:
         """Daily forecast rows like "Mon  Rainy  14° / 8°": from the weather action, else the entity's attribute."""
@@ -385,6 +424,16 @@ class PanelController:
             is_on = False
             unit = state.attributes.get("unit_of_measurement")
             value = f"{state.state} {unit}" if unit else state.state
+        elif domain in LIST_DOMAINS:
+            is_on = False
+            items = self._todo.get(entity_id)
+            if items is None:
+                value = f"{state.state} to do"
+            else:
+                lines = [summary for _, summary in items[:TILE_ITEMS]] or ["All done"]
+                if len(items) > TILE_ITEMS:
+                    lines.append(f"+{len(items) - TILE_ITEMS} more")
+                value = "\n".join(lines)
         elif domain == "weather":
             is_on = False
             value = _condition_name(state.state)
@@ -446,6 +495,7 @@ class PanelController:
         elif service == f"{self.node}_set_timer_tile":
             await self._call("set_timer_tile", {"index": self._timer_tile_number()})
         elif service == f"{self.node}_set_detail":
+            await self._refresh_todo()
             await self._call("set_detail", await self._detail_payload())
 
     async def _on_needs_state(self, event: Event) -> None:
@@ -517,7 +567,9 @@ class PanelController:
         if state is None or state.state in ("unavailable", "unknown"):
             return
         domain = self.detail.split(".", 1)[0]
-        if action in ("up", "down"):
+        if action == "tick" and domain in LIST_DOMAINS:
+            await self._tick(state, event.data.get("index"))
+        elif action in ("up", "down"):
             await self._step_setpoint(state, 1 if action == "up" else -1)
         elif action == "seek" and domain == "media_player":
             await self._seek(state, self._number(event.data.get("value")))
@@ -542,6 +594,23 @@ class PanelController:
                 await self.hass.services.async_call(
                     domain, buttons[index][1], {"entity_id": self.detail}, blocking=False
                 )
+
+    async def _tick(self, state: State, index) -> None:
+        """Mark the item the Panel showed at row `index` as done; the list's state change refreshes the Panel."""
+        try:
+            uid = (self._todo.get(state.entity_id) or [])[int(index)][0] if int(index) >= 0 else None
+        except (TypeError, ValueError, IndexError):
+            return
+        if uid is None:
+            return
+        try:
+            await self.hass.services.async_call(
+                "todo", "update_item", {"entity_id": state.entity_id, "item": uid, "status": "completed"},
+                blocking=True,
+            )
+        except HomeAssistantError as err:
+            _LOGGER.warning("Could not tick an item on %s: %s", state.entity_id, err)
+            self._schedule_push()  # put back what the Panel shows
 
     async def _seek(self, state: State, value: float | None) -> None:
         """Move the track to `value` seconds, held within the track; ignored if the player cannot seek."""
