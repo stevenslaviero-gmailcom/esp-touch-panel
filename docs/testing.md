@@ -357,12 +357,12 @@ Install **integration 0.19.0** (copy `custom_components/esp_touch_panel/` and re
 
 Install **integration 0.19.0** (already installed if you did the Ticket 27 checklist). The firmware is unchanged (0.22.0). Copy `custom_sentences/en/voice_list.yaml` to `/config/custom_sentences/en/voice_list.yaml` and restart Home Assistant (see `docs/voice-list.md`). You need two to-do lists (for example `todo.shopping_list` and a second one) and a List tile on a Dashboard bound to the first.
 
-- [ ] **Saying it:** with the Voice list set to the first list, say "put milk on the list". The Panel answers and `milk` is added to that list. Note whether you needed to reload Assist after choosing the list (the docs expect not).
-- [ ] **Other phrasings:** "add eggs to the list", "add bread to my list", "we need butter on the list", "please put rice on the list": each adds the item. Note any that fail.
-- [ ] **The List tile:** the Tile bound to the same list shows the new items within a couple of seconds.
-- [ ] **"The shopping list" unchanged:** with the Voice list set to the second list, "add tea to the shopping list" still goes to Home Assistant's built-in shopping list, not the second one.
-- [ ] **Changing the list:** switch the Voice list to the second list; "put jam on the list" lands on the second list, and the first no longer answers to "list".
-- [ ] **Clearing:** clear the Voice list; "put milk on the list" no longer adds to either list.
+- [x] **Saying it:** with the Voice list set to the first list, say "put milk on the list". The Panel answers and `milk` is added to that list. Note whether you needed to reload Assist after choosing the list (the docs expect not).
+- [x] **Other phrasings:** "add eggs to the list", "add bread to my list", "we need butter on the list", "please put rice on the list": each adds the item. Note any that fail.
+- [x] **The List tile:** the Tile bound to the same list shows the new items within a couple of seconds.
+- [ ] **"The shopping list":** "add tea to the shopping list" goes to Home Assistant's built-in shopping list, unless you gave another to-do list the alias `shopping list` yourself (then that list answers, which is your own alias at work, not the integration's).
+- [x] **Changing the list:** switch the Voice list to the second list; "put jam on the list" lands on the second list, and the first no longer answers to "list".
+- [ ] **Clearing:** clear the Voice list; the list loses the alias `list` and the exposure the integration added. "Add milk to my list" is then taken by Home Assistant's built-in shopping-list sentence (its "shopping" is optional), so it targets the built-in shopping list, not your former Voice list. Developer tools, Assist shows `HassShoppingListAddItem` for it.
 - [ ] **A refusal:** add the alias `list` yourself to a list and choose another as the Voice list: the picker shows the error naming the entity.
 - [ ] Record anything odd, and the answers to the two open questions in `docs/voice-list.md` (phrasings, reload).
 

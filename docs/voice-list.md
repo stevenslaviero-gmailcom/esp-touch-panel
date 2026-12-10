@@ -17,6 +17,8 @@ The file has an `{item}` wildcard and a `{name}` slot and no list name, so choos
 - Removes only what it added, when you change the Voice list, clear it or delete the Panel. Your own aliases and exposures stay.
 - Refuses the choice, with an error on the picker naming the entity in the way, when another entity already carries the alias `list` that the integration did not add, or when another Panel already chose a different list. The alias is global, so there is one Voice list per home. A refused choice changes nothing.
 
+With no Voice list set (or after clearing it), nothing owns the name `list`, and Home Assistant's built-in shopping-list sentence ("add `{item}` to [my|the] [shopping] list") takes "add milk to my list" for the built-in shopping list. That is Home Assistant's own behaviour, not the integration's. Likewise an alias `shopping list` that you put on another to-do list makes "the shopping list" mean that list.
+
 A list shown on a List tile does not have to be the Voice list; when they are the same list, items added by voice appear on the Tile.
 
 ## Phrasings
