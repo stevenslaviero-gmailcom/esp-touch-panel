@@ -1,0 +1,18 @@
+# Generic sentences for adding to a to-do list by voice.
+# Copy this file to /config/custom_sentences/en/ (see docs/voice-list.md).
+#
+# {name} is whichever to-do list the spoken name matches. There is no list
+# name in this file: the Panel's "Voice list" option gives one to-do list the
+# Assist alias "list", so "put milk on the list" reaches it. Changing the
+# Voice list never means changing this file.
+language: "en"
+intents:
+  HassListAddItem:
+    data:
+      - sentences:
+          - "[please] (add|put) {item} (to|on|in) [my|the] {name} [list] [please]"
+          - "we need {item} on [my|the] {name} [list]"
+          - "(remind me to buy|I need) {item} on [my|the] {name} [list]"
+lists:
+  item:
+    wildcard: true

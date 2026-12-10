@@ -353,6 +353,19 @@ Install **integration 0.19.0** (copy `custom_components/esp_touch_panel/` and re
 - [x] **Another Panel:** with a second Panel entry on a different list, choosing a different list shows an error naming the first Panel's list; nothing changed. Skipped on the device (needs a second Panel); covered by the automated test.
 - [x] Record anything odd.
 
+## Voice list ticket 28 checklist (say "put milk on the list")
+
+Install **integration 0.19.0** (already installed if you did the Ticket 27 checklist). The firmware is unchanged (0.22.0). Copy `custom_sentences/en/voice_list.yaml` to `/config/custom_sentences/en/voice_list.yaml` and restart Home Assistant (see `docs/voice-list.md`). You need two to-do lists (for example `todo.shopping_list` and a second one) and a List tile on a Dashboard bound to the first.
+
+- [ ] **Saying it:** with the Voice list set to the first list, say "put milk on the list". The Panel answers and `milk` is added to that list. Note whether you needed to reload Assist after choosing the list (the docs expect not).
+- [ ] **Other phrasings:** "add eggs to the list", "add bread to my list", "we need butter on the list", "please put rice on the list": each adds the item. Note any that fail.
+- [ ] **The List tile:** the Tile bound to the same list shows the new items within a couple of seconds.
+- [ ] **"The shopping list" unchanged:** with the Voice list set to the second list, "add tea to the shopping list" still goes to Home Assistant's built-in shopping list, not the second one.
+- [ ] **Changing the list:** switch the Voice list to the second list; "put jam on the list" lands on the second list, and the first no longer answers to "list".
+- [ ] **Clearing:** clear the Voice list; "put milk on the list" no longer adds to either list.
+- [ ] **A refusal:** add the alias `list` yourself to a list and choose another as the Voice list: the picker shows the error naming the entity.
+- [ ] Record anything odd, and the answers to the two open questions in `docs/voice-list.md` (phrasings, reload).
+
 ## Running the automated tests
 
 ```bash

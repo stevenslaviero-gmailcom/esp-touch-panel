@@ -4,11 +4,11 @@
 
 **Blocked by:** 25 (Pick a Voice list), 26 (Release the Voice list), 27 (Refuse a clashing Voice list)
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
-- [ ] A generic sentences file ships with a `{name}` slot and no list name, with the owner's copy-to-`/config` step documented
-- [ ] A short docs note covers the integration's edits to the chosen entity and the one-Voice-list-per-home rule
-- [ ] `docs/testing.md` has a `## Voice list ticket 28 checklist (...)` section, added in the same commit, naming the integration version to install (no firmware change); it covers "put milk on the list", other phrasings, "the shopping list" unchanged, changing and clearing the list, a refusal, and the List tile showing the item when bound to the same list
-- [ ] The spec's two open questions (accepted phrasings, Assist reload) are answered in the docs
-- [ ] Ticket 16's "added to the shopping list by voice" item is noted as met by this feature plus the List tile
+- [x] A generic sentences file ships with a `{name}` slot and no list name, with the owner's copy-to-`/config` step documented
+- [x] A short docs note covers the integration's edits to the chosen entity and the one-Voice-list-per-home rule
+- [x] `docs/testing.md` has a `## Voice list ticket 28 checklist (...)` section, added in the same commit, naming the integration version to install (no firmware change); it covers "put milk on the list", other phrasings, "the shopping list" unchanged, changing and clearing the list, a refusal, and the List tile showing the item when bound to the same list
+- [x] The spec's two open questions (accepted phrasings, Assist reload) are answered in the docs
+- [x] Ticket 16's "added to the shopping list by voice" item is noted as met by this feature plus the List tile
 - [ ] Verified on the device
