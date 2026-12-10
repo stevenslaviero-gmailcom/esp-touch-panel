@@ -4,13 +4,15 @@
 
 **Blocked by:** 12 (the Panel's beacon and Room switching)
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-**The board:** an ELEGOO ESP32 board from their "First look ESP32" wiki page (https://wiki.elegoo.com/en/oshw-getting-started-&-kits/first-look-esp32). The page is rendered by JavaScript and could not be read automatically, so the exact model is **not confirmed**. Elegoo's ESP32 development boards are normally the original ESP32 (ESP32-WROOM-32 module, dual core, Bluetooth classic and BLE) with a USB serial chip (commonly CP2102) and a 30 or 38 pin header; treat that as a guess until checked. The original ESP32 is the best-supported chip for `bluetooth_proxy`, so the firmware is expected to use the ESPHome `esp32dev` board with the ESP-IDF framework.
+**The board:** the ELEGOO ESP32 DevKit V1, 30-pin version (their wiki page "First look ESP32", whose 3D model file is `esp32-30pin`). From the page's text: a dual-core 32-bit ESP32 module with Wi-Fi and Bluetooth classic plus BLE, a USB to UART bridge, USB Type-C or Micro-USB (the page says "Type-C / Micro-USB", so look at yours), a 5 to 12 V `Vin` pin, 3.3 V logic, UART0 on GPIO1 and GPIO3. It lists DAC pins (GPIO25 and GPIO26), which only the original ESP32 has, so this is the **original ESP32** (not an S2, S3 or C3). It does not name the exact module (expect `ESP32-WROOM-32`), the flash size or the USB bridge chip (commonly CP2102 or CH340), so those are still unconfirmed, and Elegoo's make and model is not something Home Assistant will show: an ESPHome device shows only what its firmware says, so `ble_proxy.yaml` sets the project name and `fw_version`.
 
-**To confirm what it is** (from the personal computer that flashes it, since the work computer blocks some USB devices, see `docs/testing.md`): plug it in and run `esptool chip-id` (or open the Device Builder's first install in Chrome), which prints the chip (for example `ESP32-D0WD-V3`), its flash size and its MAC. Home Assistant will not name the make and model by itself: the ESPHome device shows only what the firmware says, which `ble_proxy.yaml` will set (project name, `fw_version`). Read the module's can (the metal shield) for `ESP32-WROOM-32` and the printed silkscreen for the pin count.
+The original ESP32 is the best-supported chip for `bluetooth_proxy`, so the firmware is expected to use the ESPHome `esp32dev` board with the ESP-IDF framework. Its single radio shares time between Wi-Fi and Bluetooth, which is fine for proxying a beacon.
 
-Open before building: the chip, flash size and USB serial chip once read from the board (an ESP32-S3 or C3 would change `board`, framework and Bluetooth limits), and whether `docs/versioning.md` gets a third version for this file (suggested: yes, `fw_version` in `ble_proxy.yaml`, floor in `tests/test_versions.py`).
+**To confirm the flash size and bridge chip** (from the personal computer that flashes it, since the work computer blocks some USB devices, see `docs/testing.md`): plug it in and run `esptool chip-id` and `esptool flash-id`, which print the chip (for example `ESP32-D0WD-V3`), flash size and MAC. A driver for the bridge chip may be needed on first use. Note the flash size in `ble_proxy.yaml`.
+
+Open before building: whether `docs/versioning.md` gets a third version for this file (suggested: yes, `fw_version` in `ble_proxy.yaml`, floor in `tests/test_versions.py`).
 
 - [ ] `firmware/ble_proxy.yaml` passes `esphome config`, with `bluetooth_proxy` active, Wi-Fi from `secrets.yaml` and the API encryption key, and a `fw_version` shown in Home Assistant
 - [ ] `docs/versioning.md` and `tests/test_versions.py` cover the new version (if agreed)
