@@ -16,7 +16,7 @@ from homeassistant.helpers import device_registry as dr
 
 from .const import CONF_PANEL_NAME, DOMAIN
 from .panel import PanelController
-from .voice_list import async_apply_voice_list
+from .voice_list import async_apply_voice_list, async_release_voice_list
 
 PLATFORMS: list[str] = []
 _LOGGER = logging.getLogger(__name__)
@@ -48,6 +48,11 @@ async def _reload_on_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN].pop(entry.entry_id, None)
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Deleting the Panel takes back the alias and exposure the integration added."""
+    await async_release_voice_list(hass, entry)
 
 
 async def _version(hass: HomeAssistant) -> str:

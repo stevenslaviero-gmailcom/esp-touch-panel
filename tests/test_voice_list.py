@@ -195,3 +195,135 @@ async def test_a_non_text_alias_marker_is_kept_and_does_not_break_setup(hass):
 
     assert entry.state.value == "loaded"
     assert er.async_get(hass).async_get(shopping).aliases == {marker, "groceries", "list"}
+
+
+# Ticket 26: release what the integration added.
+
+
+async def test_changing_the_list_releases_the_old_one_and_claims_the_new(hass):
+    shopping = add_todo(hass, "shopping", aliases={"groceries"})
+    chores = add_todo(hass, "chores")
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+
+    await choose_voice_list(hass, entry, chores)
+
+    assert aliases(hass, shopping) == {"groceries"}
+    assert exposed(hass, shopping) is False
+    assert aliases(hass, chores) == {"list"}
+    assert exposed(hass, chores) is True
+
+
+async def test_clearing_removes_only_what_was_added(hass):
+    shopping = add_todo(hass, "shopping", aliases={"groceries"})
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+
+    await choose_voice_list(hass, entry, None)
+
+    assert aliases(hass, shopping) == {"groceries"}
+    assert exposed(hass, shopping) is False
+
+
+async def test_deleting_the_panel_removes_only_what_was_added(hass):
+    shopping = add_todo(hass, "shopping", aliases={"groceries"})
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert aliases(hass, shopping) == {"groceries"}
+    assert exposed(hass, shopping) is False
+
+
+async def test_an_owners_own_alias_list_survives_release(hass):
+    shopping = add_todo(hass, "shopping", aliases={"list"})
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+
+    await choose_voice_list(hass, entry, None)
+
+    assert aliases(hass, shopping) == {"list"}
+
+
+async def test_a_pre_existing_exposure_is_not_removed_on_release(hass):
+    shopping = add_todo(hass, "shopping")
+    async_expose_entity(hass, "conversation", shopping, True)
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+
+    await choose_voice_list(hass, entry, None)
+
+    assert exposed(hass, shopping) is True
+    assert aliases(hass, shopping) == set()
+
+
+async def test_releasing_an_entity_gone_from_the_registry_does_not_raise(hass):
+    shopping = add_todo(hass, "shopping")
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+    er.async_get(hass).async_remove(shopping)
+
+    await choose_voice_list(hass, entry, None)
+    assert entry.state.value == "loaded"
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+
+
+async def test_an_owners_own_alias_and_exposure_survive_a_change_and_a_panel_delete(hass):
+    shopping = add_todo(hass, "shopping", aliases={"list"})
+    async_expose_entity(hass, "conversation", shopping, True)
+    chores = add_todo(hass, "chores")
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+
+    await choose_voice_list(hass, entry, chores)
+    assert aliases(hass, shopping) == {"list"}
+    assert exposed(hass, shopping) is True
+
+    await choose_voice_list(hass, entry, shopping)
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert aliases(hass, shopping) == {"list"}
+    assert exposed(hass, shopping) is True
+
+
+async def test_one_panel_does_not_release_what_another_added(hass):
+    shopping = add_todo(hass, "shopping")
+    first = await setup_panel(hass, panel="panel-a")
+    second = await setup_panel(hass, panel="panel-b")
+    await choose_voice_list(hass, first, shopping)
+
+    await choose_voice_list(hass, second, None)
+
+    assert aliases(hass, shopping) == {"list"}
+    assert exposed(hass, shopping) is True
+
+
+async def test_a_record_from_before_entries_were_noted_is_released_by_its_only_panel(hass):
+    from custom_components.esp_touch_panel.voice_list import _store
+
+    shopping = add_todo(hass, "shopping")
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+    await _store(hass).async_save({shopping: {"alias": True, "exposure": True}})  # as 0.17.x wrote it
+
+    await choose_voice_list(hass, entry, None)
+
+    assert aliases(hass, shopping) == set()
+    assert exposed(hass, shopping) is False
+
+
+async def test_a_legacy_record_is_not_released_by_a_panel_that_is_not_using_that_list(hass):
+    from custom_components.esp_touch_panel.voice_list import _store
+
+    shopping = add_todo(hass, "shopping")
+    first = await setup_panel(hass, panel="panel-a")
+    second = await setup_panel(hass, panel="panel-b")
+    await choose_voice_list(hass, first, shopping)
+    await _store(hass).async_save({shopping: {"alias": True, "exposure": True}})
+
+    await choose_voice_list(hass, second, None)
+
+    assert aliases(hass, shopping) == {"list"}
