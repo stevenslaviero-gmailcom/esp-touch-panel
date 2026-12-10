@@ -16,6 +16,7 @@ from homeassistant.helpers import device_registry as dr
 
 from .const import CONF_PANEL_NAME, DOMAIN
 from .panel import PanelController
+from .voice_list import async_apply_voice_list
 
 PLATFORMS: list[str] = []
 _LOGGER = logging.getLogger(__name__)
@@ -30,6 +31,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         model="Waveshare ESP32-S3 Touch AMOLED 2.16",
     )
     _LOGGER.info("ESP Touch Panel integration %s", await _version(hass))
+    await async_apply_voice_list(hass, entry)
     controller = PanelController(hass, entry)
     controller.start()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = controller

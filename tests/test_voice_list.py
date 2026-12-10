@@ -1,0 +1,184 @@
+"""Ticket 25: the owner picks a Voice list in the options and the integration gives it the alias "list" and exposure.
+
+Seam: the options flow plus the entity registry and Assist exposure settings (real ones, fake to-do entities).
+"""
+
+import pytest
+from homeassistant.components.homeassistant.exposed_entities import (
+    async_expose_entity,
+    async_get_entity_settings,
+)
+from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.esp_touch_panel.const import DOMAIN
+
+SHOPPING = "todo.shopping"
+CHORES = "todo.chores"
+
+
+@pytest.fixture(autouse=True)
+async def _assist_exposure(hass):
+    assert await async_setup_component(hass, "homeassistant", {})
+
+
+def add_todo(hass, object_id: str, aliases=()) -> str:
+    """A to-do entity as the registry knows it (and its state)."""
+    entity_id = f"todo.{object_id}"
+    er.async_get(hass).async_get_or_create("todo", "test", object_id, suggested_object_id=object_id)
+    if aliases:
+        er.async_get(hass).async_update_entity(entity_id, aliases=set(aliases))
+    hass.states.async_set(entity_id, "0", {"friendly_name": object_id.title()})
+    return entity_id
+
+
+def aliases(hass, entity_id) -> set[str]:
+    return set(er.async_get(hass).async_get(entity_id).aliases)
+
+
+def exposed(hass, entity_id) -> bool | None:
+    """The owner-visible Assist exposure of the entity, None when never set."""
+    return async_get_entity_settings(hass, entity_id).get("conversation", {}).get("should_expose")
+
+
+async def setup_panel(hass, options=None, panel="esp-touch-panel"):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="ESP Touch Panel",
+        data={"panel_name": panel},
+        unique_id=panel,
+        options=options or {"dashboards": [{"name": "Home", "layout": "four", "tiles": [None] * 4}]},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def choose_voice_list(hass, entry, entity_id):
+    """Drive the options menu: Voice list, then the picker (None leaves it empty)."""
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "voice_list" in result["menu_options"]
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "voice_list"})
+    assert result["step_id"] == "voice_list"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"voice_list": entity_id} if entity_id else {}
+    )
+    await hass.async_block_till_done()
+    return result
+
+
+async def test_picker_offers_only_to_do_entities_and_may_stay_empty(hass):
+    entry = await setup_panel(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "voice_list"})
+
+    (selector,) = [v for k, v in result["data_schema"].schema.items() if k == "voice_list"]
+    assert selector.config["domain"] == ["todo"]
+    assert result["data_schema"]({}) == {}  # optional
+
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    assert result["type"] == "create_entry"
+
+
+async def test_choosing_a_list_adds_the_alias_and_exposure_keeping_existing_aliases(hass):
+    shopping = add_todo(hass, "shopping", aliases={"groceries"})
+    entry = await setup_panel(hass)
+
+    result = await choose_voice_list(hass, entry, shopping)
+
+    assert result["type"] == "create_entry"
+    assert aliases(hass, shopping) == {"groceries", "list"}
+    assert exposed(hass, shopping) is True
+
+
+async def test_shopping_list_is_never_added_as_an_alias(hass):
+    shopping = add_todo(hass, "shopping")
+    entry = await setup_panel(hass)
+
+    await choose_voice_list(hass, entry, shopping)
+
+    assert "shopping list" not in {a.lower() for a in aliases(hass, shopping)}
+
+
+async def test_an_exposure_the_owner_already_set_is_left_alone(hass):
+    shopping = add_todo(hass, "shopping")
+    async_expose_entity(hass, "conversation", shopping, True)
+    entry = await setup_panel(hass)
+
+    await choose_voice_list(hass, entry, shopping)
+
+    assert exposed(hass, shopping) is True
+    assert aliases(hass, shopping) == {"list"}
+
+
+async def test_choosing_the_same_list_again_or_reloading_changes_nothing(hass):
+    shopping = add_todo(hass, "shopping", aliases={"groceries"})
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+    registry_entry = er.async_get(hass).async_get(shopping)
+
+    await choose_voice_list(hass, entry, shopping)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert aliases(hass, shopping) == {"groceries", "list"}
+    assert er.async_get(hass).async_get(shopping).modified_at == registry_entry.modified_at
+
+
+async def test_an_alias_list_the_owner_already_made_is_not_duplicated_or_changed(hass):
+    shopping = add_todo(hass, "shopping", aliases={"List", "groceries"})
+    entry = await setup_panel(hass)
+
+    await choose_voice_list(hass, entry, shopping)
+
+    assert aliases(hass, shopping) == {"List", "groceries"}
+
+
+async def test_saving_the_voice_list_keeps_dashboards_and_weather_and_vice_versa(hass):
+    shopping = add_todo(hass, "shopping")
+    hass.states.async_set("weather.home", "sunny")
+    dashboards = [{"name": "Home", "layout": "four", "tiles": [None] * 4}]
+    entry = await setup_panel(hass, {"dashboards": dashboards, "weather": "weather.home"})
+
+    await choose_voice_list(hass, entry, shopping)
+    assert entry.options["dashboards"] == dashboards
+    assert entry.options["weather"] == "weather.home"
+    assert entry.options["voice_list"] == shopping
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "weather"})
+    await hass.config_entries.options.async_configure(result["flow_id"], {"weather": "weather.home"})
+    await hass.async_block_till_done()
+    assert entry.options["voice_list"] == shopping
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "edit_dashboard"})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"dashboard": "0"})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"name": "Home", "layout": "four"})
+    hass.states.async_set("light.lamp", "off")
+    await hass.config_entries.options.async_configure(result["flow_id"], {"tile_1": "light.lamp"})
+    await hass.async_block_till_done()
+    assert entry.options["voice_list"] == shopping
+    assert entry.options["weather"] == "weather.home"
+
+
+async def test_a_missing_to_do_entity_does_not_stop_setup(hass, caplog):
+    entry = await setup_panel(hass, {"dashboards": [{"name": "Home", "layout": "four", "tiles": [None] * 4}], "voice_list": CHORES})
+
+    assert entry.state.value == "loaded"
+    assert CHORES in caplog.text
+
+
+async def test_the_choice_is_applied_again_after_a_restart(hass):
+    shopping = add_todo(hass, "shopping")
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.options["voice_list"] == shopping
+    assert aliases(hass, shopping) == {"list"}

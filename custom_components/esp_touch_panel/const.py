@@ -7,6 +7,7 @@ CONF_ENTITY_ID = "entity_id"  # legacy (ticket 01): entity shown on Tile 1
 CONF_LAYOUT = "layout"  # option: Layout preset name
 CONF_WEATHER = "weather"  # option: weather entity shown in the Status bar (optional)
 CONF_DASHBOARDS = "dashboards"  # option: [{name, layout, tiles}], Home first, up to 8
+CONF_VOICE_LIST = "voice_list"  # option: to-do entity that answers to the spoken word "list" (optional)
 CONF_NAME = "name"
 CONF_TILES = "tiles"  # option: entity per Tile, in Tile order (None = not set)
 
@@ -18,3 +19,5 @@ HOME_NAME = "Home"  # name of the Home dashboard, always the first Dashboard
 # Tile slot as this placeholder id, which no entity can have (the integration's own domain).
 TIMER_TILE = f"{DOMAIN}.timers"
 CONF_TIMER_TILE = "timer_tile"  # options-flow field: which Tile number is the Timer tile ("none" for no Tile)
+
+VOICE_LIST_ALIAS = "list"  # the only Assist alias the integration adds (ADR 0007); never "shopping list"

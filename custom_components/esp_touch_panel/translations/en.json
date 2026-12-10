@@ -23,7 +23,15 @@
           "edit_dashboard": "Edit or rename a Dashboard",
           "remove_dashboard": "Remove a Dashboard",
           "move_dashboard": "Change the order of Dashboards",
-          "weather": "Weather entity for the Status bar"
+          "weather": "Weather entity for the Status bar",
+          "voice_list": "Voice list (the to-do list \"list\" means)"
+        }
+      },
+      "voice_list": {
+        "title": "Voice list",
+        "description": "The to-do list that \"put milk on the list\" adds to. Home Assistant gives it the Assist name \"list\" and exposes it to Assist, keeping any names and settings it already has. Leave empty for none.",
+        "data": {
+          "voice_list": "To-do list"
         }
       },
       "weather": {

@@ -20,6 +20,7 @@ from .const import (
     CONF_PANEL_NAME,
     CONF_TILES,
     CONF_TIMER_TILE,
+    CONF_VOICE_LIST,
     CONF_WEATHER,
     DEFAULT_PANEL_NAME,
     DOMAIN,
@@ -84,10 +85,12 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             )
         return self._dashboards
 
-    def _save(self) -> Any:
-        data = {CONF_DASHBOARDS: self.dashboards}
-        if weather := self.config_entry.options.get(CONF_WEATHER):
-            data[CONF_WEATHER] = weather
+    def _save(self, **changed: Any) -> Any:
+        """Save the Dashboards and the optional settings; `changed` replaces a setting (empty clears it)."""
+        data: dict[str, Any] = {CONF_DASHBOARDS: self.dashboards}
+        for key in (CONF_WEATHER, CONF_VOICE_LIST):
+            if value := changed.get(key, self.config_entry.options.get(key)):
+                data[key] = value
         return self.async_create_entry(data=data)
 
     def _choices(self, first: int = 0) -> selector.SelectSelector:
@@ -110,15 +113,12 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         options.append("edit_dashboard")
         if len(self.dashboards) > 1:
             options += ["remove_dashboard", "move_dashboard"]
-        options.append("weather")
+        options += ["weather", "voice_list"]
         return self.async_show_menu(step_id="init", menu_options=options)
 
     async def async_step_weather(self, user_input: dict[str, Any] | None = None) -> Any:
         if user_input is not None:
-            data = {CONF_DASHBOARDS: self.dashboards}
-            if weather := user_input.get(CONF_WEATHER):
-                data[CONF_WEATHER] = weather
-            return self.async_create_entry(data=data)
+            return self._save(**{CONF_WEATHER: user_input.get(CONF_WEATHER)})
         return self.async_show_form(
             step_id="weather",
             data_schema=self.add_suggested_values_to_schema(
@@ -130,6 +130,24 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                     }
                 ),
                 {CONF_WEATHER: self.config_entry.options.get(CONF_WEATHER)},
+            ),
+        )
+
+    async def async_step_voice_list(self, user_input: dict[str, Any] | None = None) -> Any:
+        """The to-do list that answers to the spoken word "list" (ADR 0007); the integration applies it on reload."""
+        if user_input is not None:
+            return self._save(**{CONF_VOICE_LIST: user_input.get(CONF_VOICE_LIST)})
+        return self.async_show_form(
+            step_id="voice_list",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Optional(CONF_VOICE_LIST): selector.EntitySelector(
+                            selector.EntitySelectorConfig(domain="todo")
+                        )
+                    }
+                ),
+                {CONF_VOICE_LIST: self.config_entry.options.get(CONF_VOICE_LIST)},
             ),
         )
 
