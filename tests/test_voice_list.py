@@ -182,3 +182,16 @@ async def test_the_choice_is_applied_again_after_a_restart(hass):
 
     assert entry.options["voice_list"] == shopping
     assert aliases(hass, shopping) == {"list"}
+
+
+async def test_a_non_text_alias_marker_is_kept_and_does_not_break_setup(hass):
+    """Newer Home Assistant keeps a marker object (the computed name) in the aliases, next to the text ones."""
+    marker = object()
+    shopping = add_todo(hass, "shopping")
+    er.async_get(hass).async_update_entity(shopping, aliases={marker, "groceries"})
+    entry = await setup_panel(hass)
+
+    await choose_voice_list(hass, entry, shopping)
+
+    assert entry.state.value == "loaded"
+    assert er.async_get(hass).async_get(shopping).aliases == {marker, "groceries", "list"}

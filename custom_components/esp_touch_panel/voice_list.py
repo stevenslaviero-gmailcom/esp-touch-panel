@@ -44,7 +44,8 @@ async def async_apply_voice_list(hass: HomeAssistant, entry: ConfigEntry) -> Non
     record = added.get(entity_id, {"alias": False, "exposure": False})
 
     # The alias: add it unless it is there; claim it only when we put it there (or did before).
-    present = any(a.casefold() == VOICE_LIST_ALIAS for a in registry_entry.aliases)
+    # Newer Home Assistant also keeps a non-text marker (the entity's computed name) among the aliases: leave it be.
+    present = any(isinstance(a, str) and a.casefold() == VOICE_LIST_ALIAS for a in registry_entry.aliases)
     if not present:
         registry.async_update_entity(entity_id, aliases=set(registry_entry.aliases) | {VOICE_LIST_ALIAS})
         record["alias"] = True

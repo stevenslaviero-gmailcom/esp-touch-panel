@@ -322,7 +322,7 @@ Install **firmware 0.22.0** (boot log `ESP Touch Panel firmware 0.22.0`) **and i
 
 ## Ticket 25 checklist (Voice list: pick it and the integration applies it)
 
-Install **integration 0.17.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.17.0`). The firmware is unchanged (0.22.0). You need a to-do list in Home Assistant (for example `todo.shopping_list`). Saying "put milk on the list" is tickets 27 and 28, not checked here; releasing the list again is ticket 26.
+Install **integration 0.17.1** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.17.1`). The firmware is unchanged (0.22.0). You need a to-do list in Home Assistant (for example `todo.shopping_list`). Saying "put milk on the list" is tickets 27 and 28, not checked here; releasing the list again is ticket 26.
 
 - [ ] **The menu:** Settings, Devices, ESP Touch Panel, Configure now lists `Voice list (the to-do list "list" means)` after the weather entry. Its picker offers only to-do lists, and saving it empty is fine.
 - [ ] **Choosing:** pick your to-do list and save. In Settings, Voice assistants, Expose, the list is exposed to Assist; in the entity's settings, Voice assistants, Aliases, it has the alias `list` next to any aliases it had before. It does not have `shopping list`.
