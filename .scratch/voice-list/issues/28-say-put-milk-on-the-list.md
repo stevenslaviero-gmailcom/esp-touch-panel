@@ -4,11 +4,13 @@
 
 **Blocked by:** 25 (Pick a Voice list), 26 (Release the Voice list), 27 (Refuse a clashing Voice list)
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] A generic sentences file ships with a `{name}` slot and no list name, with the owner's copy-to-`/config` step documented
 - [x] A short docs note covers the integration's edits to the chosen entity and the one-Voice-list-per-home rule
 - [x] `docs/testing.md` has a `## Voice list ticket 28 checklist (...)` section, added in the same commit, naming the integration version to install (no firmware change); it covers "put milk on the list", other phrasings, "the shopping list" unchanged, changing and clearing the list, a refusal, and the List tile showing the item when bound to the same list
 - [x] The spec's two open questions (accepted phrasings, Assist reload) are answered in the docs
 - [x] Ticket 16's "added to the shopping list by voice" item is noted as met by this feature plus the List tile
-- [ ] Verified on the device
+- [x] Verified on the device (integration 0.19.0: "Voice list ticket 28 checklist" in `docs/testing.md`)
+
+Closed on the owner's word after trying it on the device (integration 0.19.0, firmware unchanged at 0.22.0). Findings: the stock to-do sentences accept the phrasings (an owner-made `shopping list` alias on another list takes that name over); with no Voice list, Home Assistant's built-in shopping-list sentence takes "my list"; no Assist reload was needed after the alias changed.
