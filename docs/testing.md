@@ -320,6 +320,22 @@ Install **firmware 0.22.0** (boot log `ESP Touch Panel firmware 0.22.0`) **and i
 - [x] **Offline:** stop Home Assistant or the Panel's connection while the list is open: the view dims and ticks do nothing; they work again after reconnect.
 - [x] Record anything odd (row text size, how the Tile looks with three items on a small Tile, a long list).
 
+## Ticket 12 checklist (Room detection and Dashboard switching)
+
+Install **firmware 0.23.0** (boot log `ESP Touch Panel firmware 0.23.0`) **and integration 0.20.0** (copy `custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.20.0`). Both together: `set_dashboards` gained `pinned`, and the Panel sends new `touch` and `pin` events. The firmware compiled but has not run on the Panel. Set up Bluetooth and Bermuda first, following `docs/rooms.md`: two proxies in two areas, Bermuda tracking the iBeacon, and two Dashboards besides Home each linked to one of those areas. With the Logs view open:
+
+- [ ] **Memory, before anything else:** boot and leave the Panel alone for 30 minutes with the beacon on. It must not restart (the log shows no new boot banner). Note the lowest `free_internal` from the 60-second diagnostics report, and also with voice used once (wake word needs USB power) and with the Wi-Fi quiet. Record both in `docs/hardware.md`.
+- [ ] **Beacon:** in Bermuda (or the proxies' Bluetooth advertisement monitor) the Panel's iBeacon is seen and its area sensor shows a Room.
+- [ ] **Configure:** Configure shows **Room source**; pick the Bermuda area sensor. Editing a Dashboard (not Home) shows a **Room** choice; Home has none.
+- [ ] **Status bar:** it shows the Room's name (and `Home` with the sensor `unknown`, which you can set from Developer tools, States).
+- [ ] **Walk between the two proxy Rooms** without touching the Panel: the Status bar names the new Room straight away, and the Dashboard changes about 5 seconds later, to the one linked to that Room. Note how long Bermuda takes to notice you moved.
+- [ ] **Touch holds it:** change Room, then touch the screen (even an empty spot) every few seconds: the Dashboard does not change until 5 seconds after the last touch.
+- [ ] **Pin:** tap the pin icon (bottom right): it turns amber. Walk to the other Room: the Status bar changes, the Dashboard stays. Tap the pin again: it greys, the Dashboard stays, and the next change of Room switches it.
+- [ ] **No Room:** with no Room detected (carry it out of range, or set the sensor to `not_home`), the Home dashboard shows after 5 seconds and the Status bar says `Home`.
+- [ ] **Swipe:** swipe to another Dashboard by hand: it is not switched back while you stay in the Room.
+- [ ] **Detail view:** open a Detail view, change Room and leave it alone: after 5 seconds it closes and the Room's Dashboard shows.
+- [ ] Record anything odd (flapping between Rooms, the pin icon's position and size near the corner, voice or music while the beacon runs).
+
 ## Ticket 25 checklist (Voice list: pick it and the integration applies it)
 
 Install **integration 0.17.1** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.17.1`). The firmware is unchanged (0.22.0). You need a to-do list in Home Assistant (for example `todo.shopping_list`). Saying "put milk on the list" is tickets 27 and 28, not checked here; releasing the list again is ticket 26.

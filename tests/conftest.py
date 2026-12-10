@@ -40,6 +40,11 @@ class FakePanel:
         return {"names": list(push["names"]), "current": push["current"]}
 
     @property
+    def pinned(self) -> bool:
+        """Whether the last pushed Dashboard list says the current Dashboard is Pinned."""
+        return bool(self.dashboard_pushes[-1]["pinned"])
+
+    @property
     def timer_tile(self) -> int:
         """The Tile number the Panel was last told to fill with the timer countdowns; 0 for none."""
         return self.timer_tile_pushes[-1]["index"]
@@ -178,6 +183,16 @@ class FakePanel:
         if value is not None:
             data["value"] = value
         self.hass.bus.async_fire("esphome.esp_touch_panel_detail", data)
+        await self.hass.async_block_till_done(wait_background_tasks=True)
+
+    async def touch(self) -> None:
+        """The screen is touched anywhere (the firmware reports this, at most about once a second)."""
+        self.hass.bus.async_fire("esphome.esp_touch_panel_touch", {"panel": NODE})
+        await self.hass.async_block_till_done(wait_background_tasks=True)
+
+    async def pin(self) -> None:
+        """The user taps the pin icon; each tap toggles."""
+        self.hass.bus.async_fire("esphome.esp_touch_panel_pin", {"panel": NODE})
         await self.hass.async_block_till_done(wait_background_tasks=True)
 
     async def swipe(self, direction: str) -> None:

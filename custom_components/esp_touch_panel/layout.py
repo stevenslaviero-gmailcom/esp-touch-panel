@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from .const import CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_TILES, HOME_NAME, TIMER_TILE
+from .const import CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_ROOM, CONF_TILES, HOME_NAME, TIMER_TILE
 
 Rect = tuple[int, int, int, int]  # col, row, cols, rows, in Cells
 
@@ -67,7 +67,7 @@ def _fit(layout: str, tiles: list[str | None]) -> list[str | None]:
 def dashboards_from_entry(
     data: Mapping[str, Any], options: Mapping[str, Any]
 ) -> list[dict[str, Any]]:
-    """The configured Dashboards, Home first: [{name, layout, tiles}, ...].
+    """The configured Dashboards, Home first: [{name, layout, tiles[, room]}, ...].
 
     Entries from before ticket 06 held one Layout in the options (or, from ticket 01, one
     entity in the data); that is the Home dashboard.
@@ -83,7 +83,8 @@ def dashboards_from_entry(
     result = []
     for d in raw:
         layout = d[CONF_LAYOUT] if d[CONF_LAYOUT] in PRESETS else DEFAULT_LAYOUT
-        result.append(
-            {CONF_NAME: d[CONF_NAME], CONF_LAYOUT: layout, CONF_TILES: _fit(layout, d[CONF_TILES])}
-        )
+        dashboard = {CONF_NAME: d[CONF_NAME], CONF_LAYOUT: layout, CONF_TILES: _fit(layout, d[CONF_TILES])}
+        if d.get(CONF_ROOM) and result:  # Home (first) is where the Panel falls back to: it has no Room
+            dashboard[CONF_ROOM] = d[CONF_ROOM]
+        result.append(dashboard)
     return result

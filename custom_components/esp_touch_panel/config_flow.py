@@ -18,6 +18,8 @@ from .const import (
     CONF_LAYOUT,
     CONF_NAME,
     CONF_PANEL_NAME,
+    CONF_ROOM,
+    CONF_ROOM_ENTITY,
     CONF_TILES,
     CONF_TIMER_TILE,
     CONF_VOICE_LIST,
@@ -77,6 +79,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         self._editing: int | None = None  # index being edited; None while adding
         self._name = ""
         self._layout = DEFAULT_LAYOUT
+        self._room: str | None = None  # the area the Dashboard being added or edited is linked to
 
     @property
     def dashboards(self) -> list[dict[str, Any]]:
@@ -89,7 +92,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
     def _save(self, **changed: Any) -> Any:
         """Save the Dashboards and the optional settings; `changed` replaces a setting (empty clears it)."""
         data: dict[str, Any] = {CONF_DASHBOARDS: self.dashboards}
-        for key in (CONF_WEATHER, CONF_VOICE_LIST):
+        for key in (CONF_WEATHER, CONF_VOICE_LIST, CONF_ROOM_ENTITY):
             if value := changed.get(key, self.config_entry.options.get(key)):
                 data[key] = value
         return self.async_create_entry(data=data)
@@ -114,7 +117,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         options.append("edit_dashboard")
         if len(self.dashboards) > 1:
             options += ["remove_dashboard", "move_dashboard"]
-        options += ["weather", "voice_list"]
+        options += ["weather", "room_source", "voice_list"]
         return self.async_show_menu(step_id="init", menu_options=options)
 
     async def async_step_weather(self, user_input: dict[str, Any] | None = None) -> Any:
@@ -131,6 +134,24 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                     }
                 ),
                 {CONF_WEATHER: self.config_entry.options.get(CONF_WEATHER)},
+            ),
+        )
+
+    async def async_step_room_source(self, user_input: dict[str, Any] | None = None) -> Any:
+        """The sensor that says which Room the Panel is in (Bermuda's Area sensor for the Panel's beacon)."""
+        if user_input is not None:
+            return self._save(**{CONF_ROOM_ENTITY: user_input.get(CONF_ROOM_ENTITY)})
+        return self.async_show_form(
+            step_id="room_source",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Optional(CONF_ROOM_ENTITY): selector.EntitySelector(
+                            selector.EntitySelectorConfig(domain="sensor")
+                        )
+                    }
+                ),
+                {CONF_ROOM_ENTITY: self.config_entry.options.get(CONF_ROOM_ENTITY)},
             ),
         )
 
@@ -164,6 +185,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         self._editing = None
         self._name = f"Dashboard {len(self.dashboards) + 1}"
         self._layout = DEFAULT_LAYOUT
+        self._room = None
         return await self.async_step_dashboard()
 
     async def async_step_edit_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
@@ -171,6 +193,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             self._editing = int(user_input["dashboard"])
             self._name = self.dashboards[self._editing][CONF_NAME]
             self._layout = self.dashboards[self._editing][CONF_LAYOUT]
+            self._room = self.dashboards[self._editing].get(CONF_ROOM)
             return await self.async_step_dashboard()
         return self.async_show_form(
             step_id="edit_dashboard",
@@ -178,7 +201,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         )
 
     async def async_step_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
-        """Name and Layout of the Dashboard being added or edited."""
+        """Name, Layout and Room of the Dashboard being added or edited. Home has no Room: it is the fallback."""
         errors: dict[str, str] = {}
         if user_input is not None:
             if not user_input[CONF_NAME].strip():
@@ -186,22 +209,24 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             else:
                 self._name = user_input[CONF_NAME].strip()
                 self._layout = user_input[CONF_LAYOUT]
+                self._room = None if self._editing == 0 else (user_input.get(CONF_ROOM) or None)
                 return await self.async_step_tiles()
+        schema = {
+            vol.Required(CONF_NAME, default=self._name): str,
+            vol.Required(CONF_LAYOUT, default=self._layout): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(PRESETS),
+                    translation_key="layout",
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            ),
+        }
+        if self._editing != 0:
+            schema[vol.Optional(CONF_ROOM)] = selector.AreaSelector()
         return self.async_show_form(
             step_id="dashboard",
             errors=errors,
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_NAME, default=self._name): str,
-                    vol.Required(CONF_LAYOUT, default=self._layout): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=list(PRESETS),
-                            translation_key="layout",
-                            mode=selector.SelectSelectorMode.DROPDOWN,
-                        )
-                    ),
-                }
-            ),
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), {CONF_ROOM: self._room}),
         )
 
     async def async_step_tiles(self, user_input: dict[str, Any] | None = None) -> Any:
@@ -215,6 +240,8 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             if timer != "none" and 1 <= int(timer) <= count:
                 tiles[int(timer) - 1] = TIMER_TILE
             dashboard = {CONF_NAME: self._name, CONF_LAYOUT: self._layout, CONF_TILES: tiles}
+            if self._room:
+                dashboard[CONF_ROOM] = self._room
             updated = list(self.dashboards)
             if self._editing is None:
                 updated.append(dashboard)

@@ -10,13 +10,25 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_SERVICE_REGISTERED
 from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
-from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.util import dt as dt_util
 
 
-from .const import CONF_LAYOUT, CONF_NAME, CONF_PANEL_NAME, CONF_TILES, CONF_WEATHER, ROOM_PLACEHOLDER, TIMER_TILE
+from .const import (
+    CONF_LAYOUT,
+    CONF_NAME,
+    CONF_PANEL_NAME,
+    CONF_ROOM,
+    CONF_ROOM_ENTITY,
+    CONF_TILES,
+    CONF_WEATHER,
+    HOME_NAME,
+    NO_ROOM_STATES,
+    ROOM_SWITCH_DELAY,
+    TIMER_TILE,
+)
 from .layout import DETAIL_DOMAINS, LIST_DOMAINS, PRESETS, RUN_DOMAINS, SENSOR_DOMAINS, dashboards_from_entry
 
 _LOGGER = logging.getLogger(__name__)
@@ -79,6 +91,10 @@ class PanelController:
         # quick taps on + / - build on it instead of repeating the same step.
         self._requested_setpoint: float | None = None
         self.weather: str | None = entry.options.get(CONF_WEATHER)
+        # Room detection (ticket 12): a sensor holding the Panel's Room, and whether the owner has Pinned the Dashboard.
+        self.room_entity: str | None = entry.options.get(CONF_ROOM_ENTITY)
+        self.pinned = False
+        self._switch_timer: Callable[[], None] | None = None  # the pending switch to the Room's Dashboard
         # Open items of each to-do list on screen, as (uid, summary): what the Panel was last shown, so a tap on
         # row N ticks the item the user saw there. Refreshed before every push.
         self._todo: dict[str, list[tuple[str, str]] | None] = {}
@@ -107,12 +123,19 @@ class PanelController:
             bus.async_listen(f"esphome.{self.node}_tap", self._on_tap),
             bus.async_listen(f"esphome.{self.node}_swipe", self._on_swipe),
             bus.async_listen(f"esphome.{self.node}_detail", self._on_detail),
+            bus.async_listen(f"esphome.{self.node}_touch", self._on_touch),
+            bus.async_listen(f"esphome.{self.node}_pin", self._on_pin),
             async_track_state_change_event(
                 self.hass,
                 [*self._entities, *([self.weather] if self.weather else [])],
                 self._on_state_change,
             ),
         ]
+        if self.room_entity:
+            self._unsubs.append(
+                async_track_state_change_event(self.hass, [self.room_entity], self._on_room_change)
+            )
+            self.current = self._target_dashboard()  # already in a Room at start-up: show it without waiting
         if self.hass.services.has_service("esphome", self._set_tile_service):
             self._schedule_push()
 
@@ -137,6 +160,7 @@ class PanelController:
         for unsub in self._unsubs:
             unsub()
         self._unsubs = []
+        self._cancel_switch()
         if self._push_task:
             self._push_task.cancel()
 
@@ -395,8 +419,79 @@ class PanelController:
         return [str(m) for m in (state.attributes.get("hvac_modes") or [])][:MAX_MODES]
 
     def _dashboards_payload(self) -> dict:
-        """The Dashboard list for the Dashboard bar, and which one the Panel is showing."""
-        return {"names": [d[CONF_NAME] for d in self.dashboards], "current": self.current}
+        """The Dashboard list for the Dashboard bar, which one the Panel is showing, and whether it is Pinned."""
+        return {"names": [d[CONF_NAME] for d in self.dashboards], "current": self.current, "pinned": self.pinned}
+
+    # --- Rooms (ticket 12) ---------------------------------------------------------------------------
+
+    def _room_name(self) -> str | None:
+        """The detected Room's name, or None when there is no source or it cannot say where the Panel is."""
+        state = self.hass.states.get(self.room_entity) if self.room_entity else None
+        if state is None or state.state.strip().lower() in NO_ROOM_STATES:
+            return None
+        return state.state
+
+    def _room_area_id(self) -> str | None:
+        """The Home Assistant area of the detected Room: the source's `area_id` if it says, else by name."""
+        name = self._room_name()
+        if name is None:
+            return None
+        state = self.hass.states.get(self.room_entity)  # exists: _room_name just found it
+        if area_id := state.attributes.get("area_id"):
+            return str(area_id)
+        wanted = name.strip().casefold()
+        return next((a.id for a in ar.async_get(self.hass).async_list_areas() if a.name.casefold() == wanted), None)
+
+    def _target_dashboard(self) -> int:
+        """The Dashboard for the detected Room; Home (0) when there is none or none is linked to it."""
+        area_id = self._room_area_id()
+        if area_id is None:
+            return 0
+        return next((i for i, d in enumerate(self.dashboards) if i > 0 and d.get(CONF_ROOM) == area_id), 0)
+
+    @callback
+    def _cancel_switch(self) -> None:
+        if self._switch_timer:
+            self._switch_timer()
+            self._switch_timer = None
+
+    @callback
+    def _arm_switch(self) -> None:
+        """(Re)start the wait, in which the Panel must go untouched, before switching to the Room's Dashboard."""
+        self._cancel_switch()
+        if not self.pinned and self._target_dashboard() != self.current:
+            self._switch_timer = async_call_later(self.hass, ROOM_SWITCH_DELAY, self._switch_to_room)
+
+    @callback
+    def _switch_to_room(self, _now) -> None:
+        self._switch_timer = None
+        target = self._target_dashboard()
+        if self.pinned or target == self.current:
+            return
+        self.current = target
+        self.detail = None  # the Detail view belongs to the Dashboard being left
+        self._requested_setpoint = None
+        self._schedule_push()
+
+    @callback
+    def _touched(self) -> None:
+        """Any touch restarts a pending switch: the Dashboard never changes under the user's finger."""
+        if self._switch_timer:
+            self._arm_switch()
+
+    async def _on_room_change(self, event: Event) -> None:
+        self._schedule_push()  # the Status bar names the Room at once
+        self._arm_switch()
+
+    async def _on_touch(self, event: Event) -> None:
+        self._touched()
+
+    async def _on_pin(self, event: Event) -> None:
+        """The pin icon toggles: Pinned holds the Dashboard through a change of Room."""
+        self.pinned = not self.pinned
+        if self.pinned:
+            self._cancel_switch()
+        self._schedule_push()
 
     def _status_payload(self) -> dict:
         """Status bar values the Panel cannot know itself (it reads time and Wi-Fi locally)."""
@@ -409,7 +504,7 @@ class PanelController:
                     temperature = f"{round(float(temp))}°"
                 except (TypeError, ValueError, OverflowError):
                     pass
-        return {"room": ROOM_PLACEHOLDER, "condition": condition, "temperature": temperature}
+        return {"room": self._room_name() or HOME_NAME, "condition": condition, "temperature": temperature}
 
     def _tile_payload(self, number: int, entity_id: str | None) -> dict:
         if entity_id is None:
@@ -511,6 +606,7 @@ class PanelController:
 
     async def _on_swipe(self, event: Event) -> None:
         """Swipe left shows the next Dashboard, right the previous; the ends do not wrap."""
+        self._touched()
         step = {"left": 1, "right": -1}.get(event.data.get("direction"))
         if step is None or self.detail:  # a Detail view covers the Dashboard
             return
@@ -529,6 +625,7 @@ class PanelController:
         self._ack_event.set()
 
     async def _on_tap(self, event: Event) -> None:
+        self._touched()
         try:
             tile = int(event.data["tile"])
         except (KeyError, ValueError):
@@ -555,6 +652,7 @@ class PanelController:
 
     async def _on_detail(self, event: Event) -> None:
         """A control in the open Detail view: back, setpoint up/down, or a mode button."""
+        self._touched()
         if self.detail is None:
             return
         action = event.data.get("action")

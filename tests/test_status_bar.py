@@ -34,7 +34,7 @@ async def test_status_pushes_home_room_and_weather_with_temperature(hass, fake_p
     await fake_panel.connect()
 
     status = fake_panel.status_pushes[-1]
-    assert status["room"] == "Home"  # placeholder until room detection exists
+    assert status["room"] == "Home"  # no Room source set: the Home dashboard's name
     assert status["condition"] == "partlycloudy"
     assert status["temperature"] == "14°"
 

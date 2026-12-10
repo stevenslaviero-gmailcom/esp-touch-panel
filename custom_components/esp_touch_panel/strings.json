@@ -24,6 +24,7 @@
           "remove_dashboard": "Remove a Dashboard",
           "move_dashboard": "Change the order of Dashboards",
           "weather": "Weather entity for the Status bar",
+          "room_source": "Room source (which Room the Panel is in)",
           "voice_list": "Voice list (the to-do list \"list\" means)"
         }
       },
@@ -63,10 +64,11 @@
       },
       "dashboard": {
         "title": "Dashboard",
-        "description": "Name the Dashboard and choose how Tiles fill the screen.",
+        "description": "Name the Dashboard and choose how Tiles fill the screen. Link it to a Room to have the Panel show it when it is in that Room (Rooms are your Home Assistant areas); Home cannot be linked, it shows when no Room is detected.",
         "data": {
           "name": "Name",
-          "layout": "Layout"
+          "layout": "Layout",
+          "room": "Room"
         }
       },
       "tiles": {
@@ -78,6 +80,13 @@
           "tile_3": "Tile 3",
           "tile_4": "Tile 4",
           "timer_tile": "Timer tile (shows the countdowns of timers set by voice)"
+        }
+      },
+      "room_source": {
+        "title": "Room source",
+        "description": "The sensor that says which Room the Panel is in: the Area sensor Bermuda makes for the Panel's Bluetooth beacon. When the Room changes, the Panel shows the Dashboard linked to it after 5 seconds without touch. Leave empty to turn Room switching off.",
+        "data": {
+          "room_entity": "Room sensor"
         }
       }
     },

@@ -1,11 +1,11 @@
 # ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
 # Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 16 adds the List tile's Detail view (the to-do list, ticked off by touch). Ticket 15 adds the Timer tile and the finished-timer alert. Ticket 24 adds the volume slider and icon ends in Quick settings. Ticket 14 adds the wake word while charging. Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# Ticket 12 adds Room detection (an iBeacon for Bermuda), the pin icon and touch reports. Ticket 16 adds the List tile's Detail view (the to-do list, ticked off by touch). Ticket 15 adds the Timer tile and the finished-timer alert. Ticket 24 adds the volume slider and icon ends in Quick settings. Ticket 14 adds the wake word while charging. Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.22.0"
+  fw_version: "0.23.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -34,6 +34,12 @@ substitutions:
   mic_channel: left
   # HA event names are esphome.<node name with underscores>_<event>.
   event_prefix: esp_touch_panel
+  # Room detection (ticket 12, ADR 0002): the iBeacon the Panel broadcasts. Bermuda in Home Assistant is given this
+  # UUID (docs/rooms.md) and works out the Room from the Bluetooth proxies that hear it.
+  beacon_uuid: "6f0e5a1c-3b7d-4c2e-9a48-1d5e7b9c2f30"
+  # The pin icon (bottom right, in the Dashboard bar strip): its left edge and top edge.
+  pin_x: "396"
+  pin_y: "444"
 
 # The AXP2101 battery readout lives in this repository (not in core ESPHome).
 external_components:
@@ -438,6 +444,29 @@ script:
           }
           lv_label_set_text(id(status_offline), offline ? LV_SYMBOL_WARNING : "");
           ESP_LOGI("status", "offline=%d", offline);
+
+  # Any touch is reported to the integration (at most about once a second) so it never switches Dashboard under the
+  # user's finger: a change of Room waits for 5 s without touch (ticket 12).
+  - id: touch_ping
+    then:
+      - if:
+          condition:
+            lambda: 'return millis() - id(touch_ping_ms) >= 1000;'
+          then:
+            - lambda: 'id(touch_ping_ms) = millis();'
+            - homeassistant.event:
+                event: esphome.${event_prefix}_touch
+                data:
+                  panel: ${name}
+
+  # The pin icon was tapped: the integration owns whether the Dashboard is Pinned and says so in set_dashboards.
+  - id: send_pin
+    then:
+      - logger.log: "pin tapped"
+      - homeassistant.event:
+          event: esphome.${event_prefix}_pin
+          data:
+            panel: ${name}
 
   # A swipe left or right asks the integration for the next or previous Dashboard (it owns which is current
   # and what each shows). The Panel changes nothing until the new Layout and Tiles are pushed.
@@ -883,6 +912,10 @@ globals:
   - id: timer_tile
     type: int
     initial_value: "0"
+  # When the last touch was reported to the integration (ms), for touch_ping's once-a-second limit.
+  - id: touch_ping_ms
+    type: uint32_t
+    initial_value: "0"
   # Where the finger went down on a Tile, to tell a tap from a swipe that started on it.
   - id: press_x
     type: int
@@ -994,6 +1027,7 @@ api:
       variables:
         names: string[]
         current: int
+        pinned: bool
         seq: int
       then:
         - script.execute:
@@ -1001,7 +1035,10 @@ api:
             offline: false
         - lambda: |-
             id(current_dashboard) = current;
-            ESP_LOGI("dashboards", "set_dashboards %d dashboards, showing %d seq=%d", (int) names.size(), current, seq);
+            ESP_LOGI("dashboards", "set_dashboards %d dashboards, showing %d pinned=%d seq=%d", (int) names.size(), current, (int) pinned, seq);
+            // The pin icon: amber and pinned while the Dashboard is held, grey otherwise (ticket 12).
+            lv_label_set_text(id(pin_icon), pinned ? "\U000F0403" : "\U000F0404");
+            lv_obj_set_style_text_color(id(pin_icon), lv_color_hex(pinned ? 0xFFB020 : 0x4A4F57), 0);
         - script.execute:
             id: update_dashboard_bar
             count: !lambda 'return names.size();'
@@ -1497,14 +1534,21 @@ font:
     bpp: 4
     glyphs: ["\U000F05A8", "\U000F057E"]
 
-  # The charging bolt drawn over the battery, taller than it: a yellow bolt on a larger black one, which
-  # reads as a black outline.
+  # The pin icon (ticket 12): pin (held) and pin-off (free).
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_pin
+    size: 28
+    bpp: 4
+    glyphs: ["\U000F0403", "\U000F0404"]
+
   # The house for the Home dot in the Dashboard bar.
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_home
     size: 16
     bpp: 4
     glyphs: ["\U000F02DC"]
+  # The charging bolt drawn over the battery, taller than it: a yellow bolt on a larger black one, which
+  # reads as a black outline.
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_bolt
     size: 26
@@ -1758,6 +1802,14 @@ panel_power:
 panel_voice:
   id: voice
 
+# Room detection (ticket 12, ADR 0002): the Panel only advertises; Bermuda and the Bluetooth proxies work out the Room.
+# Memory with this running is the open risk: measure `free_internal` over a 30 minute run (docs/hardware.md).
+esp32_ble_beacon:
+  type: iBeacon
+  uuid: ${beacon_uuid}
+  major: 1
+  minor: 1
+
 # Timer tile and finished-timer alert (ticket 15): which finished timers the alert shows.
 panel_timers:
   id: timers
@@ -1858,6 +1910,7 @@ touchscreen:
     on_touch:
       - lambda: |-
           ESP_LOGI("touch", "x=%d y=%d", touch.x, touch.y);
+          id(touch_ping).execute();
           // Any touch keeps the Panel awake. While asleep the wake shield handles it instead (below), so the
           // touch that wakes the Panel does not also press a Tile.
           if (!id(power).asleep() && id(power).activity()) id(apply_power).execute();
@@ -2099,6 +2152,21 @@ lvgl:
               - script.execute:
                   id: tile_released
                   tile: 0
+        # The pin icon (ticket 12), in the Dashboard bar strip below the Cells: tap to hold the current Dashboard
+        # against a change of Room, tap again to release. After swipe_area so it sits above it and takes the touch.
+        - label:
+            id: pin_icon
+            x: ${pin_x}
+            y: ${pin_y}
+            width: 44
+            height: 36
+            text_align: CENTER
+            text_font: mdi_pin
+            text: "\U000F0404"
+            text_color: 0x4A4F57
+            clickable: true
+            on_click:
+              - script.execute: send_pin
         # The Status bar and the gap above the Tiles: a swipe down from here opens Quick settings (ticket 11).
         # Tiles start at y=48, so no Tile tap starts here; sideways Dashboard swipes that start here still work.
         - obj:
