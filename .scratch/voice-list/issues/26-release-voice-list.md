@@ -4,7 +4,7 @@
 
 **Blocked by:** 25 (Pick a Voice list and the integration applies it)
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Changing the list removes what was added to the old entity and adds the alias and exposure to the new one
 - [x] Clearing the Voice list removes only the alias and exposure the integration added
@@ -14,8 +14,8 @@
 - [x] Releasing an entity that has since vanished from the registry does not raise
 - [x] Integration tests drive the options flow and entry removal and assert on the registries
 - [x] Integration version minor bump and the floor in `tests/test_versions.py` raised, per `docs/versioning.md`
-- [ ] Verified on the device (integration 0.18.0: "Ticket 26 checklist" in `docs/testing.md`)
+- [x] Verified on the device (integration 0.18.0: "Ticket 26 checklist" in `docs/testing.md`)
 
 ## Comments
 
-Implemented in integration 0.18.0. Awaiting device verification ("Ticket 26 checklist" in `docs/testing.md`).
+Closed after the owner confirmed it on the device (integration 0.18.0, firmware unchanged at 0.22.0).

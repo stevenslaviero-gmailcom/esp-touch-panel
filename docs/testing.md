@@ -336,12 +336,12 @@ Install **integration 0.17.1** (copy `custom_components/esp_touch_panel/` and re
 
 Install **integration 0.18.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.18.0`). The firmware is unchanged (0.22.0). You need two to-do lists (for example `todo.shopping_list` and a second one from the Local To-do integration) and the Voice list set to the first.
 
-- [ ] **Changing:** Configure, Voice list, pick the second list and save. The first list no longer has the alias `list` and is no longer exposed to Assist; the second has the alias `list` and is exposed. Only one list answers to "list".
-- [ ] **Your own settings are kept:** an alias you had added to the first list is still there. If you had exposed a list yourself before choosing it, it is still exposed after it is released.
-- [ ] **Clearing:** Configure, Voice list, empty the picker and save. The alias `list` and the exposure the integration added are gone from the list.
-- [ ] **Deleting the Panel:** choose a list again, then delete the Panel's entry (Settings, Devices, ESP Touch Panel, three dots, Delete). The list loses the alias `list` and the exposure; its other aliases stay.
-- [ ] **A vanished list:** choose a list, remove that to-do integration, then clear the Voice list: no error in the log.
-- [ ] Record anything odd.
+- [x] **Changing:** Configure, Voice list, pick the second list and save. The first list no longer has the alias `list` and is no longer exposed to Assist; the second has the alias `list` and is exposed. Only one list answers to "list".
+- [x] **Your own settings are kept:** an alias you had added to the first list is still there. If you had exposed a list yourself before choosing it, it is still exposed after it is released.
+- [x] **Clearing:** Configure, Voice list, empty the picker and save. The alias `list` and the exposure the integration added are gone from the list.
+- [x] **Deleting the Panel:** choose a list again, then delete the Panel's entry (Settings, Devices, ESP Touch Panel, three dots, Delete). The list loses the alias `list` and the exposure; its other aliases stay.
+- [x] **A vanished list:** choose a list, remove that to-do integration, then clear the Voice list: no error in the log.
+- [x] Record anything odd.
 
 ## Running the automated tests
 
