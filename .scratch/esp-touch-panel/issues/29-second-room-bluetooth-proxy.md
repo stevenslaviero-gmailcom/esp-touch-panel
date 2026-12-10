@@ -10,7 +10,7 @@
 
 The original ESP32 is the best-supported chip for `bluetooth_proxy`, so the firmware is expected to use the ESPHome `esp32dev` board with the ESP-IDF framework. Its single radio shares time between Wi-Fi and Bluetooth, which is fine for proxying a beacon.
 
-**To confirm the flash size and bridge chip** (from the personal computer that flashes it, since the work computer blocks some USB devices, see `docs/testing.md`): plug it in and run `esptool chip-id` and `esptool flash-id`, which print the chip (for example `ESP32-D0WD-V3`), flash size and MAC. The CP2102 may need Silicon Labs' driver on first use (the Device Builder in Chrome or Edge needs it to see the port). Note the flash size in `ble_proxy.yaml`.
+**Read from the board (esptool 5.7.0, 2026-12-10):** chip `ESP32-D0WD-V3` revision v3.1 (the original ESP32, dual core, 240 MHz), 40 MHz crystal, **4 MB flash**, flash voltage 3.3 V, connected as a CP2102 serial port. So `ble_proxy.yaml` uses `board: esp32dev` with the default 4 MB flash and the ESP-IDF framework. Flash it from the personal computer (the work computer blocks some USB devices, see `docs/testing.md`); the CP2102 may need Silicon Labs' driver on first use.
 
 Open before building: whether `docs/versioning.md` gets a third version for this file (suggested: yes, `fw_version` in `ble_proxy.yaml`, floor in `tests/test_versions.py`).
 
