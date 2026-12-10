@@ -312,13 +312,13 @@ Install **firmware 0.21.0** (boot log `ESP Touch Panel firmware 0.21.0`) **and i
 
 Install **firmware 0.22.0** (boot log `ESP Touch Panel firmware 0.22.0`) **and integration 0.16.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.16.0`). Both together: `set_detail` gained `items` and the Panel sends a new `tick` action. The firmware was checked with `esphome config` only, not compiled: if the build fails, bring back the error. You need a to-do list in Home Assistant with a few open items (Settings, Devices & services, Add integration, Shopping list gives `todo.shopping_list`). In Settings, Devices, ESP Touch Panel, Configure, edit a Dashboard and choose that `todo` entity for a Tile. Adding items by voice is the separate Voice list work (tickets 25 to 28), not checked here.
 
-- [ ] **The Tile:** it shows the list's name and up to three open items, one per line, then `+N more`. A list with nothing open shows `All done`.
-- [ ] **Opening:** tapping the Tile opens the list view: `Back` top left, the list name, `N to do` top right, one row per open item (a box and the text, long text cut with dots), and `+N more` under the rows when more than six are open.
-- [ ] **Ticking:** touch a row. Within a second it disappears, the count drops, and the item is marked done in Home Assistant (Settings, Areas, or the To-do page: it is under completed). Tick the others; with none left the view says `All done` large in the middle.
-- [ ] **Changes elsewhere:** with the list view open, add an item in the Home Assistant app or web. It appears on the Panel within a couple of seconds. The same with the Dashboard showing (the Tile follows). Renaming an item without adding or ticking one may not show until the next change (the entity's state does not change): note whether that matters.
-- [ ] **Back:** `Back` returns to the Dashboard with the Tile updated. Other Tiles, swiping, the Timer alert and voice still work.
-- [ ] **Offline:** stop Home Assistant or the Panel's connection while the list is open: the view dims and ticks do nothing; they work again after reconnect.
-- [ ] Record anything odd (row text size, how the Tile looks with three items on a small Tile, a long list).
+- [x] **The Tile:** it shows the list's name and up to three open items, one per line, then `+N more`. A list with nothing open shows `All done`.
+- [x] **Opening:** tapping the Tile opens the list view: `Back` top left, the list name, `N to do` top right, one row per open item (a box and the text, long text cut with dots), and `+N more` under the rows when more than six are open.
+- [x] **Ticking:** touch a row. Within a second it disappears, the count drops, and the item is marked done in Home Assistant (Settings, Areas, or the To-do page: it is under completed). Tick the others; with none left the view says `All done` large in the middle.
+- [x] **Changes elsewhere:** with the list view open, add an item in the Home Assistant app or web. It appears on the Panel within a couple of seconds. The same with the Dashboard showing (the Tile follows). Renaming an item without adding or ticking one may not show until the next change (the entity's state does not change): note whether that matters.
+- [x] **Back:** `Back` returns to the Dashboard with the Tile updated. Other Tiles, swiping, the Timer alert and voice still work.
+- [x] **Offline:** stop Home Assistant or the Panel's connection while the list is open: the view dims and ticks do nothing; they work again after reconnect.
+- [x] Record anything odd (row text size, how the Tile looks with three items on a small Tile, a long list).
 
 ## Running the automated tests
 
