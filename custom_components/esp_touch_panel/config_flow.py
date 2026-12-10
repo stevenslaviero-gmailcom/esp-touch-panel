@@ -36,6 +36,7 @@ from .layout import (
     validate,
     validate_dashboards,
 )
+from .voice_list import async_find_voice_list_clash
 
 
 class EspTouchPanelConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -135,10 +136,18 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
 
     async def async_step_voice_list(self, user_input: dict[str, Any] | None = None) -> Any:
         """The to-do list that answers to the spoken word "list" (ADR 0007); the integration applies it on reload."""
+        errors: dict[str, str] = {}
+        placeholders = {"entity": ""}
+        chosen = (user_input or {}).get(CONF_VOICE_LIST)
         if user_input is not None:
-            return self._save(**{CONF_VOICE_LIST: user_input.get(CONF_VOICE_LIST)})
+            if chosen and (clash := await async_find_voice_list_clash(self.hass, self.config_entry, chosen)):
+                errors[CONF_VOICE_LIST], placeholders["entity"] = clash
+            else:
+                return self._save(**{CONF_VOICE_LIST: chosen})
         return self.async_show_form(
             step_id="voice_list",
+            errors=errors,
+            description_placeholders=placeholders,
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema(
                     {
@@ -147,7 +156,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                         )
                     }
                 ),
-                {CONF_VOICE_LIST: self.config_entry.options.get(CONF_VOICE_LIST)},
+                {CONF_VOICE_LIST: chosen or self.config_entry.options.get(CONF_VOICE_LIST)},
             ),
         )
 

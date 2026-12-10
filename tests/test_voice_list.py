@@ -327,3 +327,113 @@ async def test_a_legacy_record_is_not_released_by_a_panel_that_is_not_using_that
     await choose_voice_list(hass, second, None)
 
     assert aliases(hass, shopping) == {"list"}
+
+
+# Ticket 27: a clashing choice is refused, naming the entity, and changes nothing.
+
+
+def refused(result):
+    """The picker's error and the entity it names (None when the choice was accepted)."""
+    if result["type"] != "form":
+        return None
+    return result["errors"].get("voice_list"), result["description_placeholders"]["entity"]
+
+
+async def test_a_list_alias_on_another_entity_that_we_did_not_add_is_refused_naming_it(hass):
+    shopping = add_todo(hass, "shopping")
+    chores = add_todo(hass, "chores", aliases=("list",))
+    entry = await setup_panel(hass)
+
+    result = await choose_voice_list(hass, entry, shopping)
+
+    assert refused(result) == ("alias_taken", chores)
+    assert aliases(hass, shopping) == set()
+    assert exposed(hass, shopping) is None
+    assert aliases(hass, chores) == {"list"}
+    assert "voice_list" not in entry.options
+
+
+async def test_the_alias_check_ignores_case(hass):
+    shopping = add_todo(hass, "shopping")
+    chores = add_todo(hass, "chores", aliases=("LIST",))
+    entry = await setup_panel(hass)
+
+    assert refused(await choose_voice_list(hass, entry, shopping)) == ("alias_taken", chores)
+
+
+async def test_a_refused_choice_leaves_the_previous_choice_intact(hass):
+    shopping = add_todo(hass, "shopping")
+    chores = add_todo(hass, "chores")
+    errands = add_todo(hass, "errands")
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+    er.async_get(hass).async_update_entity(errands, aliases={"list"})
+
+    result = await choose_voice_list(hass, entry, chores)
+
+    assert refused(result) == ("alias_taken", errands)
+    assert entry.options["voice_list"] == shopping
+    assert aliases(hass, shopping) == {"list"}
+    assert exposed(hass, shopping) is True
+    assert aliases(hass, chores) == set()
+    assert exposed(hass, chores) is None
+
+
+async def test_a_different_panel_having_chosen_another_list_is_refused_naming_that_list(hass):
+    shopping = add_todo(hass, "shopping")
+    chores = add_todo(hass, "chores")
+    first = await setup_panel(hass, panel="panel-a")
+    second = await setup_panel(hass, panel="panel-b")
+    await choose_voice_list(hass, first, shopping)
+
+    result = await choose_voice_list(hass, second, chores)
+
+    assert refused(result) == ("other_panel", shopping)
+    assert aliases(hass, chores) == set()
+    assert exposed(hass, chores) is None
+    assert "voice_list" not in second.options
+    assert aliases(hass, shopping) == {"list"}
+
+
+async def test_choosing_the_list_this_panel_already_holds_is_not_refused(hass):
+    shopping = add_todo(hass, "shopping")
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+
+    result = await choose_voice_list(hass, entry, shopping)
+
+    assert result["type"] == "create_entry"
+    assert aliases(hass, shopping) == {"list"}
+
+
+async def test_two_panels_may_choose_the_same_list(hass):
+    shopping = add_todo(hass, "shopping")
+    first = await setup_panel(hass, panel="panel-a")
+    second = await setup_panel(hass, panel="panel-b")
+    await choose_voice_list(hass, first, shopping)
+
+    result = await choose_voice_list(hass, second, shopping)
+
+    assert result["type"] == "create_entry"
+
+
+async def test_changing_to_a_list_is_not_refused_by_the_alias_we_added_to_the_old_one(hass):
+    shopping = add_todo(hass, "shopping")
+    chores = add_todo(hass, "chores")
+    entry = await setup_panel(hass)
+    await choose_voice_list(hass, entry, shopping)
+
+    result = await choose_voice_list(hass, entry, chores)
+
+    assert result["type"] == "create_entry"
+    assert aliases(hass, chores) == {"list"}
+    assert aliases(hass, shopping) == set()
+
+
+async def test_a_disabled_entity_carrying_list_still_clashes(hass):
+    shopping = add_todo(hass, "shopping")
+    chores = add_todo(hass, "chores", aliases=("list",))
+    er.async_get(hass).async_update_entity(chores, disabled_by=er.RegistryEntryDisabler.USER)
+    entry = await setup_panel(hass)
+
+    assert refused(await choose_voice_list(hass, entry, shopping)) == ("alias_taken", chores)

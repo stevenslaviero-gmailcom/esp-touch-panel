@@ -30,6 +30,11 @@ def _store(hass: HomeAssistant) -> Store[dict[str, dict[str, Any]]]:
     return Store(hass, STORE_VERSION, f"{DOMAIN}.voice_list")
 
 
+def _carries_alias(registry_entry: er.RegistryEntry) -> bool:
+    """Whether the entity has the alias "list". Newer Home Assistant keeps a non-text marker among the aliases: skip it."""
+    return any(isinstance(a, str) and a.casefold() == VOICE_LIST_ALIAS for a in registry_entry.aliases)
+
+
 def _is_ours(hass: HomeAssistant, entry: ConfigEntry, entity_id: str, record: dict[str, Any]) -> bool:
     """Whether the record was made for this entry. One from before entries were noted (0.17.x) is this entry's
     unless another Panel is set to that same list."""
@@ -39,6 +44,27 @@ def _is_ours(hass: HomeAssistant, entry: ConfigEntry, entity_id: str, record: di
         other.entry_id != entry.entry_id and other.options.get(CONF_VOICE_LIST) == entity_id
         for other in hass.config_entries.async_entries(DOMAIN)
     )
+
+
+async def async_find_voice_list_clash(
+    hass: HomeAssistant, entry: ConfigEntry, entity_id: str
+) -> tuple[str, str] | None:
+    """Why choosing `entity_id` for this entry must be refused, as (error key, entity to name), or None.
+
+    The alias "list" is global to the home: another Panel on a different list, or another entity that carries the alias
+    without the integration having added it, is in the way. The list this entry already holds never clashes.
+    """
+    for other in hass.config_entries.async_entries(DOMAIN):
+        chosen = other.options.get(CONF_VOICE_LIST)
+        if other.entry_id != entry.entry_id and chosen and chosen != entity_id:
+            return "other_panel", chosen
+    added = await _store(hass).async_load() or {}
+    for registry_entry in er.async_get(hass).entities.values():
+        if registry_entry.entity_id == entity_id:
+            continue
+        if _carries_alias(registry_entry) and not added.get(registry_entry.entity_id, {}).get("alias"):
+            return "alias_taken", registry_entry.entity_id
+    return None
 
 
 async def async_release_voice_list(hass: HomeAssistant, entry: ConfigEntry, keep: str | None = None) -> None:
@@ -82,8 +108,7 @@ async def async_apply_voice_list(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
     # The alias: add it unless it is there; claim it only when we put it there (or did before).
     # Newer Home Assistant also keeps a non-text marker (the entity's computed name) among the aliases: leave it be.
-    present = any(isinstance(a, str) and a.casefold() == VOICE_LIST_ALIAS for a in registry_entry.aliases)
-    if not present:
+    if not _carries_alias(registry_entry):
         registry.async_update_entity(entity_id, aliases=set(registry_entry.aliases) | {VOICE_LIST_ALIAS})
         record["alias"] = True
 

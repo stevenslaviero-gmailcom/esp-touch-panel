@@ -88,7 +88,9 @@
       "unknown_layout": "Unknown Layout.",
       "name_required": "Give the Dashboard a name.",
       "too_many_dashboards": "There can be at most 8 Dashboards.",
-      "no_dashboards": "There must be at least one Dashboard."
+      "no_dashboards": "There must be at least one Dashboard.",
+      "alias_taken": "{entity} already has the name \"list\" and the integration did not add it. Remove that name from it first.",
+      "other_panel": "Another Panel already uses {entity} as its Voice list. There is one Voice list per home: clear it there first."
     }
   },
   "selector": {

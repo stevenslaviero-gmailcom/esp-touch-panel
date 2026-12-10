@@ -4,12 +4,12 @@
 
 **Blocked by:** 25 (Pick a Voice list and the integration applies it)
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
-- [ ] Choosing a list when another entity carries a "list" alias the integration did not add shows an error on the picker naming that entity
-- [ ] Choosing a list when a different Panel chose another list shows an error on the picker naming that list
-- [ ] A refused choice changes nothing: no alias, no exposure, and the previous choice is intact
-- [ ] Re-choosing the list this Panel already holds is not refused
-- [ ] Error strings are in the integration's strings and English translation
-- [ ] Integration tests drive the options flow and assert on the form errors and the unchanged registries
-- [ ] Integration version minor bump and the floor in `tests/test_versions.py` raised, per `docs/versioning.md`
+- [x] Choosing a list when another entity carries a "list" alias the integration did not add shows an error on the picker naming that entity
+- [x] Choosing a list when a different Panel chose another list shows an error on the picker naming that list
+- [x] A refused choice changes nothing: no alias, no exposure, and the previous choice is intact
+- [x] Re-choosing the list this Panel already holds is not refused
+- [x] Error strings are in the integration's strings and English translation
+- [x] Integration tests drive the options flow and assert on the form errors and the unchanged registries
+- [x] Integration version minor bump and the floor in `tests/test_versions.py` raised, per `docs/versioning.md`
