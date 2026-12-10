@@ -44,6 +44,10 @@ _Avoid_: Clock, alarm
 A Tile showing a Home Assistant to-do list, such as the shopping list, whose items are ticked off by touch.
 _Avoid_: Shopping tile, checklist
 
+**Voice list**:
+The one to-do list that a spoken "the list" refers to, chosen by the owner. It is separate from the List tile, which shows whichever list the Tile is bound to; "the shopping list" still means Home Assistant's built-in list.
+_Avoid_: Default list, shopping list (alone)
+
 **Safe area**:
 The part of the screen clear of the rounded display corners, within which text and icons must stay readable.
 _Avoid_: Margin, padding
