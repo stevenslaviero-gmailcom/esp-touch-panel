@@ -1,0 +1,54 @@
+# Bluetooth proxy for a second Room (ticket 29, ADR 0002).
+# A spare ESP32 (the Elegoo ESP32 DevKit V1, original ESP32 ESP32-D0WD-V3, 4 MB flash) that only listens for Bluetooth
+# advertisements and passes them to Home Assistant, so Bermuda can tell which proxy hears the Panel's iBeacon loudest.
+# Nothing here is shared with esp_touch_panel.yaml except the secrets. Steps: docs/rooms.md.
+# Requires ESPHome 2026.10 or newer, like the Panel.
+
+substitutions:
+  # Firmware version (semver). Bump on every change to this file; see docs/versioning.md.
+  fw_version: "0.1.0"
+  name: ble-proxy-2
+  friendly_name: Bluetooth Proxy 2
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: "2026.10.0"
+  # Shown as the device's firmware version in Home Assistant, and logged at boot.
+  project:
+    name: esp_touch_panel.ble_proxy
+    version: ${fw_version}
+  on_boot:
+    - then:
+        - logger.log: "Bluetooth proxy firmware ${fw_version}"
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    # Reuses the API key, so plaintext uploads are refused.
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${friendly_name} Fallback"
+    password: !secret fallback_password
+
+# Active scanning, so Home Assistant also gets scan responses and can connect to devices through this proxy.
+esp32_ble_tracker:
+  scan_parameters:
+    active: true
+
+bluetooth_proxy:
+  active: true

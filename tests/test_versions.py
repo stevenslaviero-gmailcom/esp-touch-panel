@@ -9,6 +9,7 @@ SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 # Raise these when a version is bumped. A lower value in the code means a bump was undone.
 FLOOR_INTEGRATION = (0, 20, 0)
 FLOOR_FIRMWARE = (0, 23, 0)
+FLOOR_BLE_PROXY = (0, 1, 0)
 
 
 def _parse(version: str) -> tuple[int, ...]:
@@ -28,3 +29,12 @@ def test_firmware_version_is_semver_and_not_lower_than_the_floor():
     assert match, "fw_version substitution missing"
     assert _parse(match.group(1)) >= FLOOR_FIRMWARE
     assert "version: ${fw_version}" in yaml  # reported to Home Assistant
+
+
+def test_ble_proxy_firmware_version_is_semver_and_not_lower_than_the_floor():
+    yaml = (ROOT / "firmware/ble_proxy.yaml").read_text()
+    match = re.search(r'^\s*fw_version:\s*"([^"]+)"', yaml, re.M)
+    assert match, "fw_version substitution missing"
+    assert _parse(match.group(1)) >= FLOOR_BLE_PROXY
+    assert "version: ${fw_version}" in yaml  # reported to Home Assistant
+    assert re.search(r"^bluetooth_proxy:", yaml, re.M)

@@ -382,6 +382,17 @@ Install **integration 0.19.0** (already installed if you did the Ticket 27 check
 - [x] **A refusal:** add the alias `list` yourself to a list and choose another as the Voice list: the picker shows the error naming the entity.
 - [x] Record anything odd, and the answers to the two open questions in `docs/voice-list.md` (phrasings, reload).
 
+## Ticket 29 checklist (second Room Bluetooth proxy)
+
+Install **proxy firmware 0.1.0** (`firmware/ble_proxy.yaml` on the spare Elegoo ESP32; steps in `docs/rooms.md`). The Panel's firmware (0.23.0) and the integration (0.20.0) are unchanged. You need Bermuda set up for the Panel's beacon and the first Room's proxy (ticket 12).
+
+- [ ] **Flashing:** `esphome run ble_proxy.yaml` from the personal computer builds and flashes the board over USB; the log says `Bluetooth proxy firmware 0.1.0`.
+- [ ] **Home Assistant:** the device `Bluetooth Proxy 2` appears under ESPHome with firmware version 0.1.0, and you can give it an area.
+- [ ] **Area:** with the area set to the second Room, the proxy shows in that area and Bluetooth proxying is active on it (note where Home Assistant shows this).
+- [ ] **Bermuda:** the Panel's iBeacon (`6f0e5a1c-...`) lists readings from both proxies.
+- [ ] **Carrying the Panel:** carry the Panel between the two Rooms: the area sensor, the Status bar's Room name and the Dashboard follow (ticket 12's checklist).
+- [ ] Record anything odd (flapping, dropouts, the proxy rebooting, Wi-Fi trouble).
+
 ## Running the automated tests
 
 ```bash
