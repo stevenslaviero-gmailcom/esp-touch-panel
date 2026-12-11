@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.23.6"
+  fw_version: "0.23.7"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -2028,7 +2028,7 @@ lvgl:
               - label:
                   id: status_mic
                   align: CENTER
-                  x: -92
+                  x: 34   # between the clock and the temperature, so a long Room name on the left never covers it
                   text_font: mdi
                   text: ""
                   text_color: 0xFFFFFF

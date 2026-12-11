@@ -325,18 +325,18 @@ Install **firmware 0.22.0** (boot log `ESP Touch Panel firmware 0.22.0`) **and i
 Install **firmware 0.23.6** (boot log `ESP Touch Panel firmware 0.23.6`; 0.23.6 moves the LVGL draw buffer to PSRAM and turns the iBeacon back on; 0.23.0 to 0.23.3 ran out of internal RAM with Bluetooth, and 0.23.4 and 0.23.5 had it off. Check first that it boots, stays up past 60 s, voice and the wake word work, and the screen still redraws smoothly (the draw buffer is now in PSRAM); 0.23.0 crashed at boot with the beacon, `pthread: Failed to create task!`, and the OTA rolled back to 0.22.0) **and integration 0.20.0** (copy `custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.20.0`). Both together: `set_dashboards` gained `pinned`, and the Panel sends new `touch` and `pin` events. The firmware compiled but has not run on the Panel. Set up Bluetooth and Bermuda first, following `docs/rooms.md`: two proxies in two areas, Bermuda tracking the iBeacon, and two Dashboards besides Home each linked to one of those areas. With the Logs view open:
 
 - [ ] **Memory, before anything else:** boot and leave the Panel alone for 30 minutes with the beacon on. It must not restart (the log shows no new boot banner). Note the lowest `free_internal` from the 60-second diagnostics report, and also with voice used once (wake word needs USB power) and with the Wi-Fi quiet. Record both in `docs/hardware.md`.
-- [ ] **Beacon:** in Bermuda (or the proxies' Bluetooth advertisement monitor) the Panel's iBeacon is seen and its area sensor shows a Room.
-- [ ] **Configure:** Configure shows **Room source**; pick the Bermuda area sensor. Editing a Dashboard (not Home) shows a **Room** choice; Home has none.
-- [ ] **Status bar:** it shows the Room's name (and `Home` with the sensor `unknown`, which you can set from Developer tools, States).
-- [ ] **Walk between the two proxy Rooms** without touching the Panel: the Status bar names the new Room straight away, and the Dashboard changes about 5 seconds later, to the one linked to that Room. Note how long Bermuda takes to notice you moved.
-- [ ] **Touch holds it:** change Room, then touch the screen (even an empty spot) every few seconds: the Dashboard does not change until 5 seconds after the last touch.
-- [ ] **Pin:** tap the pin icon (bottom right): it turns amber. Walk to the other Room: the Status bar changes, the Dashboard stays. Tap the pin again: it greys, the Dashboard stays, and the next change of Room switches it.
-- [ ] **No Room:** with no Room detected (carry it out of range, or set the sensor to `not_home`), the Home dashboard shows after 5 seconds and the Status bar says `Home`.
-- [ ] **Swipe:** swipe to another Dashboard by hand: it is not switched back while you stay in the Room.
-- [ ] **Detail view:** open a Detail view, change Room and leave it alone: after 5 seconds it closes and the Room's Dashboard shows.
-- [ ] Record anything odd (flapping between Rooms, the pin icon's position and size near the corner, voice or music while the beacon runs).
+- [x] **Beacon:** in Bermuda (or the proxies' Bluetooth advertisement monitor) the Panel's iBeacon is seen and its area sensor shows a Room.
+- [x] **Configure:** Configure shows **Room source**; pick the Bermuda area sensor. Editing a Dashboard (not Home) shows a **Room** choice; Home has none.
+- [x] **Status bar:** it shows the Room's name (and `Home` with the sensor `unknown`, which you can set from Developer tools, States).
+- [x] **Walk between the two proxy Rooms** without touching the Panel: the Status bar names the new Room straight away, and the Dashboard changes about 5 seconds later, to the one linked to that Room. Note how long Bermuda takes to notice you moved.
+- [x] **Touch holds it:** change Room, then touch the screen (even an empty spot) every few seconds: the Dashboard does not change until 5 seconds after the last touch.
+- [x] **Pin:** tap the pin icon (bottom right): it turns amber. Walk to the other Room: the Status bar changes, the Dashboard stays. Tap the pin again: it greys, the Dashboard stays, and the next change of Room switches it.
+- [x] **No Room:** with no Room detected (carry it out of range, or set the sensor to `not_home`), the Home dashboard shows after 5 seconds and the Status bar says `Home`.
+- [x] **Swipe:** swipe to another Dashboard by hand: it is not switched back while you stay in the Room.
+- [x] **Detail view:** open a Detail view, change Room and leave it alone: after 5 seconds it closes and the Room's Dashboard shows.
+- [x] Record anything odd (flapping between Rooms, the pin icon's position and size near the corner, voice or music while the beacon runs).
 
-- [ ] **Heap report (firmware 0.23.5, for the Bluetooth memory problem):** install 0.23.5 (the beacon is still off) and keep the USB log open from reset. Save the whole log. It holds `heap:` lines: `boot p800 ...` through `boot p-100 (all started)` (the drop between two lines is what started in between), then `t+20s` and `t+60s` with one line per FreeRTOS task, then `every 5 min`. Each line gives `internal: free / min_free / largest / allocated`, `dma free` and `psram free`. The firmware was checked with `esphome config` only, not compiled: if the build fails, bring back the error.
+- [x] **Heap report (firmware 0.23.5, for the Bluetooth memory problem):** install 0.23.5 (the beacon is still off) and keep the USB log open from reset. Save the whole log. It holds `heap:` lines: `boot p800 ...` through `boot p-100 (all started)` (the drop between two lines is what started in between), then `t+20s` and `t+60s` with one line per FreeRTOS task, then `every 5 min`. Each line gives `internal: free / min_free / largest / allocated`, `dma free` and `psram free`. The firmware was checked with `esphome config` only, not compiled: if the build fails, bring back the error.
 
 ## Ticket 25 checklist (Voice list: pick it and the integration applies it)
 
