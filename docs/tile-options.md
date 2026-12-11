@@ -25,3 +25,14 @@ An optional colour for a Tile, one of 16 named colours (red, orange, yellow, lim
 - It is kept and dropped like the Nickname: kept when the Dashboard is renamed, the Tile's entity changes or the Tile becomes the Timer tile; Layout changes keep it for Tiles that remain; a "Not set" Tile has none.
 - The 16 colours are defined once, in `custom_components/esp_touch_panel/colours.py`; the firmware's copy (`firmware/components/panel_text/tile_colours.h`) is checked against it by the tests.
 - Update the integration and the firmware together (see `docs/versioning.md`).
+
+## Icon
+
+An optional icon for a Tile, one of a curated set of 39 Home Assistant (Material Design) icons the Panel can draw: lights and lamps, switch and plug, fan, thermostat, radiator, air conditioner, humidity, gauge, speaker, music, television, computer, weather, sensor (eye), scene, script, timer, list, home, rooms (living room, bedroom, kitchen, bathroom), door, garage, lock, window, blinds, garden, washing machine, robot vacuum and coffee maker. The picker shows the names, and only these can be chosen.
+
+- With no icon chosen, the Tile shows the entity's own Home Assistant icon if it is in the set (`mdi:floor-lamp` shows the floor lamp). Otherwise it shows the default for its kind: light bulb, switch, fan, thermostat (climate), speaker (media player), weather, eye (sensor), palette (scene), script, list (to-do list). The Timer tile defaults to a timer. A "Not set" Tile has no icon.
+- An entity icon the Panel cannot draw (another icon set, or one outside the set) falls back to the kind default.
+- The icon sits in the top left corner of the Tile, in the Tile's text colour, so it stays readable on every colour. It is kept and dropped like the Nickname and colour: kept when the Dashboard is renamed, the Tile's entity changes or the Tile becomes the Timer tile; Layout changes keep it for Tiles that remain.
+- A Dashboard saved before this feature shows the default icons and nothing else changes.
+- The icons are defined once, in `custom_components/esp_touch_panel/icons.py`; the firmware's name table (`firmware/components/panel_text/tile_icons.h`) and the `mdi_tile` font's glyphs in `firmware/esp_touch_panel.yaml` are checked against it by the tests. The font is in flash (about 0.4 KB a glyph at 28 px), not internal RAM.
+- Update the integration and the firmware together (see `docs/versioning.md`).

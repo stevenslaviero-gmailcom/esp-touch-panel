@@ -1,8 +1,10 @@
 // Unit tests for the Tile and Detail view names the Panel's font can draw (run by tests/firmware/test_text.py).
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include "text_logic.h"
 #include "tile_colours.h"
+#include "tile_icons.h"
 
 using namespace esphome::panel_text;
 
@@ -32,6 +34,12 @@ int main() {
   CHECK(find_tile_colour("") == nullptr);
   CHECK(find_tile_colour("chartreuse") == nullptr);
   CHECK(find_tile_colour("Blue") == nullptr);
+
+  // Tile icons (ticket 32): found by name, as the UTF-8 of their Material Design Icons character; "" and unknown names draw nothing.
+  CHECK(std::strcmp(find_tile_icon("lightbulb"), "\xF3\xB0\x8C\xB5") == 0);  // U+F0335
+  CHECK(std::strcmp(find_tile_icon(""), "") == 0);
+  CHECK(std::strcmp(find_tile_icon("rocket-launch"), "") == 0);
+  CHECK(std::strcmp(find_tile_icon("Lightbulb"), "") == 0);
 
   if (failures) { printf("%d failure(s)\n", failures); return 1; }
   printf("all text tests passed\n");

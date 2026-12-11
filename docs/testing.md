@@ -429,6 +429,23 @@ Install **firmware 0.25.0** (boot log `ESP Touch Panel firmware 0.25.0`; copy `f
 - [x] Touch, swiping, the Timer alert and voice still work; no reboot. Check the free internal heap line in the log has not dropped.
 - [x] Record anything odd (a colour that looks wrong on the screen, text hard to read).
 
+## Ticket 32 checklist (Tile icon; firmware 0.26.0, integration 0.23.0)
+
+Install **firmware 0.26.0** (boot log `ESP Touch Panel firmware 0.26.0`; copy `firmware/components/panel_text/` to `/config/esphome/components/panel_text/`, as it gains `tile_icons.h`) **and integration 0.23.0** (copy `custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.23.0`). Both together: the integration sends `icon` in every Tile push, which an old firmware refuses. The firmware was checked with the unit tests only (no ESPHome here): if `esphome config` or the build fails, bring back the error. In the Tiles step each Tile now has an `Icon N (optional)` dropdown of 39 names. No reflash or restart after saving.
+
+- [ ] **Picker:** the dropdown lists 39 icons by name (Light bulb ... Coffee maker) and can be cleared.
+- [ ] **Defaults:** with no icon chosen, a light shows a light bulb, a switch a toggle, a fan a fan, a climate a thermostat, a media player a speaker, the weather Tile a cloud/sun, a sensor an eye, a scene a palette, a script a script, a to-do list a checklist, the Timer tile a timer. A "Not set" Tile shows no icon.
+- [ ] **Own icon:** give an entity the icon `mdi:floor-lamp` (entity settings, Icon) and leave the Tile's icon empty: the Tile shows the floor lamp. Give it `mdi:rocket-launch` (not in the set): the kind default shows.
+- [ ] **Chosen icon:** choose an icon for a Tile and save: it shows at once, and wins over the entity's own icon.
+- [ ] **Placement:** the text sits 16 px lower on a Tile with an icon. On every Layout (four, side by side, stacked, big left, big right, big top, big bottom, single) the icon sits in the top left corner of each Tile, inside it, and does not touch the label or value, including a two-line Nickname of 20 characters and a List tile with three items and "+N more".
+- [ ] **Colour:** the icon is readable on every Tile colour (light on dark colours, dark on light) and on the amber on and grey off Tiles.
+- [ ] **Old Dashboard:** a Dashboard saved before this feature shows default icons and looks otherwise as before.
+- [ ] **Kept:** rename the Dashboard, change a Tile's entity, make it the Timer tile, change the Layout to fewer Tiles and back: icons stay on Tiles that remain and are gone for dropped ones.
+- [ ] **Survives:** reboot the Panel, then restart Home Assistant: the icons are back each time with no manual step.
+- [ ] **Heap:** record the free internal heap line in the log (`heap:` after boot, at 60 s) and compare with the value before this update: no drop that threatens headroom (the font is in flash, so it should be unchanged).
+- [ ] Touch, swiping, the Timer alert and voice still work; no reboot.
+- [ ] Record anything odd (an icon that looks wrong, blank or overlapping text).
+
 ## Running the automated tests
 
 ```bash

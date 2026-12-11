@@ -73,7 +73,7 @@
       },
       "tiles": {
         "title": "Tiles of {name}",
-        "description": "Pick the entity for each of the {count} Tiles, in reading order (left to right, then top to bottom; for side-by-side layouts, left then right). Leave a Tile empty to show \"Not set\". Optionally give a Tile a Nickname of up to 20 characters: the Panel shows it instead of the entity's name, on the Tile and as the title of its Detail view. Optionally pick a colour from the list of 16: a Tile you can switch on (a light, switch, fan, climate or media player) is filled with it while on and grey while off; a Tile that is never on (the Timer tile, a list, sensor, scene, script or weather) is filled with it always. Without a colour a Tile is amber while on and grey otherwise. A Nickname and a colour only change what the Panel shows, not the entity or what Assist listens for. To show timers on this Dashboard, choose which Tile becomes the Timer tile; it replaces the entity picked for that Tile.",
+        "description": "Pick the entity for each of the {count} Tiles, in reading order (left to right, then top to bottom; for side-by-side layouts, left then right). Leave a Tile empty to show \"Not set\". Optionally give a Tile a Nickname of up to 20 characters: the Panel shows it instead of the entity's name, on the Tile and as the title of its Detail view. Optionally pick a colour from the list of 16: a Tile you can switch on (a light, switch, fan, climate or media player) is filled with it while on and grey while off; a Tile that is never on (the Timer tile, a list, sensor, scene, script or weather) is filled with it always. Without a colour a Tile is amber while on and grey otherwise. Optionally pick an icon from the list the Panel can draw; without one the Tile shows the entity's own icon if the Panel can draw it, else an icon for its kind (the Timer tile and a list have their own). A Nickname, a colour and an icon only change what the Panel shows, not the entity or what Assist listens for. To show timers on this Dashboard, choose which Tile becomes the Timer tile; it replaces the entity picked for that Tile.",
         "data": {
           "tile_1": "Tile 1",
           "tile_2": "Tile 2",
@@ -87,7 +87,11 @@
           "colour_1": "Colour 1 (optional)",
           "colour_2": "Colour 2 (optional)",
           "colour_3": "Colour 3 (optional)",
-          "colour_4": "Colour 4 (optional)"
+          "colour_4": "Colour 4 (optional)",
+          "icon_1": "Icon 1 (optional)",
+          "icon_2": "Icon 2 (optional)",
+          "icon_3": "Icon 3 (optional)",
+          "icon_4": "Icon 4 (optional)"
         }
       },
       "room_source": {
@@ -151,6 +155,49 @@
         "magenta": "Magenta",
         "brown": "Brown",
         "white": "White"
+      }
+    },
+    "tile_icon": {
+      "options": {
+        "lightbulb": "Light bulb",
+        "lightbulb-outline": "Light bulb (outline)",
+        "ceiling-light": "Ceiling light",
+        "lamp": "Lamp",
+        "floor-lamp": "Floor lamp",
+        "toggle-switch": "Switch",
+        "power-plug": "Power plug",
+        "flash": "Power",
+        "fan": "Fan",
+        "thermostat": "Thermostat",
+        "thermometer": "Thermometer",
+        "radiator": "Radiator",
+        "air-conditioner": "Air conditioner",
+        "water-percent": "Humidity",
+        "gauge": "Gauge",
+        "speaker": "Speaker",
+        "music": "Music",
+        "television": "Television",
+        "laptop": "Computer",
+        "weather-partly-cloudy": "Weather",
+        "eye": "Sensor",
+        "palette-outline": "Scene",
+        "script-text": "Script",
+        "timer-outline": "Timer",
+        "format-list-checks": "List",
+        "home-outline": "Home",
+        "sofa-outline": "Living room",
+        "bed-outline": "Bedroom",
+        "silverware-fork-knife": "Kitchen",
+        "shower": "Bathroom",
+        "door-closed": "Door",
+        "garage": "Garage",
+        "lock": "Lock",
+        "window-closed-variant": "Window",
+        "blinds": "Blinds",
+        "flower-outline": "Garden",
+        "washing-machine": "Washing machine",
+        "robot-vacuum": "Robot vacuum",
+        "coffee-maker": "Coffee maker"
       }
     }
   }

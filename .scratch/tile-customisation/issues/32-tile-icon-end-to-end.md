@@ -4,17 +4,17 @@
 
 **Blocked by:** 31: Tile colour end to end
 
-**Status:** ready-for-agent
+**Status:** implemented, awaiting on-device verification
 
-- [ ] Curated icon set defined once, with kind-default and own-icon fallback rules; form, pushes and font subset all agree
-- [ ] Tiles step has an optional icon picker restricted to the curated set
-- [ ] A chosen icon is pushed; otherwise the entity's own icon if in the set; otherwise the kind default; an unknown entity icon falls back to the kind default
-- [ ] Timer tile and List tile have default icons; "Not set" Tile has none
-- [ ] Dashboards saved before this feature push the same Tiles with default icons and no colour
-- [ ] Tests go through the fake Panel and options flow, one behaviour per test
-- [ ] Both versions get a MINOR bump, floors raised in `tests/test_versions.py`, noted in `docs/versioning.md`
-- [ ] Free internal heap checked after adding the icon font subset and recorded; no regression that threatens headroom
-- [ ] "Ticket 32 checklist" added to `docs/testing.md` (versions to install; icon placement, no overlap with text on any Layout and Tile size); user docs describe all three options
+- [x] Curated icon set defined once, with kind-default and own-icon fallback rules; form, pushes and font subset all agree
+- [x] Tiles step has an optional icon picker restricted to the curated set
+- [x] A chosen icon is pushed; otherwise the entity's own icon if in the set; otherwise the kind default; an unknown entity icon falls back to the kind default
+- [x] Timer tile and List tile have default icons; "Not set" Tile has none
+- [x] Dashboards saved before this feature push the same Tiles with default icons and no colour
+- [x] Tests go through the fake Panel and options flow, one behaviour per test
+- [x] Both versions get a MINOR bump, floors raised in `tests/test_versions.py`, noted in `docs/versioning.md`
+- [ ] Free internal heap checked on the device after adding the icon font subset and recorded (the font is in flash, not internal RAM; the checklist asks for the heap line)
+- [x] "Ticket 32 checklist" added to `docs/testing.md` (versions to install; icon placement, no overlap with text on any Layout and Tile size); user docs describe all three options
 - [ ] Verified on the device
 
 ## Comments

@@ -14,11 +14,13 @@ from homeassistant.config_entries import (
 from homeassistant.helpers import selector
 
 from .colours import COLOUR_NAMES
+from .icons import ICON_NAMES
 from .const import (
     CONF_DASHBOARDS,
     CONF_LAYOUT,
     CONF_NAME,
     CONF_COLOUR,
+    CONF_ICON,
     CONF_NICKNAME,
     CONF_PANEL_NAME,
     CONF_ROOM,
@@ -41,6 +43,7 @@ from .layout import (
     TILE_DOMAINS,
     dashboards_from_entry,
     colour_of,
+    icon_of,
     nickname_of,
     validate,
     validate_dashboards,
@@ -241,6 +244,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         keys = [f"tile_{i}" for i in range(1, count + 1)]
         nickname_keys = [f"nickname_{i}" for i in range(1, count + 1)]
         colour_keys = [f"colour_{i}" for i in range(1, count + 1)]
+        icon_keys = [f"icon_{i}" for i in range(1, count + 1)]
         errors: dict[str, str] = {}
         if user_input is not None:
             tiles = [user_input.get(key) for key in keys]
@@ -255,14 +259,15 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                 tiles[int(timer) - 1] = TIMER_TILE
             dashboard = {CONF_NAME: self._name, CONF_LAYOUT: self._layout, CONF_TILES: tiles}
             colours = [user_input.get(key) or None for key in colour_keys]
+            icons = [user_input.get(key) or None for key in icon_keys]
             tile_options = [
                 {
                     key: value
-                    for key, value in ((CONF_NICKNAME, nickname), (CONF_COLOUR, colour))
+                    for key, value in ((CONF_NICKNAME, nickname), (CONF_COLOUR, colour), (CONF_ICON, icon))
                     if value
                 }
                 or None
-                for nickname, colour in zip(nicknames, colours)
+                for nickname, colour, icon in zip(nicknames, colours, icons)
             ]
             tile_options = [options if tile else None for options, tile in zip(tile_options, tiles)]
             if any(tile_options):
@@ -289,15 +294,21 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                 options=list(COLOUR_NAMES), translation_key="tile_colour", mode=selector.SelectSelectorMode.DROPDOWN
             )
         )
+        icon_picker = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(ICON_NAMES), translation_key="tile_icon", mode=selector.SelectSelectorMode.DROPDOWN
+            )
+        )
         schema = vol.Schema(
             {
                 **{
                     field: validator
-                    for tile_key, nickname_key, colour_key in zip(keys, nickname_keys, colour_keys)
+                    for tile_key, nickname_key, colour_key, icon_key in zip(keys, nickname_keys, colour_keys, icon_keys)
                     for field, validator in (
                         (vol.Optional(tile_key), picker),
                         (vol.Optional(nickname_key), str),
                         (vol.Optional(colour_key), colour_picker),
+                        (vol.Optional(icon_key), icon_picker),
                     )
                 },
                 vol.Optional(CONF_TIMER_TILE, default="none"): selector.SelectSelector(
@@ -311,11 +322,13 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         )
         suggested = {k: e for k, e in zip(keys, current) if e and e != TIMER_TILE}
         if self._editing is not None:  # a Dashboard being added has no Nicknames or colours yet
-            for position, (key, colour_key) in enumerate(zip(nickname_keys, colour_keys)):
+            for position, (key, colour_key, icon_key) in enumerate(zip(nickname_keys, colour_keys, icon_keys)):
                 if nickname := nickname_of(self.dashboards[self._editing], position):
                     suggested[key] = nickname
                 if colour := colour_of(self.dashboards[self._editing], position):
                     suggested[colour_key] = colour
+                if icon := icon_of(self.dashboards[self._editing], position):
+                    suggested[icon_key] = icon
         if TIMER_TILE in current:
             suggested[CONF_TIMER_TILE] = str(current.index(TIMER_TILE) + 1)
         if user_input is not None:  # a refused form comes back as the owner typed it

@@ -6,7 +6,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from .colours import COLOUR_NAMES
-from .const import CONF_COLOUR, CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_NICKNAME, CONF_ROOM, CONF_TILE_OPTIONS, CONF_TILES, HOME_NAME, TIMER_TILE
+from .icons import ICON_NAMES
+from .const import CONF_COLOUR, CONF_ICON, CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_NICKNAME, CONF_ROOM, CONF_TILE_OPTIONS, CONF_TILES, HOME_NAME, TIMER_TILE
 
 Rect = tuple[int, int, int, int]  # col, row, cols, rows, in Cells
 
@@ -84,6 +85,12 @@ def colour_of(dashboard: Mapping[str, Any], position: int) -> str | None:
     """The colour name of the Tile at `position` (0-based) of a Dashboard, or None (also for an unknown name)."""
     name = _tile_option(dashboard, position, CONF_COLOUR)
     return name if name in COLOUR_NAMES else None
+
+
+def icon_of(dashboard: Mapping[str, Any], position: int) -> str | None:
+    """The icon name chosen for the Tile at `position` (0-based) of a Dashboard, or None (also for an unknown name)."""
+    name = _tile_option(dashboard, position, CONF_ICON)
+    return name if name in ICON_NAMES else None
 
 
 def dashboards_from_entry(

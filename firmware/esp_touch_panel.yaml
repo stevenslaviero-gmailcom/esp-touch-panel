@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.25.0"
+  fw_version: "0.26.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1410,6 +1410,7 @@ api:
         is_on: bool
         colour: string
         fill: bool
+        icon: string
         seq: int
       then:
         - script.execute:
@@ -1449,8 +1450,16 @@ api:
             }
             lv_obj_set_style_bg_color(btn, lv_color_hex(bg), 0);
             lv_obj_set_style_text_color(lbl, lv_color_hex(fg), 0);
-            ESP_LOGI("tiles", "set_tile %d '%s' '%s' on=%d colour='%s' fill=%d seq=%d", index, label.c_str(), value.c_str(),
-                     is_on, colour.c_str(), fill, seq);
+            // The icon (ticket 32): the integration sends the name already resolved ("" for none); it sits in the Tile's
+            // top left corner, in the text colour, clear of the centred label. A name not in the table draws nothing.
+            lv_obj_t *icons[] = {id(tile_1_icon), id(tile_2_icon), id(tile_3_icon), id(tile_4_icon)};
+            lv_label_set_text(icons[index - 1], esphome::panel_text::find_tile_icon(icon.c_str()));
+            lv_obj_set_style_text_color(icons[index - 1], lv_color_hex(fg), 0);
+            // Keep the text clear of the icon: with one, the centred text sits 16 px lower, so even a tall List tile on a
+            // one-Cell Tile (192 px) starts below the icon's bottom edge (about 34 px).
+            lv_obj_align(lbl, LV_ALIGN_CENTER, 0, icon.empty() ? 0 : 16);
+            ESP_LOGI("tiles", "set_tile %d '%s' '%s' on=%d colour='%s' fill=%d icon='%s' seq=%d", index, label.c_str(),
+                     value.c_str(), is_on, colour.c_str(), fill, icon.c_str(), seq);
         - if:
             condition:
               lambda: 'return index >= 1 && index <= 4;'
@@ -1618,6 +1627,18 @@ font:
     size: 36
     bpp: 4
     glyphs: ["\U000F05A8", "\U000F057E"]
+
+  # The Tile icons (ticket 32): exactly the curated set of custom_components/esp_touch_panel/icons.py (a test checks it).
+  # 28 px, 4 bpp: about 0.4 KB a glyph, in flash, so no internal RAM.
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_tile
+    size: 28
+    bpp: 4
+    glyphs: ["\U000F0335", "\U000F0336", "\U000F0769", "\U000F06B5", "\U000F08DD", "\U000F0521", "\U000F06A5", "\U000F0241",
+             "\U000F0210", "\U000F0393", "\U000F050F", "\U000F0438", "\U000F001B", "\U000F058E", "\U000F029A", "\U000F04C3",
+             "\U000F075A", "\U000F0502", "\U000F0322", "\U000F0595", "\U000F0208", "\U000F0E0C", "\U000F0BC2", "\U000F051B",
+             "\U000F0756", "\U000F06A1", "\U000F156D", "\U000F0099", "\U000F0A70", "\U000F09A0", "\U000F081B", "\U000F06D9",
+             "\U000F033E", "\U000F11DB", "\U000F00AC", "\U000F09F0", "\U000F072A", "\U000F070D", "\U000F109F"]
 
   # The pin icon (ticket 12): pin (held) and pin-off (free).
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
@@ -2286,6 +2307,7 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_1_label, text: "Tile 1", align: CENTER}
+              - label: {id: tile_1_icon, text: "", align: TOP_LEFT, x: 8, y: 4, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
             on_release:
@@ -2301,6 +2323,7 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_2_label, text: "Tile 2", align: CENTER}
+              - label: {id: tile_2_icon, text: "", align: TOP_LEFT, x: 8, y: 4, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
             on_release:
@@ -2316,6 +2339,7 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_3_label, text: "Tile 3", align: CENTER}
+              - label: {id: tile_3_icon, text: "", align: TOP_LEFT, x: 8, y: 4, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
             on_release:
@@ -2331,6 +2355,7 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_4_label, text: "Tile 4", align: CENTER}
+              - label: {id: tile_4_icon, text: "", align: TOP_LEFT, x: 8, y: 4, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
             on_release:

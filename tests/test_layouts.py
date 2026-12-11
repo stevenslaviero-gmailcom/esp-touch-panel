@@ -149,7 +149,7 @@ async def test_options_flow_asks_for_one_entity_per_tile_of_the_layout(hass):
     )
 
     assert list(result["data_schema"].schema) == [
-        "tile_1", "nickname_1", "colour_1", "tile_2", "nickname_2", "colour_2", "timer_tile",
+        "tile_1", "nickname_1", "colour_1", "icon_1", "tile_2", "nickname_2", "colour_2", "icon_2", "timer_tile",
     ]
 
 
