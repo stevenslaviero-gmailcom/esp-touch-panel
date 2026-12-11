@@ -121,6 +121,16 @@ async def test_an_unavailable_coloured_never_on_tile_is_not_filled(hass, fake_pa
     assert fake_panel.tiles[1]["fill"] is False
 
 
+async def test_a_coloured_sensor_whose_state_is_unknown_is_not_filled(hass, fake_panel):
+    await setup_panel(hass, [dash(tiles=[SENSOR, None, None, None], tile_options=[colour("red"), None, None, None])])
+    await fake_panel.connect()
+
+    hass.states.async_set(SENSOR, "unknown")
+    await hass.async_block_till_done()
+
+    assert fake_panel.tiles[1]["fill"] is False
+
+
 async def test_an_entity_home_assistant_does_not_know_is_not_filled(hass, fake_panel):
     await setup_panel(hass, [dash(tiles=["light.missing", None, None, None], tile_options=[colour("red"), None, None, None])])
     await fake_panel.connect()

@@ -533,10 +533,13 @@ class PanelController:
         """Whether a Tile has no on state, so its colour fills it always (unless the entity is unavailable)."""
         if entity_id != TIMER_TILE:
             state = self.hass.states.get(entity_id)
-            # "unknown" is not dead: a scene is unknown until first used.
-            if state is None or state.state == "unavailable":
+            domain = entity_id.split(".", 1)[0]
+            if domain not in (*SENSOR_DOMAINS, *RUN_DOMAINS, *LIST_DOMAINS, "weather"):
                 return False
-            if entity_id.split(".", 1)[0] not in (*SENSOR_DOMAINS, *RUN_DOMAINS, *LIST_DOMAINS, "weather"):
+            # The Tile says "Unavailable" for unavailable and unknown, so it is not filled then; a scene or script
+            # is unknown until first used and is not dead.
+            dead = ("unavailable",) if domain in RUN_DOMAINS else ("unavailable", "unknown")
+            if state is None or state.state in dead:
                 return False
         return True
 
