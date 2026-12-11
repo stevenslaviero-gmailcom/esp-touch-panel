@@ -4,11 +4,11 @@ Set under **Settings, Devices, ESP Touch Panel, Configure, Edit or rename a Dash
 
 ## Nickname
 
-An optional name of up to 12 characters for a Tile. The Panel shows it instead of the entity's own name, on the Tile and as the title of its Detail view (and as the heading of the Timer tile).
+An optional name of up to 20 characters for a Tile. The Panel shows it instead of the entity's own name, on the Tile and as the title of its Detail view (and as the heading of the Timer tile).
 
 - It only changes what the Panel shows. It does not rename the entity and it is not an Assist name: Assist still listens for the entity's own name and aliases.
 - Spaces at either end are ignored; a blank box means no Nickname.
-- A Nickname over 12 characters is refused in the form.
+- A Nickname over 20 characters is refused in the form.
 - A character the Panel's font cannot draw (an accented letter, an emoji) shows as `?`.
 - It stays when you change the Dashboard's name or Room, change the Tile's entity, or make the Tile the Timer tile. Changing the Layout keeps the Nicknames of Tiles that still exist and drops those of Tiles that no longer do. A Tile left empty ("Not set") shows no Nickname.
 - Update the integration and the firmware together (see `docs/versioning.md`).

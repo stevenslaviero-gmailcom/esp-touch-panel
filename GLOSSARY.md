@@ -29,7 +29,7 @@ A touch target on a Dashboard that spans one, two or four Cells and represents o
 _Avoid_: App, widget, button, card
 
 **Nickname**:
-An optional short name (about 12 characters) the owner gives a Tile, shown in place of the entity's own Home Assistant name on the Tile and as the title of its Detail view.
+An optional short name (up to 20 characters) the owner gives a Tile, shown in place of the entity's own Home Assistant name on the Tile and as the title of its Detail view.
 _Avoid_: Label, alias (an alias is something Assist listens for), short name
 
 **Tile icon**:

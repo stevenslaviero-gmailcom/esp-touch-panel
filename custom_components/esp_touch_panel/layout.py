@@ -23,8 +23,9 @@ PRESETS: dict[str, tuple[Rect, ...]] = {
 DEFAULT_LAYOUT = "four"
 MAX_DASHBOARDS = 8
 # Longest Nickname. A one-Cell Tile is 228 px wide and its label is drawn in the 14 px Montserrat (about 8 px a
-# character on average, 14 px for the widest, "W"): 12 widest letters are 168 px, so any 12 characters fit.
-NICKNAME_MAX = 12
+# character on average, 14 px for the widest, "W"): 20 ordinary characters are about 160 px and fit, but 20 capital
+# W's (280 px) would not. Owner's choice over the 12 that always fits.
+NICKNAME_MAX = 20
 
 # Entity domains each kind of Tile can show (more kinds arrive in later tickets).
 TOGGLE_DOMAINS = ("light", "switch", "input_boolean", "fan")  # tap toggles
