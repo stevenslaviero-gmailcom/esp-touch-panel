@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.23.1"
+  fw_version: "0.23.2"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -965,7 +965,7 @@ interval:
 
 api:
   encryption:
-    key: !secret api_key
+    key: !secret esp_touch_panel__encryption_key
   # Never reboot because Home Assistant has been away (the default is 15 min): a reboot would
   # lose the last known state that the offline look keeps on screen.
   reboot_timeout: 0s
