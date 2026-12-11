@@ -73,13 +73,17 @@
       },
       "tiles": {
         "title": "Tiles of {name}",
-        "description": "Pick the entity for each of the {count} Tiles, in reading order (left to right, then top to bottom; for side-by-side layouts, left then right). Leave a Tile empty to show \"Not set\". To show timers on this Dashboard, choose which Tile becomes the Timer tile; it replaces the entity picked for that Tile.",
+        "description": "Pick the entity for each of the {count} Tiles, in reading order (left to right, then top to bottom; for side-by-side layouts, left then right). Leave a Tile empty to show \"Not set\". Optionally give a Tile a Nickname of up to 12 characters: the Panel shows it instead of the entity's name, on the Tile and as the title of its Detail view. It only changes what the Panel shows, not the entity or what Assist listens for. To show timers on this Dashboard, choose which Tile becomes the Timer tile; it replaces the entity picked for that Tile.",
         "data": {
           "tile_1": "Tile 1",
           "tile_2": "Tile 2",
           "tile_3": "Tile 3",
           "tile_4": "Tile 4",
-          "timer_tile": "Timer tile (shows the countdowns of timers set by voice)"
+          "timer_tile": "Timer tile (shows the countdowns of timers set by voice)",
+          "nickname_1": "Nickname 1 (optional)",
+          "nickname_2": "Nickname 2 (optional)",
+          "nickname_3": "Nickname 3 (optional)",
+          "nickname_4": "Nickname 4 (optional)"
         }
       },
       "room_source": {
@@ -99,7 +103,8 @@
       "too_many_dashboards": "There can be at most 8 Dashboards.",
       "no_dashboards": "There must be at least one Dashboard.",
       "alias_taken": "{entity} already has the name \"list\" and the integration did not add it. Remove that name from it first.",
-      "other_panel": "Another Panel already uses {entity} as its Voice list. There is one Voice list per home: clear it there first."
+      "other_panel": "Another Panel already uses {entity} as its Voice list. There is one Voice list per home: clear it there first.",
+      "nickname_too_long": "A Nickname can have at most 12 characters."
     }
   },
   "selector": {

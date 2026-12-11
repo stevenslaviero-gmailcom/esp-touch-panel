@@ -29,7 +29,15 @@ from .const import (
     ROOM_SWITCH_DELAY,
     TIMER_TILE,
 )
-from .layout import DETAIL_DOMAINS, LIST_DOMAINS, PRESETS, RUN_DOMAINS, SENSOR_DOMAINS, dashboards_from_entry
+from .layout import (
+    DETAIL_DOMAINS,
+    LIST_DOMAINS,
+    PRESETS,
+    RUN_DOMAINS,
+    SENSOR_DOMAINS,
+    dashboards_from_entry,
+    nickname_of,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,6 +95,7 @@ class PanelController:
         self.dashboards = dashboards_from_entry(entry.data, entry.options)
         self.current = 0  # index of the Dashboard the Panel shows; Home is 0
         self.detail: str | None = None  # entity whose Detail view the Panel shows, if any
+        self.detail_nickname: str | None = None  # the Nickname of the Tile that opened it: the view's title
         # Setpoint last requested from the Detail view, until the entity reports a new state:
         # quick taps on + / - build on it instead of repeating the same step.
         self._requested_setpoint: float | None = None
@@ -245,7 +254,7 @@ class PanelController:
         state = self.hass.states.get(self.detail)
         domain = self.detail.split(".", 1)[0]
         payload["kind"] = domain
-        payload["title"] = state.name if state else self.detail
+        payload["title"] = self.detail_nickname or (state.name if state else self.detail)
         if state is None or state.state in ("unavailable", "unknown"):
             payload["status"] = "Unavailable"
             return payload
@@ -470,6 +479,7 @@ class PanelController:
             return
         self.current = target
         self.detail = None  # the Detail view belongs to the Dashboard being left
+        self.detail_nickname = None
         self._requested_setpoint = None
         self._schedule_push()
 
@@ -509,9 +519,10 @@ class PanelController:
     def _tile_payload(self, number: int, entity_id: str | None) -> dict:
         if entity_id is None:
             return {"index": number, "label": "Not set", "value": "", "is_on": False}
+        nickname = nickname_of(self.dashboards[self.current], number - 1)
         if entity_id == TIMER_TILE:
             # The Panel draws the countdowns itself, from the voice pipeline's timer events.
-            return {"index": number, "label": "Timers", "value": "", "is_on": False}
+            return {"index": number, "label": nickname or "Timers", "value": "", "is_on": False}
         state: State | None = self.hass.states.get(entity_id)
         if state is None or state.state in ("unavailable", "unknown"):
             value, is_on = "Unavailable", False
@@ -547,7 +558,7 @@ class PanelController:
             value = "On" if is_on else "Off"
         return {
             "index": number,
-            "label": state.name if state else entity_id,
+            "label": nickname or (state.name if state else entity_id),
             "value": value,
             "is_on": is_on,
         }
@@ -642,6 +653,7 @@ class PanelController:
             return
         if domain in DETAIL_DOMAINS:
             self.detail = entity_id
+            self.detail_nickname = nickname_of(self.dashboards[self.current], tile - 1)
             self._requested_setpoint = None  # a fresh view builds on what the entity reports
             self._schedule_push()
             return
@@ -658,6 +670,7 @@ class PanelController:
         action = event.data.get("action")
         if action == "back":
             self.detail = None
+            self.detail_nickname = None
             self._requested_setpoint = None
             self._schedule_push()
             return

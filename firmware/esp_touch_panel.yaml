@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.23.7"
+  fw_version: "0.24.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -46,7 +46,7 @@ external_components:
   - source:
       type: local
       path: components
-    components: [axp2101_battery, panel_screenshot, panel_power, panel_voice, panel_timers]
+    components: [axp2101_battery, panel_screenshot, panel_power, panel_voice, panel_timers, panel_text]
 
 esphome:
   name: ${name}
@@ -233,7 +233,7 @@ script:
           lv_obj_t *labels[] = {id(tile_1_label), id(tile_2_label), id(tile_3_label), id(tile_4_label)};
           std::vector<esphome::panel_timers::TimerEntry> entries;
           for (const auto &t : id(va).get_timers()) entries.push_back({t.name, t.seconds_left, t.is_active});
-          std::string text = "Timers\n" + esphome::panel_timers::tile_text(entries);
+          std::string text = id(timer_tile_label) + "\n" + esphome::panel_timers::tile_text(entries);
           lv_label_set_text(labels[id(timer_tile) - 1], text.c_str());
 
   # A finished or cancelled timer leaves the voice assistant's list just after its event: show the list as it is then.
@@ -967,6 +967,10 @@ globals:
   - id: timer_tile
     type: int
     initial_value: "0"
+  # The Timer tile's heading: its Nickname if it has one, else "Timers" (the label of its set_tile push).
+  - id: timer_tile_label
+    type: std::string
+    initial_value: '"Timers"'
   # When the last touch was reported to the integration (ms), for touch_ping's once-a-second limit.
   - id: touch_ping_ms
     type: uint32_t
@@ -1156,7 +1160,7 @@ api:
             bool weather = kind == "weather";
             bool todo = kind == "todo";
             if (todo) {
-              lv_label_set_text(id(todo_title), title.c_str());
+              lv_label_set_text(id(todo_title), esphome::panel_text::drawable(std::string(title.c_str())).c_str());
               lv_label_set_text(id(todo_status), items.empty() ? "" : status.c_str());
               lv_label_set_text(id(todo_empty), items.empty() ? status.c_str() : "");
               lv_label_set_text(id(todo_note), note.c_str());
@@ -1263,7 +1267,7 @@ api:
               lv_obj_add_flag(id(detail_view), LV_OBJ_FLAG_HIDDEN);
             } else {
               lv_obj_remove_flag(id(detail_view), LV_OBJ_FLAG_HIDDEN);
-              lv_label_set_text(id(detail_title), title.c_str());
+              lv_label_set_text(id(detail_title), esphome::panel_text::drawable(std::string(title.c_str())).c_str());
               lv_label_set_text(id(detail_status), status.empty() ? "" : status.c_str());
               lv_label_set_text(id(detail_note), note.empty() ? "" : note.c_str());
               bool has_arc = !setpoint.empty() && range_max > range_min && step > 0;
@@ -1419,9 +1423,13 @@ api:
             id(have_state) = true;
             lv_obj_t *btn = buttons[index - 1];
             lv_obj_t *lbl = labels[index - 1];
-            std::string text = label + "\n" + value;
+            std::string shown = esphome::panel_text::drawable(label);   // a Nickname may hold characters the font lacks
+            std::string text = shown + "\n" + value;
             lv_label_set_text(lbl, text.c_str());
-            if (index == id(timer_tile)) id(timers_refresh).execute();   // the countdowns replace the value (ticket 15)
+            if (index == id(timer_tile)) {
+              id(timer_tile_label) = shown;
+              id(timers_refresh).execute();   // the countdowns replace the value (ticket 15)
+            }
             lv_obj_set_style_bg_color(btn, lv_color_hex(is_on ? 0xF5B83D : 0x2B2F36), 0);
             lv_obj_set_style_text_color(lbl, lv_color_hex(is_on ? 0x000000 : 0xFFFFFF), 0);
             ESP_LOGI("tiles", "set_tile %d '%s' '%s' on=%d seq=%d", index, label.c_str(), value.c_str(), is_on, seq);
@@ -1876,6 +1884,10 @@ esp32_ble_beacon:
 # Timer tile and finished-timer alert (ticket 15): which finished timers the alert shows.
 panel_timers:
   id: timers
+
+# Names the font can draw (ticket 30): a Nickname may hold characters it has no glyph for, shown as "?".
+panel_text:
+  id: text
 
 light:
   - platform: mipi_spi

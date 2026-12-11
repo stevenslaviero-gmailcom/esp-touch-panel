@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from .const import CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_ROOM, CONF_TILES, HOME_NAME, TIMER_TILE
+from .const import CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_NICKNAME, CONF_ROOM, CONF_TILE_OPTIONS, CONF_TILES, HOME_NAME, TIMER_TILE
 
 Rect = tuple[int, int, int, int]  # col, row, cols, rows, in Cells
 
@@ -22,6 +22,9 @@ PRESETS: dict[str, tuple[Rect, ...]] = {
 }
 DEFAULT_LAYOUT = "four"
 MAX_DASHBOARDS = 8
+# Longest Nickname. A one-Cell Tile is 228 px wide and its label is drawn in the 14 px Montserrat (about 8 px a
+# character on average, 14 px for the widest, "W"): 12 widest letters are 168 px, so any 12 characters fit.
+NICKNAME_MAX = 12
 
 # Entity domains each kind of Tile can show (more kinds arrive in later tickets).
 TOGGLE_DOMAINS = ("light", "switch", "input_boolean", "fan")  # tap toggles
@@ -59,9 +62,16 @@ def validate_dashboards(dashboards: list[dict[str, Any]]) -> str | None:
     return None
 
 
-def _fit(layout: str, tiles: list[str | None]) -> list[str | None]:
+def _fit(layout: str, tiles: list[Any]) -> list[Any]:
     tiles = list(tiles) + [None] * (len(PRESETS[layout]) - len(tiles))
     return tiles[: len(PRESETS[layout])]
+
+
+def nickname_of(dashboard: Mapping[str, Any], position: int) -> str | None:
+    """The Nickname of the Tile at `position` (0-based) of a Dashboard, or None."""
+    options = dashboard.get(CONF_TILE_OPTIONS) or []
+    entry = options[position] if position < len(options) else None
+    return (entry or {}).get(CONF_NICKNAME) or None
 
 
 def dashboards_from_entry(
@@ -84,6 +94,8 @@ def dashboards_from_entry(
     for d in raw:
         layout = d[CONF_LAYOUT] if d[CONF_LAYOUT] in PRESETS else DEFAULT_LAYOUT
         dashboard = {CONF_NAME: d[CONF_NAME], CONF_LAYOUT: layout, CONF_TILES: _fit(layout, d[CONF_TILES])}
+        if any(d.get(CONF_TILE_OPTIONS) or []):  # absent on Dashboards saved before Tile customisation
+            dashboard[CONF_TILE_OPTIONS] = _fit(layout, d[CONF_TILE_OPTIONS])
         if d.get(CONF_ROOM) and result:  # Home (first) is where the Panel falls back to: it has no Room
             dashboard[CONF_ROOM] = d[CONF_ROOM]
         result.append(dashboard)

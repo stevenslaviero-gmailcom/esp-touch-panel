@@ -1,0 +1,19 @@
+# 31: Tile colour end to end
+
+**What to build:** The owner can pick a Tile colour from 16 named colours (names shown in the form) in the Tiles step, and the Panel fills the Tile with it. On a switchable Tile (light, switch, fan, input boolean, climate, media player) the colour fills while on and the Tile is grey when off. On a never-on Tile (Timer tile, List tile, sensor, scene, script, weather) it fills always. Without a colour, a switchable Tile is amber while on and a never-on Tile stays grey, as today. An unavailable entity shows as off whatever its colour. The 16 colours are defined once, with the readable text colour for each (light text on dark, dark on light), and the options form, validation, pushed values and firmware colour table all derive from or are checked against that one definition. The integration decides switchable vs never-on and sends on/off as today; the firmware only draws what it is told. Tiles still change colour immediately when the entity turns on or off. Text and icon stay readable on every colour and Layout; "Not set" ignores colour. Customisation is kept or dropped as in ticket 30.
+
+**Blocked by:** 30: Nickname end to end
+
+**Status:** ready-for-agent
+
+- [ ] Tiles step has an optional colour picker offering the 16 named colours
+- [ ] A coloured switchable Tile is pushed with its colour and on state; a coloured never-on Tile is pushed so it is always filled
+- [ ] Uncoloured Tiles push as before (amber on / grey)
+- [ ] Unavailable counts as off
+- [ ] Setting only a colour (no Nickname) works, and only the set parts apply
+- [ ] Dashboards saved before this feature push no colour
+- [ ] Single definition of the colour table shared by form, pushes and firmware
+- [ ] Tests go through the fake Panel and options flow, one behaviour per test
+- [ ] Both versions get a MINOR bump, floors raised in `tests/test_versions.py`, noted in `docs/versioning.md`
+- [ ] "Ticket 31 checklist" added to `docs/testing.md` (versions to install; fill, text readability on each colour, fit on every Layout and Tile size); user docs mention the colour option
+- [ ] Verified on the device

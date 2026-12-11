@@ -1,0 +1,18 @@
+# 32: Tile icon end to end
+
+**What to build:** Every Tile shows a Tile icon, and the owner can choose one from a curated set of Home Assistant (Material Design) icons in the Tiles step, which offers only icons the Panel can draw. With no chosen icon, the integration resolves: the entity's own `icon` attribute if it is in the curated set, else the default for the entity's kind (light, switch, fan, climate, media player, weather, sensor, scene, script, to-do list). The Timer tile and List tile have sensible defaults; "Not set" has no icon. The integration always resolves icon and sends it, so the firmware holds no entity-kind logic. The firmware draws icons from a Material Design icon font subset generated from (or checked against) the same single curated-set definition, laid out inside the Tile and clear of the Nickname and value text on every Layout and Tile size from one Cell to four. Prefer icons covering the supported entity kinds plus common rooms and devices, and keep the set small: check free internal heap after adding the subset (see the heap work in Ticket 12 and the PSRAM draw buffer) before calling this done. Dashboards saved before this feature get default icons.
+
+**Blocked by:** 31: Tile colour end to end
+
+**Status:** ready-for-agent
+
+- [ ] Curated icon set defined once, with kind-default and own-icon fallback rules; form, pushes and font subset all agree
+- [ ] Tiles step has an optional icon picker restricted to the curated set
+- [ ] A chosen icon is pushed; otherwise the entity's own icon if in the set; otherwise the kind default; an unknown entity icon falls back to the kind default
+- [ ] Timer tile and List tile have default icons; "Not set" Tile has none
+- [ ] Dashboards saved before this feature push the same Tiles with default icons and no colour
+- [ ] Tests go through the fake Panel and options flow, one behaviour per test
+- [ ] Both versions get a MINOR bump, floors raised in `tests/test_versions.py`, noted in `docs/versioning.md`
+- [ ] Free internal heap checked after adding the icon font subset and recorded; no regression that threatens headroom
+- [ ] "Ticket 32 checklist" added to `docs/testing.md` (versions to install; icon placement, no overlap with text on any Layout and Tile size); user docs describe all three options
+- [ ] Verified on the device

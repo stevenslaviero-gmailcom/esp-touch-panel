@@ -17,9 +17,11 @@ from .const import (
     CONF_DASHBOARDS,
     CONF_LAYOUT,
     CONF_NAME,
+    CONF_NICKNAME,
     CONF_PANEL_NAME,
     CONF_ROOM,
     CONF_ROOM_ENTITY,
+    CONF_TILE_OPTIONS,
     CONF_TILES,
     CONF_TIMER_TILE,
     CONF_VOICE_LIST,
@@ -32,9 +34,11 @@ from .const import (
 from .layout import (
     DEFAULT_LAYOUT,
     MAX_DASHBOARDS,
+    NICKNAME_MAX,
     PRESETS,
     TILE_DOMAINS,
     dashboards_from_entry,
+    nickname_of,
     validate,
     validate_dashboards,
 )
@@ -232,14 +236,25 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
     async def async_step_tiles(self, user_input: dict[str, Any] | None = None) -> Any:
         count = len(PRESETS[self._layout])
         keys = [f"tile_{i}" for i in range(1, count + 1)]
+        nickname_keys = [f"nickname_{i}" for i in range(1, count + 1)]
         errors: dict[str, str] = {}
         if user_input is not None:
             tiles = [user_input.get(key) for key in keys]
+            # Nicknames: trimmed, blank means none, and a Tile that is "Not set" keeps none.
+            nicknames = [(user_input.get(key) or "").strip() or None for key in nickname_keys]
+            for key, nickname in zip(nickname_keys, nicknames):
+                if nickname and len(nickname) > NICKNAME_MAX:
+                    errors[key] = "nickname_too_long"
             # One Tile of the Dashboard can be the Timer tile (ticket 15); it replaces any entity picked for it.
             timer = user_input.get(CONF_TIMER_TILE, "none")
             if timer != "none" and 1 <= int(timer) <= count:
                 tiles[int(timer) - 1] = TIMER_TILE
             dashboard = {CONF_NAME: self._name, CONF_LAYOUT: self._layout, CONF_TILES: tiles}
+            tile_options = [
+                {CONF_NICKNAME: nickname} if nickname and tile else None for nickname, tile in zip(nicknames, tiles)
+            ]
+            if any(tile_options):
+                dashboard[CONF_TILE_OPTIONS] = tile_options
             if self._room:
                 dashboard[CONF_ROOM] = self._room
             updated = list(self.dashboards)
@@ -249,7 +264,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                 updated[self._editing] = dashboard
             if error := validate(self._layout, tiles) or validate_dashboards(updated):
                 errors["base"] = error
-            else:
+            if not errors:
                 self._dashboards = updated
                 return self._save()
         current = [] if self._editing is None else self.dashboards[self._editing][CONF_TILES]
@@ -259,7 +274,11 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         )
         schema = vol.Schema(
             {
-                **{vol.Optional(key): picker for key in keys},
+                **{
+                    field: validator
+                    for tile_key, nickname_key in zip(keys, nickname_keys)
+                    for field, validator in ((vol.Optional(tile_key), picker), (vol.Optional(nickname_key), str))
+                },
                 vol.Optional(CONF_TIMER_TILE, default="none"): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=["none", *(str(i) for i in range(1, count + 1))],
@@ -270,8 +289,14 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             }
         )
         suggested = {k: e for k, e in zip(keys, current) if e and e != TIMER_TILE}
+        if self._editing is not None:  # a Dashboard being added has no Nicknames yet
+            for position, key in enumerate(nickname_keys):
+                if nickname := nickname_of(self.dashboards[self._editing], position):
+                    suggested[key] = nickname
         if TIMER_TILE in current:
             suggested[CONF_TIMER_TILE] = str(current.index(TIMER_TILE) + 1)
+        if user_input is not None:  # a refused form comes back as the owner typed it
+            suggested = {k: v for k, v in user_input.items() if v}
         return self.async_show_form(
             step_id="tiles",
             data_schema=self.add_suggested_values_to_schema(schema, suggested),

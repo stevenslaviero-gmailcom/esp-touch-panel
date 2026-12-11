@@ -395,6 +395,23 @@ Install **proxy firmware 0.1.0** (`firmware/ble_proxy.yaml` on the spare Elegoo 
 - [x] **Carrying the Panel:** carry the Panel between the two Rooms: the area sensor, the Status bar's Room name and the Dashboard follow (ticket 12's checklist).
 - [x] Record anything odd (flapping, dropouts, the proxy rebooting, Wi-Fi trouble).
 
+## Ticket 30 checklist (Nickname for a Tile)
+
+Install **firmware 0.24.0** (boot log `ESP Touch Panel firmware 0.24.0`; copy `firmware/components/panel_text/` to `/config/esphome/components/panel_text/` next to the other components, as for ticket 13) **and integration 0.21.0** (copy `custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.21.0`). Both together, as the firmware changes how names are drawn and the integration sends the Nicknames. The firmware was checked with the unit tests only, not compiled (`esphome config` could not run here): if the build fails, bring back the error. In Settings, Devices, ESP Touch Panel, Configure, edit a Dashboard, the Tiles step now has a `Nickname N (optional)` box under each Tile. No reflash or restart after saving.
+
+- [ ] **Setting one:** give Tile 1 (a light) the Nickname `Ceiling` and save: within a second the Panel's Tile 1 reads `Ceiling` instead of the entity's name. The value (`On` or `Off`) and the colour still follow the light.
+- [ ] **Fit:** type a long entity name's worth, exactly 12 wide letters (`WWWWWWWWWWWW`) on a one-Cell Tile (Four Tiles Layout): it fits with no cut-off or wrap. Try 13 characters: the form refuses it, with `A Nickname can have at most 12 characters.` under that box, and nothing is saved.
+- [ ] **Blank and spaces:** `  Hall  ` shows `Hall`; clearing the box (or only spaces) brings the entity's own name back.
+- [ ] **Detail view:** give a climate, a media player and the to-do list (List tile) a Nickname each: the opened view's title is the Nickname (the weather view has no title to check; note it).
+- [ ] **Only a display name:** the entity is not renamed in Home Assistant, and `Hey Jarvis, turn on the <entity's name>` still works while the Nickname does not.
+- [ ] **Characters:** the Nickname `Café` shows `Caf?` (the font has no é) and `Tom's` shows as typed; neither is blank.
+- [ ] **Timer tile:** make Tile 2 the Timer tile with the Nickname `Kitchen`: the Tile's heading is `Kitchen` and the countdowns still show under it; without a Nickname it is `Timers`.
+- [ ] **Kept:** rename the Dashboard, then change a Tile's entity, then change the Layout to fewer Tiles and back: Nicknames stay for Tiles that remain and are gone for Tiles that were dropped.
+- [ ] **Not set:** a Tile left empty still says `Not set`, whatever Nickname the box held.
+- [ ] **Survives:** reboot the Panel, then restart Home Assistant: the Nicknames are back each time with no manual step.
+- [ ] Touch, swiping, the Timer alert and voice still work; no reboot. Check the free internal heap line in the log has not dropped.
+- [ ] Record anything odd (a Nickname that does not fit, a character that drew blank instead of `?`).
+
 ## Running the automated tests
 
 ```bash

@@ -28,6 +28,18 @@ _Avoid_: Square, slot, quadrant
 A touch target on a Dashboard that spans one, two or four Cells and represents one entity or function.
 _Avoid_: App, widget, button, card
 
+**Nickname**:
+An optional short name (about 12 characters) the owner gives a Tile, shown in place of the entity's own Home Assistant name on the Tile and as the title of its Detail view.
+_Avoid_: Label, alias (an alias is something Assist listens for), short name
+
+**Tile icon**:
+The small picture on a Tile, chosen by the owner from a curated set of Home Assistant (Material Design) icons, or by default the entity's own icon or one for its kind.
+_Avoid_: Glyph, symbol, image
+
+**Tile colour**:
+One of 16 named colours the owner gives a Tile. On a Tile that can be switched on, it fills the Tile while on and the Tile is grey when off; on a Tile that is never on (a Timer tile, List tile, sensor, scene, script or weather), it fills the Tile always. Without one, a switchable Tile is amber while on and a never-on Tile stays grey.
+_Avoid_: Theme, accent, skin
+
 **Detail view**:
 A full-Dashboard-area view that opens from a Tile for fine control, such as heating.
 _Avoid_: Popup, modal, expanded tile
