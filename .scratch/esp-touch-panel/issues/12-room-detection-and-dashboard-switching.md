@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Status bar inside the Safe area), 06 (Several Dashboards and the Dashboard bar). The walk-between-Rooms check also waits for 29 (the second Room's Bluetooth proxy); the memory run and pin check need only the Panel.
 
-**Status:** ready-for-human
+**Status:** needs-info
 
 - [x] A Dashboard can be linked to a Room in Home Assistant
 - [ ] Walking between the two proxy Rooms switches the Dashboard, but only after 5 seconds of no touch (needs the second proxy: ticket 29)
@@ -20,3 +20,4 @@
 - Open, needs the device: walking between the two proxy Rooms, and the memory measurement with the beacon running and a 30 minute run without a restart (the last checkbox; not done: it needs the Panel). Checklist in `docs/testing.md`. Firmware compiled; not run on the device.
 - Review notes: Pinned is not saved, so a Home Assistant restart unpins (accepted). The touch report fires on touch-down events only, so a finger held still for over 5 s may not renew the wait; check on the device.
 - 2026-12-10: Split out the second proxy as ticket 29 (the spare board needs its own firmware). Everything else here is committed; remaining checks are on the device.
+- 2026-12-11: On the device, Bluetooth does not fit. With `esp32_ble_beacon` the internal heap went from about 65 KB at the end of setup to under 3 KB, so the microphone task failed to start every second and the Panel crashed when Home Assistant connected (firmware 0.23.0 crashed at boot and the OTA rolled back; 0.23.1 Sendspin task stacks in PSRAM and 0.23.3 `esp32_ble use_psram` did not free enough). Firmware 0.23.4 removes the beacon so the Panel works again (pin icon and touch reports stay). Open: free about 70 KB of internal RAM (candidates: Wi-Fi/lwip buffers, captive portal, web OTA, a heap breakdown), or choose another way to detect the Room (revisit ADR 0002). The integration side (0.20.0) is unchanged and still works with any Room source sensor.

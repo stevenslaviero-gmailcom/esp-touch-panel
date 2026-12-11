@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.23.3"
+  fw_version: "0.23.4"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1698,9 +1698,6 @@ micro_wake_word:
 # it. Experimental in ESPHome 2026.11.1. 16 kHz to match voice; FLAC and PCM only (Opus needs 48 kHz).
 sendspin:
   id: sendspin_hub
-  # Task stacks in PSRAM: with the Bluetooth beacon (ticket 12) the internal heap ran out at boot and Sendspin's
-  # task could not start (pthread "Failed to create task", abort, then the OTA rolled back to 0.22.0).
-  task_stack_in_psram: true
 
 media_source:
   - platform: sendspin
@@ -1805,18 +1802,10 @@ panel_power:
 panel_voice:
   id: voice
 
-# Room detection (ticket 12, ADR 0002): the Panel only advertises; Bermuda and the Bluetooth proxies work out the Room.
-# Memory with this running is the open risk: measure `free_internal` over a 30 minute run (docs/hardware.md).
-esp32_ble:
-  # Bluedroid in PSRAM with heap-based tables: frees about 40 KB of internal RAM. With the beacon on, internal heap
-  # fell from 65 KB to under 3 KB at boot (0.23.2 log) and the microphone task could not start.
-  use_psram: true
-
-esp32_ble_beacon:
-  type: iBeacon
-  uuid: ${beacon_uuid}
-  major: 1
-  minor: 1
+# Room detection's iBeacon (ticket 12, ADR 0002) is OFF: Bluetooth (esp32_ble + esp32_ble_beacon) took the internal heap
+# from 65 KB to under 3 KB at boot, so the microphone task could not start and the Panel crashed when Home Assistant
+# connected (0.23.0 to 0.23.3, USB logs 2026-12-11), even with use_psram and Sendspin task stacks in PSRAM.
+# It needs a way to free about 70 KB of internal RAM first; see docs/rooms.md.
 
 # Timer tile and finished-timer alert (ticket 15): which finished timers the alert shows.
 panel_timers:
