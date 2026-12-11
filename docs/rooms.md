@@ -1,7 +1,5 @@
 # Room detection (ticket 12, ADR 0002)
 
-> **Not working yet (2026-12-11).** Firmware 0.23.4 no longer advertises the iBeacon: with Bluetooth on, internal RAM fell from 65 KB to under 3 KB at boot (microphone task could not start, crash when Home Assistant connected; `use_psram` and PSRAM task stacks did not help). Everything below is the design, not the current firmware.
-
 The Panel broadcasts an iBeacon; Bermuda in Home Assistant works out the Room from the Bluetooth proxies that hear it. The Panel never scans.
 
 ## Set up

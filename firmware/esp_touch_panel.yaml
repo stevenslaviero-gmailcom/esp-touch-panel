@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.23.5"
+  fw_version: "0.23.6"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1861,10 +1861,17 @@ panel_power:
 panel_voice:
   id: voice
 
-# Room detection's iBeacon (ticket 12, ADR 0002) is OFF: Bluetooth (esp32_ble + esp32_ble_beacon) took the internal heap
-# from 65 KB to under 3 KB at boot, so the microphone task could not start and the Panel crashed when Home Assistant
-# connected (0.23.0 to 0.23.3, USB logs 2026-12-11), even with use_psram and Sendspin task stacks in PSRAM.
-# It needs a way to free about 70 KB of internal RAM first; see docs/rooms.md.
+# Room detection (ticket 12, ADR 0002): the Panel only advertises an iBeacon; Bermuda and the Bluetooth proxies work out
+# the Room. Bluetooth needs about 55 to 70 KB of internal RAM: it did not fit until the LVGL draw buffer moved to PSRAM
+# (see `lvgl:` below; 0.23.0 to 0.23.3 ran out of memory and 0.23.4 and 0.23.5 had the beacon off).
+esp32_ble:
+  use_psram: true
+
+esp32_ble_beacon:
+  type: iBeacon
+  uuid: ${beacon_uuid}
+  major: 1
+  minor: 1
 
 # Timer tile and finished-timer alert (ticket 15): which finished timers the alert shows.
 panel_timers:
@@ -1972,7 +1979,9 @@ touchscreen:
           if (!id(power).asleep() && id(power).activity()) id(apply_power).execute();
 
 lvgl:
-  buffer_size: 25%
+  # 50% puts the draw buffer (230 KB) in PSRAM. ESPHome allocates any buffer of 25% or less in INTERNAL RAM first, and
+  # the 25% one took 115 KB of the Panel's internal heap (heap report, 0.23.5): the memory Bluetooth needs (ticket 12).
+  buffer_size: 50%
   displays:
     - panel
   touchscreens:
