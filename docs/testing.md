@@ -336,6 +336,8 @@ Install **firmware 0.23.4** (boot log `ESP Touch Panel firmware 0.23.4`; **the i
 - [ ] **Detail view:** open a Detail view, change Room and leave it alone: after 5 seconds it closes and the Room's Dashboard shows.
 - [ ] Record anything odd (flapping between Rooms, the pin icon's position and size near the corner, voice or music while the beacon runs).
 
+- [ ] **Heap report (firmware 0.23.5, for the Bluetooth memory problem):** install 0.23.5 (the beacon is still off) and keep the USB log open from reset. Save the whole log. It holds `heap:` lines: `boot p800 ...` through `boot p-100 (all started)` (the drop between two lines is what started in between), then `t+20s` and `t+60s` with one line per FreeRTOS task, then `every 5 min`. Each line gives `internal: free / min_free / largest / allocated`, `dma free` and `psram free`. The firmware was checked with `esphome config` only, not compiled: if the build fails, bring back the error.
+
 ## Ticket 25 checklist (Voice list: pick it and the integration applies it)
 
 Install **integration 0.17.1** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.17.1`). The firmware is unchanged (0.22.0). You need a to-do list in Home Assistant (for example `todo.shopping_list`). Saying "put milk on the list" is tickets 27 and 28, not checked here; releasing the list again is ticket 26.

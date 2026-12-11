@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.23.4"
+  fw_version: "0.23.5"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -59,6 +59,27 @@ esphome:
   on_boot:
     - then:
         - logger.log: "ESP Touch Panel firmware ${fw_version}"
+    # Heap snapshots through start-up (0.23.5): the drop between two lines is what the components started between
+    # them took. (The first line is at on_boot's default priority, after the buses and hardware are up.)
+    - priority: 800
+      then:
+        - script.execute: {id: heap_report, label: "boot p800 (hardware)", tasks: false}
+    - priority: 600
+      then:
+        - script.execute: {id: heap_report, label: "boot p600 (data)", tasks: false}
+    - priority: 400
+      then:
+        - script.execute: {id: heap_report, label: "boot p400 (processors)", tasks: false}
+    - priority: 200
+      then:
+        - script.execute: {id: heap_report, label: "boot p200 (before Wi-Fi)", tasks: false}
+    - priority: -100
+      then:
+        - script.execute: {id: heap_report, label: "boot p-100 (all started)", tasks: false}
+        - delay: 20s
+        - script.execute: {id: heap_report, label: "t+20s", tasks: true}
+        - delay: 40s
+        - script.execute: {id: heap_report, label: "t+60s", tasks: true}
     # After everything else has started (ticket 11): the owner's saved brightness. Applying it earlier (from the
     # page's on_load) lost to the display light's own start-up, which switched the screen to full brightness
     # afterwards (0.17.0, 0.17.1). Logged again after 15 s because a Wi-Fi log misses everything before it connects.
@@ -79,6 +100,9 @@ esp32:
   flash_size: 16MB
   framework:
     type: esp-idf
+    # Lets the heap report list the FreeRTOS tasks (uxTaskGetSystemState).
+    sdkconfig_options:
+      CONFIG_FREERTOS_USE_TRACE_FACILITY: "y"
 
 psram:
   mode: octal
@@ -92,6 +116,37 @@ debug:
   update_interval: 60s
 
 script:
+
+  # Heap report (0.23.5), for finding what holds the internal RAM (ticket 12, Bluetooth does not fit). One line of
+  # totals for internal RAM (the scarce one), DMA-capable RAM and PSRAM, and with `tasks` true one line per FreeRTOS
+  # task: its lowest free stack ever (bytes) and priority. `allocated` is bytes in use, `blocks` the allocations.
+  - id: heap_report
+    parameters:
+      label: string
+      tasks: bool
+    then:
+      - lambda: |-
+          multi_heap_info_t in, dma, ps;
+          heap_caps_get_info(&in, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+          heap_caps_get_info(&dma, MALLOC_CAP_DMA);
+          heap_caps_get_info(&ps, MALLOC_CAP_SPIRAM);
+          ESP_LOGI("heap", "[%s] internal: free=%u min_free=%u largest=%u allocated=%u blocks=%u | dma free=%u | psram: free=%u min_free=%u largest=%u allocated=%u",
+                   label.c_str(), (unsigned) in.total_free_bytes, (unsigned) in.minimum_free_bytes, (unsigned) in.largest_free_block,
+                   (unsigned) in.total_allocated_bytes, (unsigned) in.allocated_blocks, (unsigned) dma.total_free_bytes,
+                   (unsigned) ps.total_free_bytes, (unsigned) ps.minimum_free_bytes, (unsigned) ps.largest_free_block,
+                   (unsigned) ps.total_allocated_bytes);
+          if (tasks) {
+            UBaseType_t n = uxTaskGetNumberOfTasks();
+            TaskStatus_t *t = (TaskStatus_t *) heap_caps_malloc(n * sizeof(TaskStatus_t), MALLOC_CAP_SPIRAM);
+            if (t != nullptr) {
+              n = uxTaskGetSystemState(t, n, nullptr);
+              ESP_LOGI("heap", "[%s] %u tasks (name, lowest free stack in bytes, priority):", label.c_str(), (unsigned) n);
+              for (UBaseType_t k = 0; k < n; k++)
+                ESP_LOGI("heap", "[%s]   task %-16s stack_free_min=%u prio=%u", label.c_str(), t[k].pcTaskName,
+                         (unsigned) t[k].usStackHighWaterMark, (unsigned) t[k].uxCurrentPriority);
+              heap_caps_free(t);
+            }
+          }
 
   # A short two-note chime (880 Hz then 1175 Hz, 16 kHz mono 16-bit), generated in code so nothing is stored.
   # The amplifier is switched on a moment before the sound and off once the speaker has drained.
@@ -937,6 +992,10 @@ globals:
 # until it has subscribed after a connect, so a single announcement can be lost; repeating is
 # the simplest self-healing handshake. The integration answers each one with a full push.
 interval:
+  # Heap totals every 5 minutes (0.23.5): does free internal RAM trend down over a long run?
+  - interval: 300s
+    then:
+      - script.execute: {id: heap_report, label: "every 5 min", tasks: false}
   # The track bar moves on by itself while a track plays; each push from Home Assistant corrects it.
   - interval: 1s
     then:
