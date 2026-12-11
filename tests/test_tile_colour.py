@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.esp_touch_panel.colours import COLOUR_NAMES, TILE_COLOURS
+from custom_components.esp_touch_panel.colours import COLOUR_NAMES, TILE_COLOURS, rgb_of
 from custom_components.esp_touch_panel.const import DOMAIN, TIMER_TILE
 
 ROOT = Path(__file__).parent.parent
@@ -246,21 +246,38 @@ async def test_the_tiles_step_asks_for_a_colour_per_tile(hass):
     assert "colour_3" not in result["data_schema"].schema
 
 
-async def test_the_colour_picker_offers_the_sixteen_named_colours(hass):
+async def test_the_colour_picker_is_a_colour_picker(hass):
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
 
     result = await _open_tiles_step(hass, entry)
 
     picker = next(v for k, v in result["data_schema"].schema.items() if k.schema == "colour_1")
-    assert len(COLOUR_NAMES) == 16
-    assert list(picker.config["options"]) == list(COLOUR_NAMES)
+    assert type(picker).__name__ == "ColorRGBSelector"
+
+
+async def test_a_picked_colour_is_saved_as_the_nearest_of_the_sixteen(hass):
+    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
+    result = await _open_tiles_step(hass, entry)
+
+    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1=[20, 110, 190])  # near Blue (21, 101, 192)
+
+    assert saved_colours(entry)[0] == "blue"
+
+
+async def test_picking_black_means_no_colour(hass):
+    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=[colour("blue"), None, None, None])])
+    result = await _open_tiles_step(hass, entry)
+
+    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1=[0, 0, 0])
+
+    assert saved_colours(entry)[0] is None
 
 
 async def test_a_colour_chosen_in_the_tiles_step_is_saved(hass):
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
     result = await _open_tiles_step(hass, entry)
 
-    result = await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1="blue")
+    result = await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1=rgb_of("blue"))
 
     assert result["type"] == "create_entry"
     assert saved_colours(entry)[0] == "blue"
@@ -270,7 +287,7 @@ async def test_a_colour_alone_is_saved_with_no_nickname(hass):
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
     result = await _open_tiles_step(hass, entry)
 
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1="blue")
+    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1=rgb_of("blue"))
 
     assert (saved_colours(entry)[0], saved_nicknames(entry)[0]) == ("blue", None)
 
@@ -279,7 +296,7 @@ async def test_a_colour_and_a_nickname_are_saved_together(hass):
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
     result = await _open_tiles_step(hass, entry)
 
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1="blue", nickname_1="Ceiling")
+    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1=rgb_of("blue"), nickname_1="Ceiling")
 
     assert (saved_colours(entry)[0], saved_nicknames(entry)[0]) == ("blue", "Ceiling")
 
@@ -317,24 +334,24 @@ async def test_the_form_shows_the_saved_colour(hass):
 
     result = await _open_tiles_step(hass, entry)
 
-    assert suggested_values(result)["colour_1"] == "blue"
+    assert suggested_values(result)["colour_1"] == rgb_of("blue")
 
 
 async def test_a_refused_form_comes_back_with_the_colour_as_chosen(hass):
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
     result = await _open_tiles_step(hass, entry)
 
-    result = await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1="blue", nickname_1="x" * 40)
+    result = await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1=rgb_of("blue"), nickname_1="x" * 40)
 
     assert result["type"] == "form"
-    assert suggested_values(result)["colour_1"] == "blue"
+    assert suggested_values(result)["colour_1"] == rgb_of("blue")
 
 
 async def test_a_colour_is_kept_when_the_dashboard_is_renamed(hass):
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=[colour("blue"), None, None, None])])
     result = await _open_tiles_step(hass, entry, name="Downstairs")
 
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1="blue")
+    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1=rgb_of("blue"))
 
     assert entry.options["dashboards"][0]["name"] == "Downstairs"
     assert saved_colours(entry)[0] == "blue"
@@ -344,7 +361,7 @@ async def test_a_colour_is_kept_when_the_tiles_entity_changes(hass):
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=[colour("blue"), None, None, None])])
     result = await _open_tiles_step(hass, entry)
 
-    await _save_tiles(hass, result["flow_id"], tile_1=SENSOR, colour_1="blue")
+    await _save_tiles(hass, result["flow_id"], tile_1=SENSOR, colour_1=rgb_of("blue"))
 
     assert saved_colours(entry)[0] == "blue"
 
@@ -353,7 +370,7 @@ async def test_a_colour_is_kept_when_the_tile_becomes_the_timer_tile(hass):
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=[colour("blue"), None, None, None])])
     result = await _open_tiles_step(hass, entry)
 
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1="blue", timer_tile="1")
+    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1=rgb_of("blue"), timer_tile="1")
 
     assert entry.options["dashboards"][0]["tiles"][0] == TIMER_TILE
     assert saved_colours(entry)[0] == "blue"
@@ -367,7 +384,7 @@ async def test_changing_the_layout_keeps_colours_of_tiles_that_remain_and_drops_
     result = await _open_tiles_step(hass, entry, layout="stacked")
     assert "colour_3" not in result["data_schema"].schema
 
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1="red", tile_2=SENSOR, colour_2="green")
+    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_1=rgb_of("red"), tile_2=SENSOR, colour_2=rgb_of("green"))
 
     assert saved_colours(entry) == ["red", "green"]
     result = await _open_tiles_step(hass, entry, layout="four")
@@ -378,7 +395,7 @@ async def test_a_colour_for_a_not_set_tile_is_not_saved(hass):
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
     result = await _open_tiles_step(hass, entry)
 
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_2="red")
+    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, colour_2=rgb_of("red"))
 
     assert saved_colours(entry)[1] is None
 
@@ -388,7 +405,7 @@ async def test_a_colour_set_in_the_options_flow_reaches_the_panel(hass, fake_pan
     await fake_panel.connect()
     result = await _open_tiles_step(hass, entry)
 
-    await _save_tiles(hass, result["flow_id"], tile_1=SENSOR, colour_1="orange")
+    await _save_tiles(hass, result["flow_id"], tile_1=SENSOR, colour_1=rgb_of("orange"))
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert (fake_panel.tiles[1]["colour"], fake_panel.tiles[1]["fill"]) == ("orange", True)
