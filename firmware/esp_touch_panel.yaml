@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.23.2"
+  fw_version: "0.23.3"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1807,6 +1807,11 @@ panel_voice:
 
 # Room detection (ticket 12, ADR 0002): the Panel only advertises; Bermuda and the Bluetooth proxies work out the Room.
 # Memory with this running is the open risk: measure `free_internal` over a 30 minute run (docs/hardware.md).
+esp32_ble:
+  # Bluedroid in PSRAM with heap-based tables: frees about 40 KB of internal RAM. With the beacon on, internal heap
+  # fell from 65 KB to under 3 KB at boot (0.23.2 log) and the microphone task could not start.
+  use_psram: true
+
 esp32_ble_beacon:
   type: iBeacon
   uuid: ${beacon_uuid}
