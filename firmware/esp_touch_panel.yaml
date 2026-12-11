@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.23.0"
+  fw_version: "0.23.1"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1698,6 +1698,9 @@ micro_wake_word:
 # it. Experimental in ESPHome 2026.11.1. 16 kHz to match voice; FLAC and PCM only (Opus needs 48 kHz).
 sendspin:
   id: sendspin_hub
+  # Task stacks in PSRAM: with the Bluetooth beacon (ticket 12) the internal heap ran out at boot and Sendspin's
+  # task could not start (pthread "Failed to create task", abort, then the OTA rolled back to 0.22.0).
+  task_stack_in_psram: true
 
 media_source:
   - platform: sendspin
