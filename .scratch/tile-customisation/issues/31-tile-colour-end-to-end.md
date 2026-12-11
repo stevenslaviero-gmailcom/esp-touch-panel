@@ -4,7 +4,7 @@
 
 **Blocked by:** 30: Nickname end to end
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Tiles step has an optional colour picker offering the 16 named colours
 - [x] A coloured switchable Tile is pushed with its colour and on state; a coloured never-on Tile is pushed so it is always filled
@@ -16,10 +16,11 @@
 - [x] Tests go through the fake Panel and options flow, one behaviour per test
 - [x] Both versions get a MINOR bump, floors raised in `tests/test_versions.py`, noted in `docs/versioning.md`
 - [x] "Ticket 31 checklist" added to `docs/testing.md` (versions to install; fill, text readability on each colour, fit on every Layout and Tile size); user docs mention the colour option
-- [ ] Verified on the device
+- [x] Verified on the device
 
 ## Comments
 
 - 2026-12-11: Implemented in integration 0.22.0 / firmware 0.25.0. `set_tile` gained `colour` (the name, "" for none) and `fill` (the integration's decision: on for a switchable Tile, always for a never-on one, never while unavailable); the 16-colour table is `colours.py`, copied in `tile_colours.h` and checked against it by `tests/test_tile_colour.py`. Waiting for "Verified on the device": see "Ticket 31 checklist" in `docs/testing.md`.
 
 - 2026-12-11: The owner wants a visual colour picker (a swatch at the end of the Nickname line opening a grid) instead of a dropdown. Not possible in the options form; see `notes-pickers-followup.md` (a follow-up ticket, likely a custom panel).
+- 2026-12-11: Done. Verified on the device with firmware 0.25.0 and integration 0.22.0 (owner): every checklist item passed. A visual swatch/grid picker is not possible in the options form; see `notes-pickers-followup.md`.

@@ -412,22 +412,22 @@ Install **firmware 0.24.2** (boot log `ESP Touch Panel firmware 0.24.2`; copy `f
 - [x] Touch, swiping, the Timer alert and voice still work; no reboot. Check the free internal heap line in the log has not dropped.
 - [x] Record anything odd (a Nickname that does not fit, a character that drew blank instead of `?`).
 
-## Ticket 31 checklist (Tile colour)
+## Ticket 31 checklist (Tile colour; done 2026-12-11, firmware 0.25.0, integration 0.22.0)
 
 Install **firmware 0.25.0** (boot log `ESP Touch Panel firmware 0.25.0`; copy `firmware/components/panel_text/` to `/config/esphome/components/panel_text/`, as it gains `tile_colours.h`) **and integration 0.22.0** (copy `custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.22.0`). Both together: the integration sends `colour` and `fill` in every Tile push, which an old firmware refuses. The firmware was checked with `esphome config` and the unit tests only, not compiled on a device build: if the build fails, bring back the error. In the Tiles step each Tile now has a `Colour N (optional)` dropdown of 16 names. No reflash or restart after saving.
 
-- [ ] **Picker:** the dropdown lists 16 colours by name (Red, Orange, Yellow, Lime, Green, Mint, Teal, Cyan, Sky, Blue, Indigo, Purple, Pink, Magenta, Brown, White) and can be cleared.
+- [x] **Picker:** the dropdown lists 16 colours by name (Red, Orange, Yellow, Lime, Green, Mint, Teal, Cyan, Sky, Blue, Indigo, Purple, Pink, Magenta, Brown, White) and can be cleared.
 - [x] **Switchable fill:** give a light the colour Blue and save: while off the Tile is grey; turn the light on from Home Assistant and the Tile turns blue straight away; off again and it is grey. Same with a switch, a fan, a climate (not off) and a media player (not off).
 - [x] **Never-on fill:** colour a sensor, a scene, a script, the weather Tile, the List tile and the Timer tile: each is filled with its colour always, with no entity change needed.
 - [x] **No colour:** a Tile with no colour is amber while on and grey otherwise, as before.
 - [x] **Unavailable:** with a coloured light on, make it unavailable (unplug it, or disable the entity): the Tile goes grey and says `Unavailable`.
-- [ ] **Text readability:** give a Tile each of the 16 colours in turn (a never-on Tile such as a sensor shows the fill without switching anything): the label and value are light on Red, Green, Teal, Blue, Indigo, Purple, Magenta and Brown, and dark on Orange, Yellow, Lime, Mint, Cyan, Sky, Pink and White, and readable on every one.
-- [ ] **Fit:** check a coloured Tile on every Layout (four, side by side, stacked, big left, big right, big top, big bottom, single): the fill covers the whole Tile, the text stays inside it, and the Nickname wrap still works on a colour.
-- [ ] **Colour alone and Nickname alone:** a colour with no Nickname keeps the entity's name; a Nickname with no colour looks as ticket 30.
-- [ ] **Kept:** rename the Dashboard, change a Tile's entity, make it the Timer tile, change the Layout to fewer Tiles and back: colours stay on Tiles that remain, are gone for dropped ones. A Tile left empty stays `Not set` and plain.
-- [ ] **Survives:** reboot the Panel, then restart Home Assistant: the colours are back each time with no manual step.
-- [ ] Touch, swiping, the Timer alert and voice still work; no reboot. Check the free internal heap line in the log has not dropped.
-- [ ] Record anything odd (a colour that looks wrong on the screen, text hard to read).
+- [x] **Text readability:** give a Tile each of the 16 colours in turn (a never-on Tile such as a sensor shows the fill without switching anything): the label and value are light on Red, Green, Teal, Blue, Indigo, Purple, Magenta and Brown, and dark on Orange, Yellow, Lime, Mint, Cyan, Sky, Pink and White, and readable on every one.
+- [x] **Fit:** check a coloured Tile on every Layout (four, side by side, stacked, big left, big right, big top, big bottom, single): the fill covers the whole Tile, the text stays inside it, and the Nickname wrap still works on a colour.
+- [x] **Colour alone and Nickname alone:** a colour with no Nickname keeps the entity's name; a Nickname with no colour looks as ticket 30.
+- [x] **Kept:** rename the Dashboard, change a Tile's entity, make it the Timer tile, change the Layout to fewer Tiles and back: colours stay on Tiles that remain, are gone for dropped ones. A Tile left empty stays `Not set` and plain.
+- [x] **Survives:** reboot the Panel, then restart Home Assistant: the colours are back each time with no manual step.
+- [x] Touch, swiping, the Timer alert and voice still work; no reboot. Check the free internal heap line in the log has not dropped.
+- [x] Record anything odd (a colour that looks wrong on the screen, text hard to read).
 
 ## Running the automated tests
 
