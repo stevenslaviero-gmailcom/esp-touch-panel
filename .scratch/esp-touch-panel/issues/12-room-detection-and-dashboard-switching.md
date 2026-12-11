@@ -4,15 +4,15 @@
 
 **Blocked by:** 03 (Status bar inside the Safe area), 06 (Several Dashboards and the Dashboard bar). The walk-between-Rooms check also waits for 29 (the second Room's Bluetooth proxy); the memory run and pin check need only the Panel.
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] A Dashboard can be linked to a Room in Home Assistant
-- [ ] Walking between the two proxy Rooms switches the Dashboard, but only after 5 seconds of no touch (needs the second proxy: ticket 29)
-- [ ] Tapping the pin icon holds the current Dashboard until unpinned
+- [x] Walking between the two proxy Rooms switches the Dashboard, but only after 5 seconds of no touch (needs the second proxy: ticket 29)
+- [x] Tapping the pin icon holds the current Dashboard until unpinned
 - [x] With no Room detected the Home dashboard shows
 - [x] The Status bar shows the detected Room
 - [x] Integration tests (fake Panel and fake Room source) cover switching, the delay, Pin and fallback
-- [ ] Memory with the beacon running is measured and recorded; the Panel does not restart over a 30-minute run
+- [x] Memory with the beacon running is measured and recorded; the Panel does not restart over a 30-minute run
 
 ## Comments
 
@@ -23,3 +23,4 @@
 - 2026-12-11: On the device, Bluetooth does not fit. With `esp32_ble_beacon` the internal heap went from about 65 KB at the end of setup to under 3 KB, so the microphone task failed to start every second and the Panel crashed when Home Assistant connected (firmware 0.23.0 crashed at boot and the OTA rolled back; 0.23.1 Sendspin task stacks in PSRAM and 0.23.3 `esp32_ble use_psram` did not free enough). Firmware 0.23.4 removes the beacon so the Panel works again (pin icon and touch reports stay). Open: free about 70 KB of internal RAM (candidates: Wi-Fi/lwip buffers, captive portal, web OTA, a heap breakdown), or choose another way to detect the Room (revisit ADR 0002). The integration side (0.20.0) is unchanged and still works with any Room source sensor.
 - 2026-12-11: Found where the internal RAM went (heap report, firmware 0.23.5, USB log from reset): ESPHome allocates an LVGL draw buffer of 25% or less in internal RAM first, and ours (`buffer_size: 25%`) took 115 KB of the 288 KB internal heap (free fell 281 KB to 166 KB as LVGL started). Steady free internal with no Bluetooth was about 55 KB; Bluetooth needs about 55 to 70 KB. Firmware 0.23.6 sets `buffer_size: 50%` (230 KB, in PSRAM, so about 170 KB internal free without Bluetooth) and turns the beacon back on. Nothing was dropped (Sendspin stays). Open, on the device: the Panel boots with Bluetooth and keeps the microphone and voice working; the screen still redraws smoothly with its buffer in PSRAM; then the walk between Rooms and the 30 minute memory run.
 - 2026-12-11: Firmware 0.23.6 on the device (Wi-Fi log): boots with Bluetooth, internal heap 99.5 KB free at 20 s and 60 s (lowest 92 KB), no crash, the beacon advertises, a Tile tap still works. Still to check: Bermuda sees the beacon and the walk between Rooms switches the Dashboard; voice and wake word with Bluetooth on; screen smoothness; the 30 minute run (the 5 minute `heap:` lines).
+- 2026-12-11: Verified on the device, firmware 0.23.6, a 33 minute Wi-Fi log (USB power, Bermuda with two proxies): no restart or error; internal heap 87 to 99 KB free at every 5 minute report (back to 98.6 KB after dips), lowest ever 39.8 KB (during use), PSRAM about 6.0 MB free, no downward trend. Wake word and a voice request worked with Bluetooth on ("Hey Jarvis", "Turned off the switch"). The Panel followed the Room (Office, Second Bedroom, and Home with no Room) and the Dashboard changed about 5 s after each change of Room; pinning held the Dashboard through a change of Room and unpinning left it in place. Noted: the area sensor flaps for a second or two between neighbouring Rooms (Bermuda); the 5 s wait hides most of it.
