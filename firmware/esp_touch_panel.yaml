@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.24.2"
+  fw_version: "0.25.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1408,6 +1408,8 @@ api:
         label: string
         value: string
         is_on: bool
+        colour: string
+        fill: bool
         seq: int
       then:
         - script.execute:
@@ -1433,9 +1435,22 @@ api:
               id(timer_tile_label) = shown;
               id(timers_refresh).execute();   // the countdowns replace the value (ticket 15)
             }
-            lv_obj_set_style_bg_color(btn, lv_color_hex(is_on ? 0xF5B83D : 0x2B2F36), 0);
-            lv_obj_set_style_text_color(lbl, lv_color_hex(is_on ? 0x000000 : 0xFFFFFF), 0);
-            ESP_LOGI("tiles", "set_tile %d '%s' '%s' on=%d seq=%d", index, label.c_str(), value.c_str(), is_on, seq);
+            // The fill (ticket 31): a Tile with a colour is filled with it when `fill` says so (the integration decides:
+            // while on for a switchable Tile, always for a never-on one) and grey otherwise; one without a colour is
+            // amber while on and grey otherwise, as before. The text colour is the one readable on the fill.
+            const esphome::panel_text::TileColour *tile_colour = esphome::panel_text::find_tile_colour(colour.c_str());
+            uint32_t bg = 0x2B2F36, fg = 0xFFFFFF;
+            if (tile_colour != nullptr && fill) {
+              bg = tile_colour->fill;
+              fg = tile_colour->text;
+            } else if (tile_colour == nullptr && is_on) {
+              bg = 0xF5B83D;
+              fg = 0x000000;
+            }
+            lv_obj_set_style_bg_color(btn, lv_color_hex(bg), 0);
+            lv_obj_set_style_text_color(lbl, lv_color_hex(fg), 0);
+            ESP_LOGI("tiles", "set_tile %d '%s' '%s' on=%d colour='%s' fill=%d seq=%d", index, label.c_str(), value.c_str(),
+                     is_on, colour.c_str(), fill, seq);
         - if:
             condition:
               lambda: 'return index >= 1 && index <= 4;'

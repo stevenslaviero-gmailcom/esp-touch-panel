@@ -36,6 +36,7 @@ from .layout import (
     RUN_DOMAINS,
     SENSOR_DOMAINS,
     dashboards_from_entry,
+    colour_of,
     nickname_of,
 )
 
@@ -517,6 +518,29 @@ class PanelController:
         return {"room": self._room_name() or HOME_NAME, "condition": condition, "temperature": temperature}
 
     def _tile_payload(self, number: int, entity_id: str | None) -> dict:
+        """What the Panel is told about a Tile; the colour (ticket 31) is added to the Tile's content here.
+
+        `colour` is the name chosen ("" for none) and `fill` says whether to draw it filled: while on for a switchable
+        Tile, always for a never-on one, never while unavailable. The Panel draws what it is told.
+        """
+        payload = self._tile_content(number, entity_id)
+        colour = colour_of(self.dashboards[self.current], number - 1) if entity_id else None
+        if colour is None:
+            return {**payload, "colour": "", "fill": False}
+        return {**payload, "colour": colour, "fill": payload["is_on"] or self._never_on(entity_id)}
+
+    def _never_on(self, entity_id: str) -> bool:
+        """Whether a Tile has no on state, so its colour fills it always (unless the entity is unavailable)."""
+        if entity_id != TIMER_TILE:
+            state = self.hass.states.get(entity_id)
+            # "unknown" is not dead: a scene is unknown until first used.
+            if state is None or state.state == "unavailable":
+                return False
+            if entity_id.split(".", 1)[0] not in (*SENSOR_DOMAINS, *RUN_DOMAINS, *LIST_DOMAINS, "weather"):
+                return False
+        return True
+
+    def _tile_content(self, number: int, entity_id: str | None) -> dict:
         if entity_id is None:
             return {"index": number, "label": "Not set", "value": "", "is_on": False}
         nickname = nickname_of(self.dashboards[self.current], number - 1)

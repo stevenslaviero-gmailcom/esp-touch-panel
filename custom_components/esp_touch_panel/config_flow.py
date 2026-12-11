@@ -13,10 +13,12 @@ from homeassistant.config_entries import (
 )
 from homeassistant.helpers import selector
 
+from .colours import COLOUR_NAMES
 from .const import (
     CONF_DASHBOARDS,
     CONF_LAYOUT,
     CONF_NAME,
+    CONF_COLOUR,
     CONF_NICKNAME,
     CONF_PANEL_NAME,
     CONF_ROOM,
@@ -38,6 +40,7 @@ from .layout import (
     PRESETS,
     TILE_DOMAINS,
     dashboards_from_entry,
+    colour_of,
     nickname_of,
     validate,
     validate_dashboards,
@@ -237,6 +240,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         count = len(PRESETS[self._layout])
         keys = [f"tile_{i}" for i in range(1, count + 1)]
         nickname_keys = [f"nickname_{i}" for i in range(1, count + 1)]
+        colour_keys = [f"colour_{i}" for i in range(1, count + 1)]
         errors: dict[str, str] = {}
         if user_input is not None:
             tiles = [user_input.get(key) for key in keys]
@@ -250,9 +254,17 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             if timer != "none" and 1 <= int(timer) <= count:
                 tiles[int(timer) - 1] = TIMER_TILE
             dashboard = {CONF_NAME: self._name, CONF_LAYOUT: self._layout, CONF_TILES: tiles}
+            colours = [user_input.get(key) or None for key in colour_keys]
             tile_options = [
-                {CONF_NICKNAME: nickname} if nickname and tile else None for nickname, tile in zip(nicknames, tiles)
+                {
+                    key: value
+                    for key, value in ((CONF_NICKNAME, nickname), (CONF_COLOUR, colour))
+                    if value
+                }
+                or None
+                for nickname, colour in zip(nicknames, colours)
             ]
+            tile_options = [options if tile else None for options, tile in zip(tile_options, tiles)]
             if any(tile_options):
                 dashboard[CONF_TILE_OPTIONS] = tile_options
             if self._room:
@@ -272,12 +284,21 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         picker = selector.EntitySelector(
             selector.EntitySelectorConfig(domain=list(TILE_DOMAINS))
         )
+        colour_picker = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(COLOUR_NAMES), translation_key="tile_colour", mode=selector.SelectSelectorMode.DROPDOWN
+            )
+        )
         schema = vol.Schema(
             {
                 **{
                     field: validator
-                    for tile_key, nickname_key in zip(keys, nickname_keys)
-                    for field, validator in ((vol.Optional(tile_key), picker), (vol.Optional(nickname_key), str))
+                    for tile_key, nickname_key, colour_key in zip(keys, nickname_keys, colour_keys)
+                    for field, validator in (
+                        (vol.Optional(tile_key), picker),
+                        (vol.Optional(nickname_key), str),
+                        (vol.Optional(colour_key), colour_picker),
+                    )
                 },
                 vol.Optional(CONF_TIMER_TILE, default="none"): selector.SelectSelector(
                     selector.SelectSelectorConfig(
@@ -289,10 +310,12 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             }
         )
         suggested = {k: e for k, e in zip(keys, current) if e and e != TIMER_TILE}
-        if self._editing is not None:  # a Dashboard being added has no Nicknames yet
-            for position, key in enumerate(nickname_keys):
+        if self._editing is not None:  # a Dashboard being added has no Nicknames or colours yet
+            for position, (key, colour_key) in enumerate(zip(nickname_keys, colour_keys)):
                 if nickname := nickname_of(self.dashboards[self._editing], position):
                     suggested[key] = nickname
+                if colour := colour_of(self.dashboards[self._editing], position):
+                    suggested[colour_key] = colour
         if TIMER_TILE in current:
             suggested[CONF_TIMER_TILE] = str(current.index(TIMER_TILE) + 1)
         if user_input is not None:  # a refused form comes back as the owner typed it

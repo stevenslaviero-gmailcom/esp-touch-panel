@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from .const import CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_NICKNAME, CONF_ROOM, CONF_TILE_OPTIONS, CONF_TILES, HOME_NAME, TIMER_TILE
+from .colours import COLOUR_NAMES
+from .const import CONF_COLOUR, CONF_DASHBOARDS, CONF_ENTITY_ID, CONF_LAYOUT, CONF_NAME, CONF_NICKNAME, CONF_ROOM, CONF_TILE_OPTIONS, CONF_TILES, HOME_NAME, TIMER_TILE
 
 Rect = tuple[int, int, int, int]  # col, row, cols, rows, in Cells
 
@@ -68,11 +69,21 @@ def _fit(layout: str, tiles: list[Any]) -> list[Any]:
     return tiles[: len(PRESETS[layout])]
 
 
-def nickname_of(dashboard: Mapping[str, Any], position: int) -> str | None:
-    """The Nickname of the Tile at `position` (0-based) of a Dashboard, or None."""
+def _tile_option(dashboard: Mapping[str, Any], position: int, key: str) -> Any:
     options = dashboard.get(CONF_TILE_OPTIONS) or []
     entry = options[position] if position < len(options) else None
-    return (entry or {}).get(CONF_NICKNAME) or None
+    return (entry or {}).get(key) or None
+
+
+def nickname_of(dashboard: Mapping[str, Any], position: int) -> str | None:
+    """The Nickname of the Tile at `position` (0-based) of a Dashboard, or None."""
+    return _tile_option(dashboard, position, CONF_NICKNAME)
+
+
+def colour_of(dashboard: Mapping[str, Any], position: int) -> str | None:
+    """The colour name of the Tile at `position` (0-based) of a Dashboard, or None (also for an unknown name)."""
+    name = _tile_option(dashboard, position, CONF_COLOUR)
+    return name if name in COLOUR_NAMES else None
 
 
 def dashboards_from_entry(

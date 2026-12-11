@@ -4,16 +4,20 @@
 
 **Blocked by:** 30: Nickname end to end
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
-- [ ] Tiles step has an optional colour picker offering the 16 named colours
-- [ ] A coloured switchable Tile is pushed with its colour and on state; a coloured never-on Tile is pushed so it is always filled
-- [ ] Uncoloured Tiles push as before (amber on / grey)
-- [ ] Unavailable counts as off
-- [ ] Setting only a colour (no Nickname) works, and only the set parts apply
-- [ ] Dashboards saved before this feature push no colour
-- [ ] Single definition of the colour table shared by form, pushes and firmware
-- [ ] Tests go through the fake Panel and options flow, one behaviour per test
-- [ ] Both versions get a MINOR bump, floors raised in `tests/test_versions.py`, noted in `docs/versioning.md`
-- [ ] "Ticket 31 checklist" added to `docs/testing.md` (versions to install; fill, text readability on each colour, fit on every Layout and Tile size); user docs mention the colour option
+- [x] Tiles step has an optional colour picker offering the 16 named colours
+- [x] A coloured switchable Tile is pushed with its colour and on state; a coloured never-on Tile is pushed so it is always filled
+- [x] Uncoloured Tiles push as before (amber on / grey)
+- [x] Unavailable counts as off
+- [x] Setting only a colour (no Nickname) works, and only the set parts apply
+- [x] Dashboards saved before this feature push no colour
+- [x] Single definition of the colour table shared by form, pushes and firmware
+- [x] Tests go through the fake Panel and options flow, one behaviour per test
+- [x] Both versions get a MINOR bump, floors raised in `tests/test_versions.py`, noted in `docs/versioning.md`
+- [x] "Ticket 31 checklist" added to `docs/testing.md` (versions to install; fill, text readability on each colour, fit on every Layout and Tile size); user docs mention the colour option
 - [ ] Verified on the device
+
+## Comments
+
+- 2026-12-11: Implemented in integration 0.22.0 / firmware 0.25.0. `set_tile` gained `colour` (the name, "" for none) and `fill` (the integration's decision: on for a switchable Tile, always for a never-on one, never while unavailable); the 16-colour table is `colours.py`, copied in `tile_colours.h` and checked against it by `tests/test_tile_colour.py`. Waiting for "Verified on the device": see "Ticket 31 checklist" in `docs/testing.md`.

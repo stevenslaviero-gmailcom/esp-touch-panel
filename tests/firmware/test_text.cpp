@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <string>
 #include "text_logic.h"
+#include "tile_colours.h"
 
 using namespace esphome::panel_text;
 
@@ -24,6 +25,13 @@ int main() {
   // Broken UTF-8 never leaves a blank or runs past the end.
   CHECK(drawable("ab\xC3") == "ab?");
   CHECK(drawable("\x80z") == "?z");
+
+  // Tile colours (ticket 31): found by name; "" and unknown names are not colours.
+  CHECK(find_tile_colour("blue") != nullptr && find_tile_colour("blue")->fill == 0x1565C0);
+  CHECK(find_tile_colour("yellow")->text == 0x15181C);  // dark text on a light colour
+  CHECK(find_tile_colour("") == nullptr);
+  CHECK(find_tile_colour("chartreuse") == nullptr);
+  CHECK(find_tile_colour("Blue") == nullptr);
 
   if (failures) { printf("%d failure(s)\n", failures); return 1; }
   printf("all text tests passed\n");

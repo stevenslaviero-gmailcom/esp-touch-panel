@@ -10,6 +10,7 @@ CONF_DASHBOARDS = "dashboards"  # option: [{name, layout, tiles}], Home first, u
 CONF_VOICE_LIST = "voice_list"  # option: to-do entity that answers to the spoken word "list" (optional)
 CONF_TILE_OPTIONS = "tile_options"  # a Dashboard's per-Tile customisation, one entry (or None) per Tile position
 CONF_NICKNAME = "nickname"  # a Tile's Nickname, inside its tile_options entry
+CONF_COLOUR = "colour"  # a Tile's colour name (one of colours.COLOUR_NAMES), inside its tile_options entry
 CONF_ROOM_ENTITY = "room_entity"  # option: sensor whose state is the Panel's detected Room (Bermuda's Area sensor)
 CONF_ROOM = "room"  # a Dashboard's link: the id of the Home Assistant area it belongs to (not on Home)
 CONF_NAME = "name"
