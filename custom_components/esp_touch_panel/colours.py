@@ -30,19 +30,3 @@ TILE_COLOURS: tuple[tuple[str, int, int], ...] = (
 )
 
 COLOUR_NAMES: tuple[str, ...] = tuple(name for name, _, _ in TILE_COLOURS)
-
-
-NO_COLOUR_RGB = [0, 0, 0]  # the picker cannot be emptied, so pure black means "no colour"
-
-
-def rgb_of(name: str) -> list[int]:
-    """The picker value (red, green, blue) of a named colour."""
-    fill = next(fill for n, fill, _ in TILE_COLOURS if n == name)
-    return [fill >> 16 & 255, fill >> 8 & 255, fill & 255]
-
-
-def nearest_colour(rgb: list[int] | tuple[int, ...] | None) -> str | None:
-    """The named colour closest to a picked (red, green, blue), or None for pure black or nothing picked."""
-    if not rgb or len(rgb) != 3 or list(rgb) == NO_COLOUR_RGB:
-        return None
-    return min(COLOUR_NAMES, key=lambda name: sum((a - b) ** 2 for a, b in zip(rgb, rgb_of(name))))

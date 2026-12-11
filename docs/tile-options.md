@@ -15,7 +15,7 @@ An optional name of up to 20 characters for a Tile. The Panel shows it instead o
 
 ## Colour
 
-An optional colour for a Tile, one of 16 named colours (red, orange, yellow, lime, green, mint, teal, cyan, sky, blue, indigo, purple, pink, magenta, brown, white). The form uses Home Assistant's colour picker (a swatch you click); whatever you pick is matched to the nearest of the 16 colours, and the saved colour is the one shown when you reopen the form. The picker cannot be emptied, so pick pure black (0, 0, 0) for no colour.
+An optional colour for a Tile, one of 16 named colours (red, orange, yellow, lime, green, mint, teal, cyan, sky, blue, indigo, purple, pink, magenta, brown, white). The picker shows the names.
 
 - A Tile you can switch on (light, switch, fan, input boolean, climate, media player) is filled with the colour while on and grey while off.
 - A Tile that is never on (Timer tile, List tile, sensor, scene, script, weather) is filled with the colour always.

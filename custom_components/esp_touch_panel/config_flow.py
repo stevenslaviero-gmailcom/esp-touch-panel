@@ -13,7 +13,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.helpers import selector
 
-from .colours import nearest_colour, rgb_of
+from .colours import COLOUR_NAMES
 from .const import (
     CONF_DASHBOARDS,
     CONF_LAYOUT,
@@ -254,7 +254,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             if timer != "none" and 1 <= int(timer) <= count:
                 tiles[int(timer) - 1] = TIMER_TILE
             dashboard = {CONF_NAME: self._name, CONF_LAYOUT: self._layout, CONF_TILES: tiles}
-            colours = [nearest_colour(user_input.get(key)) for key in colour_keys]
+            colours = [user_input.get(key) or None for key in colour_keys]
             tile_options = [
                 {
                     key: value
@@ -284,7 +284,11 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
         picker = selector.EntitySelector(
             selector.EntitySelectorConfig(domain=list(TILE_DOMAINS))
         )
-        colour_picker = selector.ColorRGBSelector()  # the choice is snapped to the nearest of the 16 colours
+        colour_picker = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(COLOUR_NAMES), translation_key="tile_colour", mode=selector.SelectSelectorMode.DROPDOWN
+            )
+        )
         schema = vol.Schema(
             {
                 **{
@@ -311,14 +315,11 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                 if nickname := nickname_of(self.dashboards[self._editing], position):
                     suggested[key] = nickname
                 if colour := colour_of(self.dashboards[self._editing], position):
-                    suggested[colour_key] = rgb_of(colour)
+                    suggested[colour_key] = colour
         if TIMER_TILE in current:
             suggested[CONF_TIMER_TILE] = str(current.index(TIMER_TILE) + 1)
         if user_input is not None:  # a refused form comes back as the owner typed it
             suggested = {k: v for k, v in user_input.items() if v}
-            for key in colour_keys:  # show the colour it was snapped to
-                if name := nearest_colour(user_input.get(key)):
-                    suggested[key] = rgb_of(name)
         return self.async_show_form(
             step_id="tiles",
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
