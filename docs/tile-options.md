@@ -9,6 +9,6 @@ An optional name of up to 20 characters for a Tile. The Panel shows it instead o
 - It only changes what the Panel shows. It does not rename the entity and it is not an Assist name: Assist still listens for the entity's own name and aliases.
 - Spaces at either end are ignored; a blank box means no Nickname.
 - A Nickname over 20 characters is refused in the form. One too wide for its Tile wraps onto a second line at a space (the box is one line, so there is no way to type a return).
-- A character the Panel's font cannot draw (an accented letter, an emoji) shows as `?`.
+- **Accented letters are not supported yet.** The Panel's Tile font only has plain ASCII (and the degree sign), so `é`, `ü`, `ñ`, emoji and the like show as `?` (`Café` shows `Caf?`). Anyone who needs them (French, Spanish, German and so on) needs a Tile font with the Latin-1 letters added in the firmware; the cost is a few tens of KB of flash and a changed look to check on the device. Not done: use unaccented spellings for now. This also applies to entity names and Detail view titles the Panel draws.
 - It stays when you change the Dashboard's name or Room, change the Tile's entity, or make the Tile the Timer tile. Changing the Layout keeps the Nicknames of Tiles that still exist and drops those of Tiles that no longer do. A Tile left empty ("Not set") shows no Nickname.
 - Update the integration and the firmware together (see `docs/versioning.md`).
