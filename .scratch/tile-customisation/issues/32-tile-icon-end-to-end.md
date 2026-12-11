@@ -16,3 +16,7 @@
 - [ ] Free internal heap checked after adding the icon font subset and recorded; no regression that threatens headroom
 - [ ] "Ticket 32 checklist" added to `docs/testing.md` (versions to install; icon placement, no overlap with text on any Layout and Tile size); user docs describe all three options
 - [ ] Verified on the device
+
+## Comments
+
+- 2026-12-11: The owner wants a visual icon picker (a swatch at the end of the Nickname line opening a grid) instead of a dropdown. Not possible in the options form; see `notes-pickers-followup.md` (a follow-up ticket, likely a custom panel).

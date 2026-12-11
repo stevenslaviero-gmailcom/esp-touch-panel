@@ -21,3 +21,5 @@
 ## Comments
 
 - 2026-12-11: Implemented in integration 0.22.0 / firmware 0.25.0. `set_tile` gained `colour` (the name, "" for none) and `fill` (the integration's decision: on for a switchable Tile, always for a never-on one, never while unavailable); the 16-colour table is `colours.py`, copied in `tile_colours.h` and checked against it by `tests/test_tile_colour.py`. Waiting for "Verified on the device": see "Ticket 31 checklist" in `docs/testing.md`.
+
+- 2026-12-11: The owner wants a visual colour picker (a swatch at the end of the Nickname line opening a grid) instead of a dropdown. Not possible in the options form; see `notes-pickers-followup.md` (a follow-up ticket, likely a custom panel).
