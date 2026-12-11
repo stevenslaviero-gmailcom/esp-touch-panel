@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.24.0"
+  fw_version: "0.24.1"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1425,6 +1425,9 @@ api:
             lv_obj_t *lbl = labels[index - 1];
             std::string shown = esphome::panel_text::drawable(label);   // a Nickname may hold characters the font lacks
             std::string text = shown + "\n" + value;
+            // A label wider than the Tile (a long Nickname) wraps at a space instead of running off the Tile; one that
+            // fits keeps its own width, so the Tile looks as before.
+            lv_obj_set_style_max_width(lbl, lv_pct(90), 0);
             lv_label_set_text(lbl, text.c_str());
             if (index == id(timer_tile)) {
               id(timer_tile_label) = shown;
