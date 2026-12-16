@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.26.2"
+  fw_version: "0.26.3"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -1064,6 +1064,8 @@ api:
             offline: false
         - lambda: |-
             lv_obj_t *buttons[] = {id(tile_1), id(tile_2), id(tile_3), id(tile_4)};
+            lv_obj_t *labels[] = {id(tile_1_label), id(tile_2_label), id(tile_3_label), id(tile_4_label)};
+            lv_obj_t *icons[] = {id(tile_1_icon), id(tile_2_icon), id(tile_3_icon), id(tile_4_icon)};
             size_t visible = rects.size() / 4;
             for (size_t i = 0; i < 4; i++) {
               if (i >= visible) {
@@ -1075,8 +1077,11 @@ api:
               lv_obj_remove_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
               lv_obj_set_pos(buttons[i], ${grid_x} + col * (${cell_w} + ${cell_gap}),
                              ${grid_y} + row * (${cell_h} + ${cell_gap}));
-              lv_obj_set_size(buttons[i], cols * ${cell_w} + (cols - 1) * ${cell_gap},
-                              rows * ${cell_h} + (rows - 1) * ${cell_gap});
+              int tile_h = rows * ${cell_h} + (rows - 1) * ${cell_gap};
+              lv_obj_set_size(buttons[i], cols * ${cell_w} + (cols - 1) * ${cell_gap}, tile_h);
+              // A Tile's icon and text keep to a third and two thirds of its height (see set_tile) as its size changes.
+              lv_obj_align(icons[i], LV_ALIGN_CENTER, 0, -tile_h / 6);
+              lv_obj_align(labels[i], LV_ALIGN_CENTER, 0, lv_label_get_text(icons[i])[0] == '\0' ? 0 : tile_h / 6);
             }
             ESP_LOGI("tiles", "set_layout %d tiles seq=%d free_internal=%u min_free_ever=%u", (int) visible, seq,
                      (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
@@ -1455,9 +1460,11 @@ api:
             lv_obj_t *icons[] = {id(tile_1_icon), id(tile_2_icon), id(tile_3_icon), id(tile_4_icon)};
             lv_label_set_text(icons[index - 1], esphome::panel_text::find_tile_icon(icon.c_str()));
             lv_obj_set_style_text_color(icons[index - 1], lv_color_hex(fg), 0);
-            // Keep the text clear of the icon (56 px at y 8, so its bottom edge is about 64): with one, the centred text sits
-            // 32 px lower, so a List tile of five lines of 18 px on a one-Cell Tile (192 px) still starts below it.
-            lv_obj_align(lbl, LV_ALIGN_CENTER, 0, icon.empty() ? 0 : 32);
+            // With an icon, the icon's centre sits a third of the way down the Tile and the text's centre two thirds
+            // (the gaps above the icon and below the text come out about even); without one the text is centred.
+            int tile_h = lv_obj_get_height(btn);
+            lv_obj_align(icons[index - 1], LV_ALIGN_CENTER, 0, -tile_h / 6);
+            lv_obj_align(lbl, LV_ALIGN_CENTER, 0, icon.empty() ? 0 : tile_h / 6);
             ESP_LOGI("tiles", "set_tile %d '%s' '%s' on=%d colour='%s' fill=%d icon='%s' seq=%d", index, label.c_str(),
                      value.c_str(), is_on, colour.c_str(), fill, icon.c_str(), seq);
         - if:
@@ -2307,7 +2314,7 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_1_label, text: "Tile 1", align: CENTER, text_align: CENTER, text_font: montserrat_18}
-              - label: {id: tile_1_icon, text: "", align: TOP_MID, x: 0, y: 8, text_font: mdi_tile}
+              - label: {id: tile_1_icon, text: "", align: CENTER, x: 0, y: -32, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
             on_release:
@@ -2323,7 +2330,7 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_2_label, text: "Tile 2", align: CENTER, text_align: CENTER, text_font: montserrat_18}
-              - label: {id: tile_2_icon, text: "", align: TOP_MID, x: 0, y: 8, text_font: mdi_tile}
+              - label: {id: tile_2_icon, text: "", align: CENTER, x: 0, y: -32, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
             on_release:
@@ -2339,7 +2346,7 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_3_label, text: "Tile 3", align: CENTER, text_align: CENTER, text_font: montserrat_18}
-              - label: {id: tile_3_icon, text: "", align: TOP_MID, x: 0, y: 8, text_font: mdi_tile}
+              - label: {id: tile_3_icon, text: "", align: CENTER, x: 0, y: -32, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
             on_release:
@@ -2355,7 +2362,7 @@ lvgl:
             styles: tile_style
             widgets:
               - label: {id: tile_4_label, text: "Tile 4", align: CENTER, text_align: CENTER, text_font: montserrat_18}
-              - label: {id: tile_4_icon, text: "", align: TOP_MID, x: 0, y: 8, text_font: mdi_tile}
+              - label: {id: tile_4_icon, text: "", align: CENTER, x: 0, y: -32, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
             on_release:
