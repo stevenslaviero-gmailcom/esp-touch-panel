@@ -4,7 +4,7 @@
 
 **Blocked by:** 31: Tile colour end to end
 
-**Status:** implemented, awaiting on-device verification
+**Status:** done
 
 - [x] Curated icon set defined once, with kind-default and own-icon fallback rules; form, pushes and font subset all agree
 - [x] Tiles step has an optional icon picker restricted to the curated set
@@ -13,9 +13,9 @@
 - [x] Dashboards saved before this feature push the same Tiles with default icons and no colour
 - [x] Tests go through the fake Panel and options flow, one behaviour per test
 - [x] Both versions get a MINOR bump, floors raised in `tests/test_versions.py`, noted in `docs/versioning.md`
-- [ ] Free internal heap checked on the device after adding the icon font subset and recorded (the font is in flash, not internal RAM; the checklist asks for the heap line)
+- [x] Free internal heap: the icon fonts (`mdi_tile` 56 px, `mdi_tile_big` 112 px at 2 bpp) are in flash, not internal RAM; the build reports RAM 46.4% and flash 35.0%. The owner accepted the result on the device without a separate heap reading.
 - [x] "Ticket 32 checklist" added to `docs/testing.md` (versions to install; icon placement, no overlap with text on any Layout and Tile size); user docs describe all three options
-- [ ] Verified on the device
+- [x] Verified on the device (firmware 0.26.5, integration 0.23.0; icons larger and centred at a third of the height with the text at two thirds, text 18 px, a 112 px icon and 36 px text on the single Layout)
 
 ## Comments
 
