@@ -31,7 +31,22 @@ const STYLE = `
           box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.2)); }
   .card h2 { margin: 0 0 12px; font-size: 16px; font-weight: 500; }
   .row { display: grid; grid-template-columns: 1fr; gap: 12px; }
-  @media (min-width: 700px) { .row { grid-template-columns: 2fr 1.5fr 1fr 1fr; } }
+  @media (min-width: 700px) { .row { grid-template-columns: 2fr 2fr 1fr; } }
+  .nick { display: flex; align-items: center; gap: 8px; }
+  .nick input { flex: 1; min-width: 0; }
+  .swatch { width: 28px; height: 28px; border-radius: 6px; border: 2px solid var(--divider-color); cursor: pointer; padding: 0;
+            flex: none; background: transparent; }
+  .swatch.none { background: repeating-linear-gradient(45deg, var(--card-background-color) 0 4px, var(--divider-color) 4px 6px); }
+  .swatch:focus-visible, .cell:focus-visible, button.clear:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  .colour-name { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; }
+  .picker { position: relative; }
+  .grid { position: absolute; right: 0; top: 4px; z-index: 3; padding: 10px; border-radius: 10px;
+          background: var(--card-background-color); box-shadow: 0 4px 16px rgba(0,0,0,.35); border: 1px solid var(--divider-color); }
+  .grid .cells { display: grid; grid-template-columns: repeat(4, 36px); gap: 8px; }
+  .cell { width: 36px; height: 36px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .cell[aria-checked="true"] { border-color: var(--primary-text-color); box-shadow: 0 0 0 2px var(--card-background-color) inset; }
+  button.clear { margin-top: 8px; width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--divider-color);
+                 background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
   label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--secondary-text-color); }
   input, select { font: inherit; font-size: 14px; padding: 8px; border-radius: 6px; border: 1px solid var(--divider-color);
                   background: var(--card-background-color); color: var(--primary-text-color); min-height: 20px; }
@@ -214,13 +229,76 @@ class EspTouchPanelEditor extends HTMLElement {
     const entity = this._entityControl(tile, choices, (value) => { tile.entity = value || null; this._changed(i, false); });
     const nickname = this._el("input", { type: "text", value: tile.nickname || "", maxLength: 255,
       placeholder: `Up to ${choices.nickname_max} characters`, oninput: update("nickname") });
-    const colour = this._select(choices.colours.map((c) => c.name), tile.colour, "Default", update("colour"));
+    const nickLine = this._el("span", { class: "nick" }, nickname, this._colourPicker(i, tile, choices));
     const icon = this._select(choices.icons, tile.icon, "Default", update("icon"));
     return this._el("div", { class: "card" },
       this._el("h2", { textContent: `Tile ${position + 1}${draft.timer_tile === position + 1 ? " (Timer tile)" : ""}` }),
       this._el("div", { class: "row" },
-        field("entity", "Entity", entity), field("nickname", "Nickname", nickname),
-        field("colour", "Colour", colour), field("icon", "Icon", icon)));
+        field("entity", "Entity", entity), field("nickname", "Nickname", nickLine), field("icon", "Icon", icon)),
+      errors[`${key}.colour`] ? this._el("span", { class: "error", textContent: this._message(errors[`${key}.colour`]) }) : null);
+  }
+
+  // The colour swatch at the end of the Nickname line: opens a 4x4 grid of the colours the integration sent.
+  _colourPicker(i, tile, choices) {
+    const current = choices.colours.find((c) => c.name === tile.colour);
+    const swatch = this._el("button", {
+      type: "button", class: current ? "swatch" : "swatch none", title: `Colour: ${current ? current.name : "default"}`,
+      "aria-label": `Colour: ${current ? current.name : "default"}. Choose a colour`, "aria-haspopup": "dialog", "aria-expanded": "false",
+    });
+    if (current) swatch.style.background = current.fill;
+    const name = this._el("span", { class: "colour-name", textContent: current ? current.name : "" });
+    const box = this._el("span", { class: "picker" });
+    let grid = null;
+    const close = (focus = true) => {
+      if (!grid) return;
+      grid.remove(); grid = null; swatch.setAttribute("aria-expanded", "false");
+      document.removeEventListener("pointerdown", outside, true);
+      if (focus) swatch.focus();
+    };
+    const outside = (e) => {
+      if (!box.isConnected || !e.composedPath().includes(box)) close(false); // a redraw dropped the grid: let go of the listener
+    };
+    const choose = (value) => {
+      tile.colour = value;
+      close(false);
+      const position = this._drafts[i].tiles.indexOf(tile);
+      this._changed(i); // redraws, so the swatch and name show the choice
+      const again = this.shadowRoot.querySelectorAll(".swatch")[position];
+      if (again) again.focus(); // keep the keyboard where it was
+    };
+    const open = () => {
+      if (grid) { close(); return; }
+      const cells = choices.colours.map((c) => this._el("button", {
+        type: "button", class: "cell", role: "radio", title: c.name, "aria-label": c.name,
+        "aria-checked": String(c.name === tile.colour), tabIndex: c.name === tile.colour ? 0 : -1,
+        onclick: () => choose(c.name),
+      }));
+      cells.forEach((cell, n) => { cell.style.background = choices.colours[n].fill; });
+      if (!cells.some((c) => c.tabIndex === 0)) cells[0].tabIndex = 0;
+      const clear = this._el("button", { type: "button", class: "clear", textContent: "Clear", title: "Back to the default colour",
+        onclick: () => choose(null) });
+      grid = this._el("div", { class: "grid", role: "dialog", "aria-label": "Tile colour" },
+        this._el("div", { class: "cells", role: "radiogroup", "aria-label": "Tile colour" }, cells), clear);
+      grid.addEventListener("keydown", (e) => {
+        const at = cells.indexOf(this.shadowRoot.activeElement);
+        const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[e.key];
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+        else if (step && at >= 0) {
+          e.preventDefault();
+          const next = Math.max(0, Math.min(cells.length - 1, at + step));
+          cells.forEach((c) => { c.tabIndex = -1; });
+          cells[next].tabIndex = 0; cells[next].focus();
+        }
+      });
+      grid.addEventListener("focusout", (e) => { if (grid && e.relatedTarget && !grid.contains(e.relatedTarget)) close(false); });
+      box.append(grid);
+      swatch.setAttribute("aria-expanded", "true");
+      document.addEventListener("pointerdown", outside, true);
+      (cells.find((c) => c.tabIndex === 0)).focus();
+    };
+    swatch.addEventListener("click", open);
+    box.append(swatch);
+    return this._el("span", { class: "nick" }, name, box);
   }
 
   _entityControl(tile, choices, onchange) {

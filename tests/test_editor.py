@@ -237,6 +237,16 @@ async def test_a_colour_and_an_icon_are_stored_by_name(hass, hass_ws_client):
     assert stored_options(entry)[0] == {"colour": COLOUR_NAMES[0], "icon": ICON_NAMES[0]}
 
 
+async def test_changing_a_colour_keeps_the_rest_of_the_tile(hass, hass_ws_client):
+    options = [{"nickname": "Ceiling", "colour": "teal", "icon": "lamp"}, None, None, None]
+    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=options)])
+    client = await hass_ws_client(hass)
+
+    await save(hass, client, entry, [tile(LAMP, nickname="Ceiling", colour="blue", icon="lamp"), tile(), tile(), tile()])
+
+    assert stored_options(entry)[0] == {"nickname": "Ceiling", "colour": "blue", "icon": "lamp"}
+
+
 async def test_clearing_a_colour_and_icon_removes_the_keys(hass, hass_ws_client):
     options = [{"nickname": "Ceiling", "colour": "teal", "icon": "lamp"}, None, None, None]
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=options)])

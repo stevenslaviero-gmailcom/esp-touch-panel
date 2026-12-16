@@ -464,6 +464,19 @@ Install **integration 0.24.2** (0.24.0 and 0.24.1 left "Unsaved changes" stuck a
 - [x] **Survives:** restart Home Assistant: the Editor loads with what you saved and the Panel shows it.
 - [x] Record anything odd (a field that does not show, an error shown against the wrong box, a page that does not load).
 
+## Ticket 34 checklist (Touch Panel Editor: colour grid)
+
+Install **integration 0.25.0** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.25.0`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone.
+
+- [ ] **Swatch:** each Tile's Nickname line ends with a small swatch showing the Tile's colour (hatched if it has none); the Colour dropdown is gone.
+- [ ] **Grid:** clicking the swatch opens a 4x4 grid of the 16 colours (red, orange, yellow, lime / green, mint, teal, cyan / sky, blue, indigo, purple / pink, magenta, brown, white). Clicking elsewhere or pressing Escape closes it.
+- [ ] **Names:** hovering a colour shows its exact name; the chosen colour's name is written beside the swatch.
+- [ ] **Keyboard:** Tab to the swatch, Enter opens the grid with focus on the selected colour (or the first), arrow keys move, Enter or Space chooses, Escape closes and returns to the swatch. A screen reader reads each colour's name.
+- [ ] **Choose and Save:** choose a colour and the `Unsaved changes` cue appears; Save: the Panel shows the Tile in that colour. Change to another colour and Save: it changes.
+- [ ] **Clear:** open the grid, press `Clear` and Save: the Tile returns to its default look, and the stored options hold no `colour` for it.
+- [ ] **Phone:** the grid opens, fits the screen and can be tapped; the Nickname box stays usable beside the swatch.
+- [ ] Record anything odd (a grid cut off at the screen edge, a colour not matching the Panel).
+
 ## Running the automated tests
 
 ```bash
