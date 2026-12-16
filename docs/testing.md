@@ -448,7 +448,7 @@ Install **firmware 0.26.5** (boot log `ESP Touch Panel firmware 0.26.5`; copy `f
 
 ## Ticket 33 checklist (Touch Panel Editor: shell and Tile editing)
 
-Install **integration 0.24.1** (copy `custom_components/esp_touch_panel/`, including the new `frontend/` folder, to `/config/custom_components/esp_touch_panel/`, then restart Home Assistant; the log says `ESP Touch Panel integration 0.24.1`). Firmware stays at **0.26.5**: nothing to flash. Do the browser steps on a desktop browser (hard refresh with Ctrl/Cmd+Shift+R the first time, as Home Assistant caches the page) and again on your phone in the Home Assistant app.
+Install **integration 0.24.2** (copy `custom_components/esp_touch_panel/`, including the new `frontend/` folder, to `/config/custom_components/esp_touch_panel/`, then restart Home Assistant; the log says `ESP Touch Panel integration 0.24.2`). Firmware stays at **0.26.5**: nothing to flash. Do the browser steps on a desktop browser (hard refresh with Ctrl/Cmd+Shift+R the first time, as Home Assistant caches the page) and again on your phone in the Home Assistant app.
 
 - [x] **Sidebar:** an entry titled `Touch Panel Editor` appears for your admin user and opens the Editor. Log in as a non-admin user (or check their sidebar): no entry, and opening `/touch-panel-editor` shows nothing useful.
 - [x] **Loads:** each Dashboard is a tab; opening one shows a card per Tile (Tile 1..N) with the entity, Nickname, Colour and Icon exactly as you had them saved before updating; the Colour dropdown lists 16 names and the Icon dropdown 39, both with `Default` to clear.

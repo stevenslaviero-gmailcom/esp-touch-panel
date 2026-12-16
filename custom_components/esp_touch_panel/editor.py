@@ -67,13 +67,16 @@ async def async_setup_editor(hass: HomeAssistant) -> None:
         _LOGGER.debug("No frontend: the Touch Panel Editor page is not registered")
         return
     from homeassistant.components.http import StaticPathConfig
+    from homeassistant.loader import async_get_integration
+
+    integration = await async_get_integration(hass, DOMAIN)  # its version in the URL, so a new page is never served from cache
 
     await hass.http.async_register_static_paths([StaticPathConfig(MODULE_URL, str(FRONTEND_FILE), cache_headers=False)])
     await panel_custom.async_register_panel(
         hass,
         webcomponent_name=PANEL_ELEMENT,
         frontend_url_path=PANEL_URL,
-        module_url=MODULE_URL,
+        module_url=f"{MODULE_URL}?v={integration.version}",
         sidebar_title="Touch Panel Editor",
         sidebar_icon="mdi:tablet-dashboard",
         require_admin=True,
@@ -214,6 +217,7 @@ async def ws_save_dashboard(hass: HomeAssistant, connection: websocket_api.Activ
         dashboard[CONF_TILE_OPTIONS] = [o or None for o in options]
     updated = list(dashboards)
     updated[index] = dashboard  # the others are as stored: one with no Tile set (just added) must not block this save
+    # Answer once the options are stored. The reload this triggers pushes to the Panel in a background task that
+    # retries until the Panel acks, so waiting for it would hold the Editor's reply for as long as the Panel is slow.
     hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_DASHBOARDS: updated})
-    await hass.async_block_till_done(wait_background_tasks=True)
     connection.send_result(msg["id"], {"saved": True, "errors": {}})

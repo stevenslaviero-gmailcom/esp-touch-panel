@@ -4,6 +4,7 @@ The seam is the websocket API the Editor uses, observed through the stored optio
 not) pushed. The JavaScript is not tested here; docs/testing.md has its browser checklist.
 """
 
+import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -459,3 +460,15 @@ async def test_a_dashboard_with_no_tile_set_does_not_block_saving_another(hass, 
 
     assert result["saved"] is True
     assert entry.options["dashboards"][1] == empty
+
+
+async def test_a_save_is_answered_without_waiting_for_the_panel_to_ack(hass, hass_ws_client, fake_panel):
+    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
+    await fake_panel.connect()
+    fake_panel.ignore_next_pushes = 1000  # a Panel that never acks: the push keeps retrying in the background
+    client = await hass_ws_client(hass)
+
+    reply = await asyncio.wait_for(call(client, SAVE, index=0, tiles=[tile(LAMP, nickname="A")] + [tile()] * 3), 5)
+
+    assert reply["result"] == {"saved": True, "errors": {}}
+    assert stored_options(entry)[0] == {"nickname": "A"}
