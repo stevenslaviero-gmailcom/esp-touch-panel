@@ -63,7 +63,8 @@ class EspTouchPanelEditor extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (first) this._start();
-    if (this._pickers) this._pickers.forEach((p) => (p.hass = hass));
+    // Not pushed on to the entity pickers again: Home Assistant sets `hass` on every state change, and a picker
+    // that is touched while the owner is not editing must not look like an edit.
   }
 
   set narrow(value) { this._narrow = value; this._renderMenuButton(); }
@@ -101,7 +102,7 @@ class EspTouchPanelEditor extends HTMLElement {
       tiles: d.tiles.map((t) => ({ ...t })),
       timer_tile: d.timer_tile,
     }));
-    this._saved = this._drafts.map((d) => JSON.stringify(d));
+    this._saved = this._drafts.map((d) => this._snapshot(d));
     this._errors = {};
     this._notice = {};
     this._selected = Math.min(this._selected, this._drafts.length - 1);
@@ -109,7 +110,15 @@ class EspTouchPanelEditor extends HTMLElement {
     this._render();
   }
 
-  _dirty(i) { return JSON.stringify(this._drafts[i]) !== this._saved[i]; }
+  _snapshot(draft) {
+    const text = (v) => (v == null || v === "" ? null : v);
+    return JSON.stringify({
+      timer_tile: draft.timer_tile || 0,
+      tiles: draft.tiles.map((t) => [text(t.entity), text(t.nickname), text(t.colour), text(t.icon)]),
+    });
+  }
+
+  _dirty(i) { return this._snapshot(this._drafts[i]) !== this._saved[i]; }
 
   _renderMenuButton() {
     const button = this.shadowRoot.querySelector("button.menu");
@@ -221,7 +230,10 @@ class EspTouchPanelEditor extends HTMLElement {
       picker.includeDomains = choices.tile_domains;
       picker.value = tile.entity || "";
       picker.allowCustomEntity = false;
-      picker.addEventListener("value-changed", (e) => onchange(e.detail.value));
+      picker.addEventListener("value-changed", (e) => {
+        const value = e.detail && e.detail.value ? e.detail.value : null;
+        if (value !== (tile.entity || null)) onchange(value); // only a real change by the owner is an edit
+      });
       this._pickers.push(picker);
       return picker;
     }
@@ -265,6 +277,19 @@ class EspTouchPanelEditor extends HTMLElement {
     }
   }
 
+  // After a save, take that Dashboard as the integration now stores it, so what is shown is what is saved.
+  // Other Dashboards keep their unsaved edits.
+  async _resync(i) {
+    try {
+      const data = await this._hass.callWS({ type: "esp_touch_panel/editor/get", entry_id: this._data.entry_id });
+      const d = data.dashboards[i];
+      if (!d) return;
+      this._data.dashboards[i] = d;
+      this._drafts[i] = { tiles: d.tiles.map((t) => ({ ...t })), timer_tile: d.timer_tile };
+      this._saved[i] = this._snapshot(this._drafts[i]);
+    } catch (e) { /* keep what was saved */ }
+  }
+
   async _save(i) {
     const draft = this._drafts[i];
     let result;
@@ -283,8 +308,9 @@ class EspTouchPanelEditor extends HTMLElement {
     }
     if (result.saved) {
       this._errors[i] = {};
-      this._saved[i] = JSON.stringify(draft);
+      this._saved[i] = this._snapshot(draft);
       this._notice[i] = "Saved. The Panel now shows it.";
+      await this._resync(i);
     } else {
       this._errors[i] = result.errors;
       this._notice[i] = "";

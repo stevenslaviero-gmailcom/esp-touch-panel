@@ -448,21 +448,21 @@ Install **firmware 0.26.5** (boot log `ESP Touch Panel firmware 0.26.5`; copy `f
 
 ## Ticket 33 checklist (Touch Panel Editor: shell and Tile editing)
 
-Install **integration 0.24.0** (copy `custom_components/esp_touch_panel/`, including the new `frontend/` folder, to `/config/custom_components/esp_touch_panel/`, then restart Home Assistant; the log says `ESP Touch Panel integration 0.24.0`). Firmware stays at **0.26.5**: nothing to flash. Do the browser steps on a desktop browser (hard refresh with Ctrl/Cmd+Shift+R the first time, as Home Assistant caches the page) and again on your phone in the Home Assistant app.
+Install **integration 0.24.1** (copy `custom_components/esp_touch_panel/`, including the new `frontend/` folder, to `/config/custom_components/esp_touch_panel/`, then restart Home Assistant; the log says `ESP Touch Panel integration 0.24.1`). Firmware stays at **0.26.5**: nothing to flash. Do the browser steps on a desktop browser (hard refresh with Ctrl/Cmd+Shift+R the first time, as Home Assistant caches the page) and again on your phone in the Home Assistant app.
 
-- [ ] **Sidebar:** an entry titled `Touch Panel Editor` appears for your admin user and opens the Editor. Log in as a non-admin user (or check their sidebar): no entry, and opening `/touch-panel-editor` shows nothing useful.
-- [ ] **Loads:** each Dashboard is a tab; opening one shows a card per Tile (Tile 1..N) with the entity, Nickname, Colour and Icon exactly as you had them saved before updating; the Colour dropdown lists 16 names and the Icon dropdown 39, both with `Default` to clear.
-- [ ] **Entity picker:** the Entity box is Home Assistant's entity picker offering lights, switches, fans, sensors, scenes, scripts, climate, media players, weather and to-do lists only.
-- [ ] **Edit and Save:** change Tile 1's entity and Nickname and press Save: `Saved` shows and, within a second, the Panel's Tile 1 changes. Before pressing Save, the Panel did not change.
-- [ ] **Unsaved cue:** after a change, the tab shows a dot, `Unsaved changes` appears next to Save and Save is enabled; they go away after a successful save. Typing in the Nickname box keeps the cursor (no redraw while typing).
-- [ ] **Errors:** type a 21-character Nickname and Save: the error appears under the Nickname box, the Panel does not change, and Home Assistant's stored value is unchanged after a reload. The box's hint says `Up to 20 characters`, taken from the integration. Clear every Tile (and the Timer tile) and Save: `Set at least one Tile` appears.
-- [ ] **Colour and icon:** choose a colour and an icon for a Tile and Save: the Panel shows them; choose `Default` for each and Save: the Tile returns to its default look (and, in Developer tools, the options hold no `colour` or `icon` for it).
-- [ ] **Timer tile:** choose Tile 3 as the Timer tile and Save: the Panel's Tile 3 is the Timer tile and its entity box is replaced; choose `None` and Save: it is gone.
-- [ ] **Other Dashboards:** switch tabs with unsaved changes on one: the dot stays on that tab and its edits are kept until you reload the page; saving one Dashboard changes only that Dashboard.
-- [ ] **Configure:** Settings, Devices, ESP Touch Panel, Configure: the menu has no Tiles step. Edit or rename a Dashboard, change its Layout, and Submit: it saves at once; Tiles that remain (with their Nickname, colour and icon) are kept, Tiles that no longer exist are gone. Add a Dashboard: it appears with every Tile `Not set`, and you set its Tiles in the Editor.
-- [ ] **Phone:** the same steps work on a phone: the fields stack in one column, the menu button opens the sidebar, and nothing is cut off.
-- [ ] **Survives:** restart Home Assistant: the Editor loads with what you saved and the Panel shows it.
-- [ ] Record anything odd (a field that does not show, an error shown against the wrong box, a page that does not load).
+- [x] **Sidebar:** an entry titled `Touch Panel Editor` appears for your admin user and opens the Editor. Log in as a non-admin user (or check their sidebar): no entry, and opening `/touch-panel-editor` shows nothing useful.
+- [x] **Loads:** each Dashboard is a tab; opening one shows a card per Tile (Tile 1..N) with the entity, Nickname, Colour and Icon exactly as you had them saved before updating; the Colour dropdown lists 16 names and the Icon dropdown 39, both with `Default` to clear.
+- [x] **Entity picker:** the Entity box is Home Assistant's entity picker offering lights, switches, fans, sensors, scenes, scripts, climate, media players, weather and to-do lists only.
+- [x] **Edit and Save:** change Tile 1's entity and Nickname and press Save: `Saved` shows and, within a second, the Panel's Tile 1 changes. Before pressing Save, the Panel did not change.
+- [ ] **Unsaved cue:** after a change, the tab shows a dot, `Unsaved changes` appears next to Save and Save is enabled; they go away after a successful save (and stay gone while the page sits idle for a minute, as Home Assistant updates it). Typing in the Nickname box keeps the cursor (no redraw while typing).
+- [x] **Errors:** type a 21-character Nickname and Save: the error appears under the Nickname box, the Panel does not change, and Home Assistant's stored value is unchanged after a reload. The box's hint says `Up to 20 characters`, taken from the integration. Clear every Tile (and the Timer tile) and Save: `Set at least one Tile` appears.
+- [x] **Colour and icon:** choose a colour and an icon for a Tile and Save: the Panel shows them; choose `Default` for each and Save: the Tile returns to its default look (and, in Developer tools, the options hold no `colour` or `icon` for it).
+- [x] **Timer tile:** choose Tile 3 as the Timer tile and Save: the Panel's Tile 3 is the Timer tile and its entity box is replaced; choose `None` and Save: it is gone.
+- [ ] **Other Dashboards:** switch tabs with unsaved changes on one: the dot stays on that tab and its edits are kept until you reload the page; saving one Dashboard changes only that Dashboard: after saving Dashboard A, A has no dot or cue while B keeps both.
+- [x] **Configure:** Settings, Devices, ESP Touch Panel, Configure: the menu has no Tiles step. Edit or rename a Dashboard, change its Layout, and Submit: it saves at once; Tiles that remain (with their Nickname, colour and icon) are kept, Tiles that no longer exist are gone. Add a Dashboard: it appears with every Tile `Not set`, and you set its Tiles in the Editor.
+- [x] **Phone:** the same steps work on a phone: the fields stack in one column, the menu button opens the sidebar, and nothing is cut off.
+- [x] **Survives:** restart Home Assistant: the Editor loads with what you saved and the Panel shows it.
+- [x] Record anything odd (a field that does not show, an error shown against the wrong box, a page that does not load).
 
 ## Running the automated tests
 
