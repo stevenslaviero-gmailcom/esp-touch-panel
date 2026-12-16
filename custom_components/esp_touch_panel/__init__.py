@@ -14,12 +14,20 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
+from homeassistant.helpers.typing import ConfigType
+
 from .const import CONF_PANEL_NAME, DOMAIN
+from .editor import async_setup_editor
 from .panel import PanelController
 from .voice_list import async_apply_voice_list, async_release_voice_list
 
 PLATFORMS: list[str] = []
 _LOGGER = logging.getLogger(__name__)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    await async_setup_editor(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

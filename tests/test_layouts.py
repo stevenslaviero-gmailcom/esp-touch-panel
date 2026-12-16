@@ -118,58 +118,23 @@ async def _edit_home(hass, entry):
     return await flow.async_configure(result["flow_id"], {"dashboard": "0"})
 
 
-async def _options_flow(hass, entry, layout, tiles):
+async def _options_flow(hass, entry, layout):
     result = await _edit_home(hass, entry)
-    result = await hass.config_entries.options.async_configure(
+    return await hass.config_entries.options.async_configure(
         result["flow_id"], {"name": "Home", "layout": layout}
     )
-    assert result["step_id"] == "tiles"
-    return await hass.config_entries.options.async_configure(
-        result["flow_id"], {f"tile_{i}": e for i, e in enumerate(tiles, 1) if e}
-    )
 
 
-async def test_owner_picks_a_layout_and_entities_in_the_options_flow(hass, fake_panel):
-    entry = await setup_panel(hass, "four", [LAMPS[0]])
+async def test_owner_picks_a_layout_in_the_options_flow_and_the_tiles_that_remain_are_kept(hass, fake_panel):
+    entry = await setup_panel(hass, "four", LAMPS[:4])
     await fake_panel.connect()
 
-    result = await _options_flow(hass, entry, "big_left", LAMPS[:3])
+    result = await _options_flow(hass, entry, "big_left")
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert result["type"] == "create_entry"
     assert fake_panel.layout == EXPECTED["big_left"]
     assert [fake_panel.tiles[i]["label"] for i in (1, 2, 3)] == LAMPS[:3]
-
-
-async def test_options_flow_asks_for_one_entity_per_tile_of_the_layout(hass):
-    entry = await setup_panel(hass, "four", [LAMPS[0]])
-    result = await _edit_home(hass, entry)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"name": "Home", "layout": "stacked"}
-    )
-
-    assert list(result["data_schema"].schema) == [
-        "tile_1", "nickname_1", "colour_1", "icon_1", "tile_2", "nickname_2", "colour_2", "icon_2", "timer_tile",
-    ]
-
-
-async def test_a_layout_with_no_entities_is_rejected(hass):
-    entry = await setup_panel(hass, "four", [LAMPS[0]])
-
-    result = await _options_flow(hass, entry, "stacked", [])
-
-    assert result["type"] == "form"
-    assert result["errors"] == {"base": "no_tiles"}
-    assert "dashboards" not in entry.options  # unchanged
-
-
-async def test_an_entity_no_tile_can_show_is_rejected(hass):
-    from homeassistant.data_entry_flow import InvalidData
-
-    entry = await setup_panel(hass, "four", [LAMPS[0]])
-
-    with pytest.raises(InvalidData):
-        await _options_flow(hass, entry, "stacked", ["camera.front_door"])
 
 
 def test_every_preset_covers_the_four_cells_exactly_once():

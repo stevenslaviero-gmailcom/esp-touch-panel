@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Add a Panel",
-        "description": "Enter the ESPHome device name of the Panel. You choose its Layout and Tile entities afterwards, under Configure.",
+        "description": "Enter the ESPHome device name of the Panel. You choose its Layout under Configure and its Tiles in the Touch Panel Editor in the sidebar.",
         "data": {
           "panel_name": "Panel name (ESPHome node name)"
         }
@@ -64,34 +64,11 @@
       },
       "dashboard": {
         "title": "Dashboard",
-        "description": "Name the Dashboard and choose how Tiles fill the screen. Link it to a Room to have the Panel show it when it is in that Room (Rooms are your Home Assistant areas); Home cannot be linked, it shows when no Room is detected.",
+        "description": "Name the Dashboard and choose how Tiles fill the screen. Link it to a Room to have the Panel show it when it is in that Room (Rooms are your Home Assistant areas); Home cannot be linked, it shows when no Room is detected. Its Tiles (entity, Nickname, colour, icon, Timer tile) are edited in the Touch Panel Editor in the sidebar; a Dashboard you add starts with no Tile set.",
         "data": {
           "name": "Name",
           "layout": "Layout",
           "room": "Room"
-        }
-      },
-      "tiles": {
-        "title": "Tiles of {name}",
-        "description": "Pick the entity for each of the {count} Tiles, in reading order (left to right, then top to bottom; for side-by-side layouts, left then right). Leave a Tile empty to show \"Not set\". Optionally give a Tile a Nickname of up to 20 characters: the Panel shows it instead of the entity's name, on the Tile and as the title of its Detail view. Optionally pick a colour from the list of 16: a Tile you can switch on (a light, switch, fan, climate or media player) is filled with it while on and grey while off; a Tile that is never on (the Timer tile, a list, sensor, scene, script or weather) is filled with it always. Without a colour a Tile is amber while on and grey otherwise. Optionally pick an icon from the list the Panel can draw; without one the Tile shows the entity's own icon if the Panel can draw it, else an icon for its kind (the Timer tile and a list have their own). A Nickname, a colour and an icon only change what the Panel shows, not the entity or what Assist listens for. To show timers on this Dashboard, choose which Tile becomes the Timer tile; it replaces the entity picked for that Tile.",
-        "data": {
-          "tile_1": "Tile 1",
-          "tile_2": "Tile 2",
-          "tile_3": "Tile 3",
-          "tile_4": "Tile 4",
-          "timer_tile": "Timer tile (shows the countdowns of timers set by voice)",
-          "nickname_1": "Nickname 1 (optional)",
-          "nickname_2": "Nickname 2 (optional)",
-          "nickname_3": "Nickname 3 (optional)",
-          "nickname_4": "Nickname 4 (optional)",
-          "colour_1": "Colour 1 (optional)",
-          "colour_2": "Colour 2 (optional)",
-          "colour_3": "Colour 3 (optional)",
-          "colour_4": "Colour 4 (optional)",
-          "icon_1": "Icon 1 (optional)",
-          "icon_2": "Icon 2 (optional)",
-          "icon_3": "Icon 3 (optional)",
-          "icon_4": "Icon 4 (optional)"
         }
       },
       "room_source": {
@@ -103,16 +80,12 @@
       }
     },
     "error": {
-      "no_tiles": "Pick an entity for at least one Tile.",
-      "unsupported_entity": "That entity cannot be shown on a Tile. Use a light, switch, fan, sensor, scene or script.",
-      "wrong_tile_count": "The number of Tiles does not match the Layout.",
       "unknown_layout": "Unknown Layout.",
       "name_required": "Give the Dashboard a name.",
       "too_many_dashboards": "There can be at most 8 Dashboards.",
       "no_dashboards": "There must be at least one Dashboard.",
       "alias_taken": "{entity} already has the name \"list\" and the integration did not add it. Remove that name from it first.",
-      "other_panel": "Another Panel already uses {entity} as its Voice list. There is one Voice list per home: clear it there first.",
-      "nickname_too_long": "A Nickname can have at most 20 characters."
+      "other_panel": "Another Panel already uses {entity} as its Voice list. There is one Voice list per home: clear it there first."
     }
   },
   "selector": {
@@ -126,78 +99,6 @@
         "big_top": "One wide Tile on top, two small below",
         "big_bottom": "One wide Tile at the bottom, two small above",
         "single": "One Tile filling the screen"
-      }
-    },
-    "timer_tile": {
-      "options": {
-        "none": "No Timer tile",
-        "1": "Tile 1",
-        "2": "Tile 2",
-        "3": "Tile 3",
-        "4": "Tile 4"
-      }
-    },
-    "tile_colour": {
-      "options": {
-        "red": "Red",
-        "orange": "Orange",
-        "yellow": "Yellow",
-        "lime": "Lime",
-        "green": "Green",
-        "mint": "Mint",
-        "teal": "Teal",
-        "cyan": "Cyan",
-        "sky": "Sky",
-        "blue": "Blue",
-        "indigo": "Indigo",
-        "purple": "Purple",
-        "pink": "Pink",
-        "magenta": "Magenta",
-        "brown": "Brown",
-        "white": "White"
-      }
-    },
-    "tile_icon": {
-      "options": {
-        "lightbulb": "Light bulb",
-        "lightbulb-outline": "Light bulb (outline)",
-        "ceiling-light": "Ceiling light",
-        "lamp": "Lamp",
-        "floor-lamp": "Floor lamp",
-        "toggle-switch": "Switch",
-        "power-plug": "Power plug",
-        "flash": "Power",
-        "fan": "Fan",
-        "thermostat": "Thermostat",
-        "thermometer": "Thermometer",
-        "radiator": "Radiator",
-        "air-conditioner": "Air conditioner",
-        "water-percent": "Humidity",
-        "gauge": "Gauge",
-        "speaker": "Speaker",
-        "music": "Music",
-        "television": "Television",
-        "laptop": "Computer",
-        "weather-partly-cloudy": "Weather",
-        "eye": "Sensor",
-        "palette-outline": "Scene",
-        "script-text": "Script",
-        "timer-outline": "Timer",
-        "format-list-checks": "List",
-        "home-outline": "Home",
-        "sofa-outline": "Living room",
-        "bed-outline": "Bedroom",
-        "silverware-fork-knife": "Kitchen",
-        "shower": "Bathroom",
-        "door-closed": "Door",
-        "garage": "Garage",
-        "lock": "Lock",
-        "window-closed-variant": "Window",
-        "blinds": "Blinds",
-        "flower-outline": "Garden",
-        "washing-machine": "Washing machine",
-        "robot-vacuum": "Robot vacuum",
-        "coffee-maker": "Coffee maker"
       }
     }
   }

@@ -1,6 +1,6 @@
 # Tile options
 
-Set under **Settings, Devices, ESP Touch Panel, Configure, Edit or rename a Dashboard**, on the Tiles step. They belong to the Tile on its Dashboard, not to the entity, so nothing else in Home Assistant changes.
+Set in the **Touch Panel Editor** (sidebar, admins only; ticket 33): open a Dashboard, change its Tiles, press **Save**. (Before ticket 33 they were on the options flow's Tiles step, which is gone.) Colour and icon are still dropdowns there until tickets 34 and 35. They belong to the Tile on its Dashboard, not to the entity, so nothing else in Home Assistant changes.
 
 ## Nickname
 

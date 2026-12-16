@@ -21,11 +21,8 @@ from .test_tile_colour import (
     SENSOR,
     TODO,
     WEATHER,
-    _open_tiles_step,
-    _save_tiles,
     dash,
     setup_panel,
-    suggested_values,
 )
 
 ROOT = Path(__file__).parent.parent
@@ -179,140 +176,6 @@ async def test_an_icon_saved_in_the_options_reaches_the_panel_without_a_reconnec
     hass.config_entries.async_update_entry(
         entry, options={"dashboards": [dash(tiles=[SENSOR, None, None, None], tile_options=[icon("gauge"), None, None, None])]}
     )
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert fake_panel.tiles[1]["icon"] == "gauge"
-
-
-# --- The options flow ---------------------------------------------------------------------------------------------
-
-
-def saved_icons(entry):
-    dashboard = entry.options["dashboards"][0]
-    return [(o or {}).get("icon") for o in dashboard.get("tile_options", [None] * len(dashboard["tiles"]))]
-
-
-async def test_the_tiles_step_asks_for_an_icon_per_tile(hass):
-    entry = await setup_panel(hass, [dash("stacked", [LAMP, SENSOR])])
-
-    result = await _open_tiles_step(hass, entry, "stacked")
-
-    assert {"icon_1", "icon_2"} <= set(result["data_schema"].schema)
-    assert "icon_3" not in result["data_schema"].schema
-
-
-async def test_the_icon_picker_offers_only_the_curated_icons(hass):
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
-
-    result = await _open_tiles_step(hass, entry)
-
-    picker = next(v for k, v in result["data_schema"].schema.items() if k.schema == "icon_1")
-    assert list(picker.config["options"]) == list(ICON_NAMES)
-
-
-async def test_an_icon_chosen_in_the_tiles_step_is_saved(hass):
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
-    result = await _open_tiles_step(hass, entry)
-
-    result = await _save_tiles(hass, result["flow_id"], tile_1=LAMP, icon_1="lamp")
-
-    assert result["type"] == "create_entry"
-    assert saved_icons(entry)[0] == "lamp"
-
-
-async def test_an_icon_is_saved_together_with_a_nickname_and_a_colour(hass):
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
-    result = await _open_tiles_step(hass, entry)
-
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, icon_1="lamp", colour_1="blue", nickname_1="Ceiling")
-
-    assert entry.options["dashboards"][0]["tile_options"][0] == {"nickname": "Ceiling", "colour": "blue", "icon": "lamp"}
-
-
-async def test_an_icon_that_is_not_in_the_set_is_refused(hass):
-    from homeassistant.data_entry_flow import InvalidData
-
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
-    result = await _open_tiles_step(hass, entry)
-
-    with pytest.raises(InvalidData):
-        await _save_tiles(hass, result["flow_id"], tile_1=LAMP, icon_1="rocket-launch")
-
-
-async def test_leaving_the_icon_empty_stores_none(hass):
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=[icon("lamp"), None, None, None])])
-    result = await _open_tiles_step(hass, entry)
-
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP)
-
-    assert saved_icons(entry)[0] is None
-
-
-async def test_the_form_shows_the_saved_icon(hass):
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=[icon("lamp"), None, None, None])])
-
-    result = await _open_tiles_step(hass, entry)
-
-    assert suggested_values(result)["icon_1"] == "lamp"
-
-
-async def test_a_refused_form_comes_back_with_the_icon_as_chosen(hass):
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
-    result = await _open_tiles_step(hass, entry)
-
-    result = await _save_tiles(hass, result["flow_id"], tile_1=LAMP, icon_1="lamp", nickname_1="x" * 40)
-
-    assert result["type"] == "form"
-    assert suggested_values(result)["icon_1"] == "lamp"
-
-
-async def test_an_icon_is_kept_when_the_dashboard_is_renamed(hass):
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=[icon("lamp"), None, None, None])])
-    result = await _open_tiles_step(hass, entry, name="Downstairs")
-
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, icon_1="lamp")
-
-    assert entry.options["dashboards"][0]["name"] == "Downstairs"
-    assert saved_icons(entry)[0] == "lamp"
-
-
-async def test_an_icon_is_kept_when_the_tile_becomes_the_timer_tile(hass):
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=[icon("lamp"), None, None, None])])
-    result = await _open_tiles_step(hass, entry)
-
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, icon_1="lamp", timer_tile="1")
-
-    assert entry.options["dashboards"][0]["tiles"][0] == TIMER_TILE
-    assert saved_icons(entry)[0] == "lamp"
-
-
-async def test_changing_the_layout_keeps_icons_of_tiles_that_remain_and_drops_the_rest(hass):
-    entry = await setup_panel(
-        hass,
-        [dash(tiles=[LAMP, SENSOR, SCENE, None], tile_options=[icon("lamp"), icon("gauge"), icon("music"), None])],
-    )
-    result = await _open_tiles_step(hass, entry, layout="stacked")
-
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, icon_1="lamp", tile_2=SENSOR, icon_2="gauge")
-
-    assert saved_icons(entry) == ["lamp", "gauge"]
-
-
-async def test_an_icon_for_a_not_set_tile_is_not_saved(hass):
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
-    result = await _open_tiles_step(hass, entry)
-
-    await _save_tiles(hass, result["flow_id"], tile_1=LAMP, icon_2="lamp")
-
-    assert saved_icons(entry)[1] is None
-
-
-async def test_an_icon_set_in_the_options_flow_reaches_the_panel(hass, fake_panel):
-    entry = await setup_panel(hass, [dash(tiles=[SENSOR, None, None, None])])
-    await fake_panel.connect()
-    result = await _open_tiles_step(hass, entry)
-
-    await _save_tiles(hass, result["flow_id"], tile_1=SENSOR, icon_1="gauge")
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert fake_panel.tiles[1]["icon"] == "gauge"

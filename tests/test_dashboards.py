@@ -195,13 +195,11 @@ async def test_owner_adds_a_dashboard(hass, fake_panel):
 
     result = await _step(hass, await _menu(hass, entry), "add_dashboard")
     result = await _submit(hass, result, {"name": "Garden", "layout": "stacked"})
-    assert result["step_id"] == "tiles"
-    hass.states.async_set(LAMPS[5], "off")
-    result = await _submit(hass, result, {"tile_1": LAMPS[5]})
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert result["type"] == "create_entry"
     assert fake_panel.dashboards["names"] == ["Home", "Garden"]
+    assert entry.options["dashboards"][1]["tiles"] == [None, None]  # its Tiles are set in the Touch Panel Editor
     assert [d["name"] for d in entry.options["dashboards"]] == ["Home", "Garden"]
 
 
@@ -222,11 +220,11 @@ async def test_owner_renames_and_edits_a_dashboard(hass, fake_panel):
     result = await _step(hass, await _menu(hass, entry), "edit_dashboard")
     result = await _submit(hass, result, {"dashboard": "1"})
     result = await _submit(hass, result, {"name": "Cooking", "layout": "single"})
-    result = await _submit(hass, result, {"tile_1": LAMPS[1]})
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert fake_panel.dashboards["names"] == ["Home", "Cooking", "Bedroom"]
     assert entry.options["dashboards"][1]["layout"] == "single"
+    assert entry.options["dashboards"][1]["tiles"] == [THREE[1]["tiles"][0]]  # Tile 1 stays
 
 
 async def test_a_blank_name_is_rejected(hass):

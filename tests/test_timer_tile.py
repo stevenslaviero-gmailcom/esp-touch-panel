@@ -4,8 +4,6 @@ The countdowns themselves come to the Panel from Home Assistant's voice pipeline
 events), not through the integration: the integration only places the Tile.
 """
 
-from homeassistant.data_entry_flow import InvalidData
-import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.esp_touch_panel.const import DOMAIN, TIMER_TILE
@@ -95,74 +93,3 @@ def test_the_timer_tile_is_a_valid_tile_choice():
     assert validate_dashboards([dash("Home", "single", [TIMER_TILE])]) is None
 
 
-async def _tiles_form(hass, entry):
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"next_step_id": "edit_dashboard"}
-    )
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"dashboard": "0"})
-    return await hass.config_entries.options.async_configure(
-        result["flow_id"], {"name": "Home", "layout": "four"}
-    )
-
-
-async def test_owner_makes_a_tile_the_timer_tile_in_the_options_flow(hass, fake_panel):
-    entry = await setup_panel(hass, [dash("Home", "four", [LAMP, None, None, None])])
-    await fake_panel.connect()
-
-    result = await _tiles_form(hass, entry)
-    assert result["step_id"] == "tiles"
-    assert "timer_tile" in result["data_schema"].schema
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"tile_1": LAMP, "timer_tile": "3"}
-    )
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert result["type"] == "create_entry"
-    assert result["data"]["dashboards"][0]["tiles"] == [LAMP, None, TIMER_TILE, None]
-    assert fake_panel.timer_tile == 3
-
-
-async def test_the_timer_tile_replaces_an_entity_picked_for_the_same_tile(hass):
-    entry = await setup_panel(hass, [dash("Home", "four", [LAMP, None, None, None])])
-
-    result = await _tiles_form(hass, entry)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"tile_1": LAMP, "timer_tile": "1"}
-    )
-
-    assert result["data"]["dashboards"][0]["tiles"] == [TIMER_TILE, None, None, None]
-
-
-async def test_choosing_no_timer_tile_removes_it(hass):
-    entry = await setup_panel(hass, [dash("Home", "four", [LAMP, TIMER_TILE, None, None])])
-
-    result = await _tiles_form(hass, entry)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"tile_1": LAMP, "timer_tile": "none"}
-    )
-
-    assert result["data"]["dashboards"][0]["tiles"] == [LAMP, None, None, None]
-
-
-async def test_the_form_remembers_which_tile_is_the_timer_tile(hass):
-    entry = await setup_panel(hass, [dash("Home", "four", [LAMP, TIMER_TILE, None, None])])
-
-    result = await _tiles_form(hass, entry)
-    schema = result["data_schema"].schema
-    key = next(k for k in schema if k == "timer_tile")
-
-    assert key.description["suggested_value"] == "2"
-    assert "tile_2" not in {k: v for k, v in schema.items() if k.description and k.description.get("suggested_value")}
-
-
-async def test_a_timer_tile_is_the_only_content_a_dashboard_needs(hass):
-    entry = await setup_panel(hass, [dash("Home", "four", [LAMP, None, None, None])])
-
-    result = await _tiles_form(hass, entry)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"timer_tile": "4"}
-    )
-
-    assert result["type"] == "create_entry"
-    assert result["data"]["dashboards"][0]["tiles"] == [None, None, None, TIMER_TILE]

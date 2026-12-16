@@ -1,4 +1,4 @@
-"""Config flow: add a Panel by its ESPHome node name. Options flow: Layout and Tile entities."""
+"""Config flow: add a Panel by its ESPHome node name. Options flow: Dashboards and settings (Tiles are edited in the Touch Panel Editor)."""
 
 from __future__ import annotations
 
@@ -13,40 +13,26 @@ from homeassistant.config_entries import (
 )
 from homeassistant.helpers import selector
 
-from .colours import COLOUR_NAMES
-from .icons import ICON_NAMES
 from .const import (
     CONF_DASHBOARDS,
     CONF_LAYOUT,
     CONF_NAME,
-    CONF_COLOUR,
-    CONF_ICON,
-    CONF_NICKNAME,
     CONF_PANEL_NAME,
     CONF_ROOM,
     CONF_ROOM_ENTITY,
     CONF_TILE_OPTIONS,
     CONF_TILES,
-    CONF_TIMER_TILE,
     CONF_VOICE_LIST,
     CONF_WEATHER,
     DEFAULT_PANEL_NAME,
     DOMAIN,
     HOME_NAME,
-    TIMER_TILE,
 )
 from .layout import (
     DEFAULT_LAYOUT,
     MAX_DASHBOARDS,
-    NICKNAME_MAX,
     PRESETS,
-    TILE_DOMAINS,
     dashboards_from_entry,
-    colour_of,
-    icon_of,
-    nickname_of,
-    validate,
-    validate_dashboards,
 )
 from .voice_list import async_find_voice_list_clash
 
@@ -78,7 +64,9 @@ class EspTouchPanelConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class EspTouchPanelOptionsFlow(OptionsFlow):
-    """Manage Dashboards: add, edit (rename, Layout, Tile entities), remove, reorder; set the weather.
+    """Manage Dashboards: add, edit (rename, Layout, Room), remove, reorder; set the weather.
+
+    A Dashboard's Tiles are edited in the Touch Panel Editor (ADR 0008), not here.
 
     Home is always the first Dashboard: it cannot be removed or moved, and nothing goes before it.
     Each Configure session makes one change and saves the whole Dashboard list.
@@ -220,7 +208,7 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                 self._name = user_input[CONF_NAME].strip()
                 self._layout = user_input[CONF_LAYOUT]
                 self._room = None if self._editing == 0 else (user_input.get(CONF_ROOM) or None)
-                return await self.async_step_tiles()
+                return self._save_dashboard()
         schema = {
             vol.Required(CONF_NAME, default=self._name): str,
             vol.Required(CONF_LAYOUT, default=self._layout): selector.SelectSelector(
@@ -239,106 +227,36 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
             data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), {CONF_ROOM: self._room}),
         )
 
-    async def async_step_tiles(self, user_input: dict[str, Any] | None = None) -> Any:
+    def _save_dashboard(self) -> Any:
+        """Save the name, Layout and Room of the Dashboard being added or edited.
+
+        Its Tiles are edited in the Touch Panel Editor (ADR 0008): an edited Dashboard keeps the Tiles that fit the
+        new Layout with their Nickname, colour and icon; an added one starts with no Tile set.
+        """
         count = len(PRESETS[self._layout])
-        keys = [f"tile_{i}" for i in range(1, count + 1)]
-        nickname_keys = [f"nickname_{i}" for i in range(1, count + 1)]
-        colour_keys = [f"colour_{i}" for i in range(1, count + 1)]
-        icon_keys = [f"icon_{i}" for i in range(1, count + 1)]
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            tiles = [user_input.get(key) for key in keys]
-            # Nicknames: trimmed, blank means none, and a Tile that is "Not set" keeps none.
-            nicknames = [(user_input.get(key) or "").strip() or None for key in nickname_keys]
-            for key, nickname in zip(nickname_keys, nicknames):
-                if nickname and len(nickname) > NICKNAME_MAX:
-                    errors[key] = "nickname_too_long"
-            # One Tile of the Dashboard can be the Timer tile (ticket 15); it replaces any entity picked for it.
-            timer = user_input.get(CONF_TIMER_TILE, "none")
-            if timer != "none" and 1 <= int(timer) <= count:
-                tiles[int(timer) - 1] = TIMER_TILE
-            dashboard = {CONF_NAME: self._name, CONF_LAYOUT: self._layout, CONF_TILES: tiles}
-            colours = [user_input.get(key) or None for key in colour_keys]
-            icons = [user_input.get(key) or None for key in icon_keys]
-            tile_options = [
-                {
-                    key: value
-                    for key, value in ((CONF_NICKNAME, nickname), (CONF_COLOUR, colour), (CONF_ICON, icon))
-                    if value
-                }
-                or None
-                for nickname, colour, icon in zip(nicknames, colours, icons)
-            ]
-            tile_options = [options if tile else None for options, tile in zip(tile_options, tiles)]
-            if any(tile_options):
-                dashboard[CONF_TILE_OPTIONS] = tile_options
-            if self._room:
-                dashboard[CONF_ROOM] = self._room
-            updated = list(self.dashboards)
-            if self._editing is None:
-                updated.append(dashboard)
-            else:
-                updated[self._editing] = dashboard
-            if error := validate(self._layout, tiles) or validate_dashboards(updated):
-                errors["base"] = error
-            if not errors:
-                self._dashboards = updated
-                return self._save()
-        current = [] if self._editing is None else self.dashboards[self._editing][CONF_TILES]
-        current = (current + [None] * count)[:count]
-        picker = selector.EntitySelector(
-            selector.EntitySelectorConfig(domain=list(TILE_DOMAINS))
-        )
-        colour_picker = selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=list(COLOUR_NAMES), translation_key="tile_colour", mode=selector.SelectSelectorMode.DROPDOWN
-            )
-        )
-        icon_picker = selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=list(ICON_NAMES), translation_key="tile_icon", mode=selector.SelectSelectorMode.DROPDOWN
-            )
-        )
-        schema = vol.Schema(
-            {
-                **{
-                    field: validator
-                    for tile_key, nickname_key, colour_key, icon_key in zip(keys, nickname_keys, colour_keys, icon_keys)
-                    for field, validator in (
-                        (vol.Optional(tile_key), picker),
-                        (vol.Optional(nickname_key), str),
-                        (vol.Optional(colour_key), colour_picker),
-                        (vol.Optional(icon_key), icon_picker),
-                    )
-                },
-                vol.Optional(CONF_TIMER_TILE, default="none"): selector.SelectSelector(
-                    selector.SelectSelectorConfig(
-                        options=["none", *(str(i) for i in range(1, count + 1))],
-                        translation_key="timer_tile",
-                        mode=selector.SelectSelectorMode.DROPDOWN,
-                    )
-                ),
-            }
-        )
-        suggested = {k: e for k, e in zip(keys, current) if e and e != TIMER_TILE}
-        if self._editing is not None:  # a Dashboard being added has no Nicknames or colours yet
-            for position, (key, colour_key, icon_key) in enumerate(zip(nickname_keys, colour_keys, icon_keys)):
-                if nickname := nickname_of(self.dashboards[self._editing], position):
-                    suggested[key] = nickname
-                if colour := colour_of(self.dashboards[self._editing], position):
-                    suggested[colour_key] = colour
-                if icon := icon_of(self.dashboards[self._editing], position):
-                    suggested[icon_key] = icon
-        if TIMER_TILE in current:
-            suggested[CONF_TIMER_TILE] = str(current.index(TIMER_TILE) + 1)
-        if user_input is not None:  # a refused form comes back as the owner typed it
-            suggested = {k: v for k, v in user_input.items() if v}
-        return self.async_show_form(
-            step_id="tiles",
-            data_schema=self.add_suggested_values_to_schema(schema, suggested),
-            errors=errors,
-            description_placeholders={"count": str(count), "name": self._name},
-        )
+        if self._editing is None:
+            dashboard: dict[str, Any] = {CONF_NAME: self._name, CONF_LAYOUT: self._layout, CONF_TILES: [None] * count}
+        else:
+            current = self.dashboards[self._editing]
+            dashboard = {**current, CONF_NAME: self._name, CONF_LAYOUT: self._layout}
+            dashboard[CONF_TILES] = (list(current[CONF_TILES]) + [None] * count)[:count]
+            if CONF_TILE_OPTIONS in current:
+                options = (list(current[CONF_TILE_OPTIONS]) + [None] * count)[:count]
+                options = [o if tile else None for o, tile in zip(options, dashboard[CONF_TILES])]
+                if any(options):
+                    dashboard[CONF_TILE_OPTIONS] = options
+                else:
+                    del dashboard[CONF_TILE_OPTIONS]
+        dashboard.pop(CONF_ROOM, None)
+        if self._room:
+            dashboard[CONF_ROOM] = self._room
+        updated = list(self.dashboards)
+        if self._editing is None:
+            updated.append(dashboard)
+        else:
+            updated[self._editing] = dashboard
+        self._dashboards = updated
+        return self._save()
 
     async def async_step_remove_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
         if user_input is not None:

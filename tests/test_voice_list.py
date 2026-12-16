@@ -156,9 +156,7 @@ async def test_saving_the_voice_list_keeps_dashboards_and_weather_and_vice_versa
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "edit_dashboard"})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"dashboard": "0"})
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"name": "Home", "layout": "four"})
-    hass.states.async_set("light.lamp", "off")
-    await hass.config_entries.options.async_configure(result["flow_id"], {"tile_1": "light.lamp"})
+    await hass.config_entries.options.async_configure(result["flow_id"], {"name": "Main", "layout": "four"})
     await hass.async_block_till_done()
     assert entry.options["voice_list"] == shopping
     assert entry.options["weather"] == "weather.home"

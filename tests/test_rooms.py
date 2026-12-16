@@ -301,7 +301,6 @@ async def test_owner_links_a_dashboard_to_a_room(hass, fake_panel):
 
     result = await _step(hass, await _menu(hass, entry), "add_dashboard")
     result = await _submit(hass, result, {"name": "Garage", "layout": "single", "room": garage.id})
-    result = await _submit(hass, result, {"tile_1": LAMPS[0]})
 
     assert result["type"] == "create_entry"
     assert entry.options["dashboards"][-1]["room"] == garage.id

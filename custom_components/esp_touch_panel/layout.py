@@ -38,13 +38,18 @@ DETAIL_DOMAINS = ("climate", "media_player", "weather", *LIST_DOMAINS)  # tap op
 TILE_DOMAINS = (*TOGGLE_DOMAINS, *SENSOR_DOMAINS, *RUN_DOMAINS, *DETAIL_DOMAINS)
 
 
+def entity_supported(entity: str) -> bool:
+    """Whether a Tile can show this entity (the Timer tile's placeholder included)."""
+    return entity == TIMER_TILE or entity.split(".", 1)[0] in TILE_DOMAINS
+
+
 def validate(layout: str, tiles: list[str | None]) -> str | None:
     """Return an error key if this Layout and entity choice is invalid, else None."""
     if layout not in PRESETS:
         return "unknown_layout"
     if len(tiles) != len(PRESETS[layout]):
         return "wrong_tile_count"
-    if any(e and e != TIMER_TILE and e.split(".", 1)[0] not in TILE_DOMAINS for e in tiles):
+    if any(e and not entity_supported(e) for e in tiles):
         return "unsupported_entity"
     if not any(tiles):
         return "no_tiles"
