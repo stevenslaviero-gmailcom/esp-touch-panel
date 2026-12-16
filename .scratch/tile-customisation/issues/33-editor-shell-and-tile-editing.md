@@ -4,7 +4,7 @@
 
 **Blocked by:** 32: Tile icon end to end
 
-**Status:** in-review (implemented in integration 0.24.0; waiting for "Verified on the device")
+**Status:** done
 
 - [x] Sidebar entry for admins only; opens the Editor
 - [x] Websocket commands read and write Dashboards and Tiles, validated by the existing `layout.validate*` rules; the Nickname limit is sent from Python
@@ -13,4 +13,8 @@
 - [x] Tests go through the websocket commands and the fake Panel; the options-flow Tile tests are rewritten, one behaviour per test
 - [x] Integration MINOR bump, floor raised in `tests/test_versions.py`, noted in `docs/versioning.md`; firmware untouched
 - [x] "Ticket 33 checklist" in `docs/testing.md` (integration version to install; open the Editor in the browser and on a phone)
-- [ ] Verified on the device
+- [x] Verified on the device
+
+## Comments
+
+- 2026-12-16: Verified on the device with integration 0.24.2 (firmware 0.26.5, unchanged). Two fixes came out of the checks: 0.24.1 (the page ignores entity-picker events that are not edits) and 0.24.2 (a save is answered once the options are stored, not after the Panel push, which left "Unsaved changes" showing).
