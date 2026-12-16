@@ -335,7 +335,7 @@ def test_the_firmware_icon_table_matches_the_integrations():
 
 def test_the_firmware_font_subset_holds_exactly_the_curated_icons():
     yaml = (ROOT / "firmware/esp_touch_panel.yaml").read_text()
-    block = re.search(r"id: mdi_tile\n(?:.*\n)*?\s+glyphs: \[(.*?)\]", yaml, re.S)
+    block = re.search(r"id: mdi_tile\n(?:    \w+: .*\n)*?    glyphs: \[([^\]]*)\]", yaml)
     assert block, "mdi_tile font missing"
     glyphs = [int(g, 16) for g in re.findall(r"\\U([0-9A-Fa-f]{8})", block.group(1))]
     assert sorted(glyphs) == sorted(code for _, code in TILE_ICONS)
