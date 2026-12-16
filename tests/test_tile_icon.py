@@ -333,9 +333,10 @@ def test_the_firmware_icon_table_matches_the_integrations():
     assert firmware == list(TILE_ICONS)
 
 
-def test_the_firmware_font_subset_holds_exactly_the_curated_icons():
+@pytest.mark.parametrize("font", ["mdi_tile", "mdi_tile_big"])
+def test_the_firmware_font_subsets_hold_exactly_the_curated_icons(font):
     yaml = (ROOT / "firmware/esp_touch_panel.yaml").read_text()
-    block = re.search(r"id: mdi_tile\n(?:    \w+: .*\n)*?    glyphs: \[([^\]]*)\]", yaml)
-    assert block, "mdi_tile font missing"
+    block = re.search(rf"id: {font}\n(?:    \w+: .*\n)*?    glyphs: \[([^\]]*)\]", yaml)
+    assert block, f"{font} font missing"
     glyphs = [int(g, 16) for g in re.findall(r"\\U([0-9A-Fa-f]{8})", block.group(1))]
     assert sorted(glyphs) == sorted(code for _, code in TILE_ICONS)

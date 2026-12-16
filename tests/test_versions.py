@@ -8,7 +8,7 @@ ROOT = Path(__file__).parent.parent
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 # Raise these when a version is bumped. A lower value in the code means a bump was undone.
 FLOOR_INTEGRATION = (0, 23, 0)
-FLOOR_FIRMWARE = (0, 26, 3)
+FLOOR_FIRMWARE = (0, 26, 4)
 FLOOR_BLE_PROXY = (0, 1, 0)
 
 

@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.26.3"
+  fw_version: "0.26.4"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -116,6 +116,25 @@ debug:
   update_interval: 60s
 
 script:
+
+  # Size and place the icon and text of Tile `index` (1 to 4) for the Tile's size (ticket 32): the icon's centre a third
+  # of the way down and the text's centre two thirds down (the text centred if there is no icon). A Tile as big as the
+  # single Layout's (at least 400 x 300) gets an icon and text twice the size, as there is room.
+  - id: tile_fit
+    parameters:
+      index: int
+    then:
+      - lambda: |-
+          lv_obj_t *buttons[] = {id(tile_1), id(tile_2), id(tile_3), id(tile_4)};
+          lv_obj_t *labels[] = {id(tile_1_label), id(tile_2_label), id(tile_3_label), id(tile_4_label)};
+          lv_obj_t *icons[] = {id(tile_1_icon), id(tile_2_icon), id(tile_3_icon), id(tile_4_icon)};
+          lv_obj_t *btn = buttons[index - 1], *lbl = labels[index - 1], *icn = icons[index - 1];
+          int w = lv_obj_get_width(btn), h = lv_obj_get_height(btn);
+          bool big = w >= 400 && h >= 300;
+          lv_obj_set_style_text_font(lbl, big ? &lv_font_montserrat_36 : &lv_font_montserrat_18, 0);
+          lv_obj_set_style_text_font(icn, big ? id(mdi_tile_big)->get_lv_font() : id(mdi_tile)->get_lv_font(), 0);
+          lv_obj_align(icn, LV_ALIGN_CENTER, 0, -h / 6);
+          lv_obj_align(lbl, LV_ALIGN_CENTER, 0, lv_label_get_text(icn)[0] == '\0' ? 0 : h / 6);
 
   # Heap report (0.23.5), for finding what holds the internal RAM (ticket 12, Bluetooth does not fit). One line of
   # totals for internal RAM (the scarce one), DMA-capable RAM and PSRAM, and with `tasks` true one line per FreeRTOS
@@ -1064,8 +1083,6 @@ api:
             offline: false
         - lambda: |-
             lv_obj_t *buttons[] = {id(tile_1), id(tile_2), id(tile_3), id(tile_4)};
-            lv_obj_t *labels[] = {id(tile_1_label), id(tile_2_label), id(tile_3_label), id(tile_4_label)};
-            lv_obj_t *icons[] = {id(tile_1_icon), id(tile_2_icon), id(tile_3_icon), id(tile_4_icon)};
             size_t visible = rects.size() / 4;
             for (size_t i = 0; i < 4; i++) {
               if (i >= visible) {
@@ -1077,11 +1094,9 @@ api:
               lv_obj_remove_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
               lv_obj_set_pos(buttons[i], ${grid_x} + col * (${cell_w} + ${cell_gap}),
                              ${grid_y} + row * (${cell_h} + ${cell_gap}));
-              int tile_h = rows * ${cell_h} + (rows - 1) * ${cell_gap};
-              lv_obj_set_size(buttons[i], cols * ${cell_w} + (cols - 1) * ${cell_gap}, tile_h);
-              // A Tile's icon and text keep to a third and two thirds of its height (see set_tile) as its size changes.
-              lv_obj_align(icons[i], LV_ALIGN_CENTER, 0, -tile_h / 6);
-              lv_obj_align(labels[i], LV_ALIGN_CENTER, 0, lv_label_get_text(icons[i])[0] == '\0' ? 0 : tile_h / 6);
+              lv_obj_set_size(buttons[i], cols * ${cell_w} + (cols - 1) * ${cell_gap},
+                              rows * ${cell_h} + (rows - 1) * ${cell_gap});
+              id(tile_fit).execute(i + 1);   // the icon and text follow the Tile's new size
             }
             ESP_LOGI("tiles", "set_layout %d tiles seq=%d free_internal=%u min_free_ever=%u", (int) visible, seq,
                      (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
@@ -1460,11 +1475,8 @@ api:
             lv_obj_t *icons[] = {id(tile_1_icon), id(tile_2_icon), id(tile_3_icon), id(tile_4_icon)};
             lv_label_set_text(icons[index - 1], esphome::panel_text::find_tile_icon(icon.c_str()));
             lv_obj_set_style_text_color(icons[index - 1], lv_color_hex(fg), 0);
-            // With an icon, the icon's centre sits a third of the way down the Tile and the text's centre two thirds
-            // (the gaps above the icon and below the text come out about even); without one the text is centred.
-            int tile_h = lv_obj_get_height(btn);
-            lv_obj_align(icons[index - 1], LV_ALIGN_CENTER, 0, -tile_h / 6);
-            lv_obj_align(lbl, LV_ALIGN_CENTER, 0, icon.empty() ? 0 : tile_h / 6);
+            // Place and size them for the Tile (a third and two thirds of the way down; bigger on a single-Layout Tile).
+            id(tile_fit).execute(index);
             ESP_LOGI("tiles", "set_tile %d '%s' '%s' on=%d colour='%s' fill=%d icon='%s' seq=%d", index, label.c_str(),
                      value.c_str(), is_on, colour.c_str(), fill, icon.c_str(), seq);
         - if:
@@ -1641,6 +1653,18 @@ font:
     id: mdi_tile
     size: 56
     bpp: 4
+    glyphs: ["\U000F0335", "\U000F0336", "\U000F0769", "\U000F06B5", "\U000F08DD", "\U000F0521", "\U000F06A5", "\U000F0241",
+             "\U000F0210", "\U000F0393", "\U000F050F", "\U000F0438", "\U000F001B", "\U000F058E", "\U000F029A", "\U000F04C3",
+             "\U000F075A", "\U000F0502", "\U000F0322", "\U000F0595", "\U000F0208", "\U000F0E0C", "\U000F0BC2", "\U000F051B",
+             "\U000F0756", "\U000F06A1", "\U000F156D", "\U000F0099", "\U000F0A70", "\U000F09A0", "\U000F081B", "\U000F06D9",
+             "\U000F033E", "\U000F11DB", "\U000F00AC", "\U000F09F0", "\U000F072A", "\U000F070D", "\U000F109F"]
+
+  # The same icons twice the size for a Tile as big as the single Layout's (ticket 32); 2 bpp keeps the flash cost to about
+  # 3 KB a glyph.
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_tile_big
+    size: 112
+    bpp: 2
     glyphs: ["\U000F0335", "\U000F0336", "\U000F0769", "\U000F06B5", "\U000F08DD", "\U000F0521", "\U000F06A5", "\U000F0241",
              "\U000F0210", "\U000F0393", "\U000F050F", "\U000F0438", "\U000F001B", "\U000F058E", "\U000F029A", "\U000F04C3",
              "\U000F075A", "\U000F0502", "\U000F0322", "\U000F0595", "\U000F0208", "\U000F0E0C", "\U000F0BC2", "\U000F051B",
