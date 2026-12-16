@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.26.1"
+  fw_version: "0.26.2"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -2306,7 +2306,7 @@ lvgl:
             height: 192
             styles: tile_style
             widgets:
-              - label: {id: tile_1_label, text: "Tile 1", align: CENTER, text_font: montserrat_18}
+              - label: {id: tile_1_label, text: "Tile 1", align: CENTER, text_align: CENTER, text_font: montserrat_18}
               - label: {id: tile_1_icon, text: "", align: TOP_MID, x: 0, y: 8, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
@@ -2322,7 +2322,7 @@ lvgl:
             height: 192
             styles: tile_style
             widgets:
-              - label: {id: tile_2_label, text: "Tile 2", align: CENTER, text_font: montserrat_18}
+              - label: {id: tile_2_label, text: "Tile 2", align: CENTER, text_align: CENTER, text_font: montserrat_18}
               - label: {id: tile_2_icon, text: "", align: TOP_MID, x: 0, y: 8, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
@@ -2338,7 +2338,7 @@ lvgl:
             height: 192
             styles: tile_style
             widgets:
-              - label: {id: tile_3_label, text: "Tile 3", align: CENTER, text_font: montserrat_18}
+              - label: {id: tile_3_label, text: "Tile 3", align: CENTER, text_align: CENTER, text_font: montserrat_18}
               - label: {id: tile_3_icon, text: "", align: TOP_MID, x: 0, y: 8, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
@@ -2354,7 +2354,7 @@ lvgl:
             height: 192
             styles: tile_style
             widgets:
-              - label: {id: tile_4_label, text: "Tile 4", align: CENTER, text_font: montserrat_18}
+              - label: {id: tile_4_label, text: "Tile 4", align: CENTER, text_align: CENTER, text_font: montserrat_18}
               - label: {id: tile_4_icon, text: "", align: TOP_MID, x: 0, y: 8, text_font: mdi_tile}
             on_press:
               - script.execute: note_press
