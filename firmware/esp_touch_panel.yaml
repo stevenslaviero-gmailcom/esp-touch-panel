@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.26.4"
+  fw_version: "0.26.5"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -129,6 +129,7 @@ script:
           lv_obj_t *labels[] = {id(tile_1_label), id(tile_2_label), id(tile_3_label), id(tile_4_label)};
           lv_obj_t *icons[] = {id(tile_1_icon), id(tile_2_icon), id(tile_3_icon), id(tile_4_icon)};
           lv_obj_t *btn = buttons[index - 1], *lbl = labels[index - 1], *icn = icons[index - 1];
+          lv_obj_update_layout(btn);   // set_layout has just resized it: read the new size, not the one it had
           int w = lv_obj_get_width(btn), h = lv_obj_get_height(btn);
           bool big = w >= 400 && h >= 300;
           lv_obj_set_style_text_font(lbl, big ? &lv_font_montserrat_36 : &lv_font_montserrat_18, 0);
