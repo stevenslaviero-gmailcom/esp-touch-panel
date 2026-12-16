@@ -15,7 +15,7 @@ An optional name of up to 20 characters for a Tile. The Panel shows it instead o
 
 ## Colour
 
-An optional colour for a Tile, one of 16 named colours (red, orange, yellow, lime, green, mint, teal, cyan, sky, blue, indigo, purple, pink, magenta, brown, white). In the Editor a small swatch at the end of the Nickname line shows the Tile's colour (hatched when it has none) and opens a 4x4 grid of the 16 colours. Hovering a colour shows its name, the selected colour's name is written beside the swatch, and the grid works from the keyboard (arrow keys move, Enter or Space chooses, Escape closes). **Clear** removes the colour: the key is absent from the stored options. The names and values are sent by the integration (`colours.py`); the page holds no copy.
+An optional colour for a Tile, one of 16 named colours (red, orange, yellow, lime, green, mint, teal, cyan, sky, blue, indigo, purple, pink, magenta, brown, white). In the Editor a small swatch at the end of the Nickname line shows the Tile's colour (hatched when it has none) and opens a 4x4 grid of the 16 colours. Hovering a colour shows its name, the swatch's hover text and accessible label give the selected colour's name, and the grid works from the keyboard (arrow keys move, Enter or Space chooses, Escape closes). **Clear** removes the colour: the key is absent from the stored options. The names and values are sent by the integration (`colours.py`); the page holds no copy.
 
 - A Tile you can switch on (light, switch, fan, input boolean, climate, media player) is filled with the colour while on and grey while off.
 - A Tile that is never on (Timer tile, List tile, sensor, scene, script, weather) is filled with the colour always.

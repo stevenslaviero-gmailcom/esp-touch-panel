@@ -38,7 +38,6 @@ const STYLE = `
             flex: none; background: transparent; }
   .swatch.none { background: repeating-linear-gradient(45deg, var(--card-background-color) 0 4px, var(--divider-color) 4px 6px); }
   .swatch:focus-visible, .cell:focus-visible, button.clear:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-  .colour-name { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; }
   .picker { position: relative; }
   .grid { position: absolute; right: 0; top: 4px; z-index: 3; padding: 10px; border-radius: 10px;
           background: var(--card-background-color); box-shadow: 0 4px 16px rgba(0,0,0,.35); border: 1px solid var(--divider-color); }
@@ -238,7 +237,8 @@ class EspTouchPanelEditor extends HTMLElement {
       errors[`${key}.colour`] ? this._el("span", { class: "error", textContent: this._message(errors[`${key}.colour`]) }) : null);
   }
 
-  // The colour swatch at the end of the Nickname line: opens a 4x4 grid of the colours the integration sent.
+  // The colour swatch at the end of the Nickname line: opens a 4x4 grid of the colours the integration sent. Its name is the
+  // swatch's hover text and accessible label (not written out beside it).
   _colourPicker(i, tile, choices) {
     const current = choices.colours.find((c) => c.name === tile.colour);
     const swatch = this._el("button", {
@@ -246,7 +246,6 @@ class EspTouchPanelEditor extends HTMLElement {
       "aria-label": `Colour: ${current ? current.name : "default"}. Choose a colour`, "aria-haspopup": "dialog", "aria-expanded": "false",
     });
     if (current) swatch.style.background = current.fill;
-    const name = this._el("span", { class: "colour-name", textContent: current ? current.name : "" });
     const box = this._el("span", { class: "picker" });
     let grid = null;
     const close = (focus = true) => {
@@ -298,7 +297,7 @@ class EspTouchPanelEditor extends HTMLElement {
     };
     swatch.addEventListener("click", open);
     box.append(swatch);
-    return this._el("span", { class: "nick" }, name, box);
+    return box;
   }
 
   _entityControl(tile, choices, onchange) {
