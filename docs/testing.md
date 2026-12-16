@@ -464,7 +464,7 @@ Install **integration 0.24.2** (0.24.0 and 0.24.1 left "Unsaved changes" stuck a
 - [x] **Survives:** restart Home Assistant: the Editor loads with what you saved and the Panel shows it.
 - [x] Record anything odd (a field that does not show, an error shown against the wrong box, a page that does not load).
 
-## Ticket 34 checklist (Touch Panel Editor: colour grid)
+## Ticket 34 checklist (Touch Panel Editor: colour grid; done 2026-12-16, integration 0.25.1, firmware 0.26.5)
 
 Install **integration 0.25.1** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.25.1`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone.
 

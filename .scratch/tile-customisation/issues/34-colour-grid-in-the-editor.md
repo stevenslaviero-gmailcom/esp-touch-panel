@@ -4,12 +4,16 @@
 
 **Blocked by:** 33
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Swatch opens a 4x4 grid of the 16 colours, values sent from Python
-- [ ] Hover text and accessible label give each colour's name; selected colour's name is shown; keyboard operable
-- [ ] Clear removes the colour (the key is absent in the stored options)
-- [ ] Tests through the websocket commands (set, change, clear, unknown colour refused)
-- [ ] Integration MINOR bump, floor raised, `docs/versioning.md`; `docs/tile-options.md` updated
-- [ ] "Ticket 34 checklist" in `docs/testing.md`
-- [ ] Verified on the device
+- [x] Swatch opens a 4x4 grid of the 16 colours, values sent from Python
+- [x] Hover text and accessible label give each colour's name; selected colour's name is shown; keyboard operable
+- [x] Clear removes the colour (the key is absent in the stored options)
+- [x] Tests through the websocket commands (set, change, clear, unknown colour refused)
+- [x] Integration MINOR bump, floor raised, `docs/versioning.md`; `docs/tile-options.md` updated
+- [x] "Ticket 34 checklist" in `docs/testing.md`
+- [x] Verified on the device
+
+## Comments
+
+- 2026-12-16: Verified on the device with integration 0.25.1 (firmware 0.26.5, unchanged). 0.25.1 dropped the colour name written beside the swatch; the name stays as the swatch's hover text and accessible label.
