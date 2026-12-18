@@ -1,0 +1,58 @@
+# Wider wording for timers: "create/make/begin a timer" and "stop/end/delete/remove the timer".
+# Copy this file to /config/custom_sentences/en/ and reload Assist (see docs/timers.md).
+#
+# These sit beside Home Assistant's own "set/start/create a timer" and "cancel/stop the timer"
+# sentences; nothing built in is redefined. The slot names (minutes, hours, seconds, name) and the
+# lists below are copied from the intents repo (sentences/en/HassStartTimer/, HassCancelTimer/,
+# lists/timers.yaml) so the built-in intent handlers accept them.
+#
+# "Stop the timer" with no name follows Home Assistant's rule: it cancels when the Panel has exactly
+# one timer, otherwise it asks which. No phrase here dismisses the finished-timer alert: that is a touch.
+language: "en"
+intents:
+  HassStartTimer:
+    data:
+      - sentences:
+          - "<timer_start> [a|an|the|my] timer for {timer_hours:hours}( |-)hour[s]"
+          - "<timer_start> [a|an|the|my] {timer_hours:hours}( |-)hour[s] timer"
+          - "<timer_start> [a|an|the|my] timer for {timer_minutes:minutes}( |-)minute[s]"
+          - "<timer_start> [a|an|the|my] {timer_minutes:minutes}( |-)minute[s] timer"
+          - "<timer_start> [a|an|the|my] timer for {timer_seconds:seconds}( |-)second[s]"
+          - "<timer_start> [a|an|the|my] {timer_seconds:seconds}( |-)second[s] timer"
+        response: "default"
+      - sentences:
+          # "create a six minute egg timer": the words before "timer" are its name
+          - "<timer_start> [a|an|the|my] {timer_hours:hours}( |-)hour[s] {timer_name:name} timer"
+          - "<timer_start> [a|an|the|my] {timer_minutes:minutes}( |-)minute[s] {timer_name:name} timer"
+          - "<timer_start> [a|an|the|my] {timer_seconds:seconds}( |-)second[s] {timer_name:name} timer"
+          - "<timer_start> [a|an|the|my] {timer_hours:hours}( |-)hour[s] timer (named|called|for) {timer_name:name}"
+          - "<timer_start> [a|an|the|my] {timer_minutes:minutes}( |-)minute[s] timer (named|called|for) {timer_name:name}"
+          - "<timer_start> [a|an|the|my] {timer_seconds:seconds}( |-)second[s] timer (named|called|for) {timer_name:name}"
+        response: "default"
+  HassCancelTimer:
+    data:
+      - sentences:
+          - "<timer_stop> [the|my] timer"
+        response: "default"
+      - sentences:
+          - "<timer_stop> [the|my] {timer_name:name} timer"
+          - "<timer_stop> [the|my] timer (named|called|for) {timer_name:name}"
+        response: "default"
+expansion_rules:
+  timer_start: (create|make|begin)
+  timer_stop: (stop|end|delete|remove)
+lists:
+  timer_seconds:
+    range:
+      from: 1
+      to: 100
+  timer_minutes:
+    range:
+      from: 1
+      to: 100
+  timer_hours:
+    range:
+      from: 1
+      to: 100
+  timer_name:
+    wildcard: true

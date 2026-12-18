@@ -524,10 +524,23 @@ Install **integration 0.28.0** (copy `custom_components/esp_touch_panel/` to `/c
 - [x] **Phone:** the gear, the pickers and Save fit the screen and can be tapped.
 - [x] Record anything odd.
 
+## Ticket 38 checklist (wider timer vocabulary and timers doc)
+
+**No firmware or integration version needs installing:** neither part changes (integration stays 0.28.4, firmware 0.26.5). Copy `custom_sentences/en/timers.yaml` to `/config/custom_sentences/en/timers.yaml` in Home Assistant and reload Assist (Developer tools, Actions, `conversation.reload`). Say each request to the Panel by voice.
+
+- [ ] **Create:** "create a six minute egg timer": the Timer tile shows a countdown from 6:00 named `egg`, with no slow conversation agent involved.
+- [ ] **Stop:** with that one timer running, "stop the timer": it is cancelled and the Tile clears.
+- [ ] **Named:** start "make a ten minute pizza timer", then "delete the pizza timer": it is cancelled.
+- [ ] **Not found:** "delete the pizza timer" with no pizza timer says Home Assistant's not-found answer, not an Ollama reply.
+- [ ] **No match falls through:** a request such as "what is the capital of France" still goes to the conversation agent.
+- [ ] **Alert:** with a finished-timer alert showing, no spoken phrase dismisses it; touching does.
+- [ ] Read `docs/timers.md` once: the setup steps work as written and the links open.
+- [ ] Record anything odd.
+
 ## Running the automated tests
 
 ```bash
-python3.13 -m venv .venv && .venv/bin/pip install pytest-homeassistant-custom-component
+python3.13 -m venv .venv && .venv/bin/pip install pytest-homeassistant-custom-component hassil==3.5.0
 .venv/bin/pytest
 # Firmware config check needs ESPHome in its own venv (its pins conflict with Home Assistant's):
 python3.13 -m venv .venv-esphome && .venv-esphome/bin/pip install esphome
