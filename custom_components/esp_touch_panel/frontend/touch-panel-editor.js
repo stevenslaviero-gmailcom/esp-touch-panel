@@ -31,13 +31,6 @@ const SETTINGS = [
   ["voice_list", "Voice list", "The to-do list that \"put milk on the list\" adds to. Home Assistant gives it the Assist name \"list\" and exposes it to Assist, keeping any names and settings it already has. Leave empty for none."],
 ];
 
-const LAYOUT_NAMES = {
-  four: "Four Tiles (2 × 2)", side_by_side: "Two Tiles side by side", stacked: "Two Tiles stacked",
-  big_left: "One large Tile on the left, two small on the right", big_right: "One large Tile on the right, two small on the left",
-  big_top: "One wide Tile on top, two small below", big_bottom: "One wide Tile at the bottom, two small above",
-  single: "One Tile filling the screen",
-};
-
 const STYLE = `
   :host { display: block; background: var(--primary-background-color); color: var(--primary-text-color);
           min-height: 100vh; font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif); }
@@ -46,6 +39,13 @@ const STYLE = `
   header h1 { font-size: 20px; font-weight: 400; margin: 0; flex: 1; }
   header button.menu, header button.gear { background: none; border: 0; color: inherit; font-size: 24px; cursor: pointer; }
   header button.gear[aria-pressed="true"] { background: rgba(255,255,255,.25); border-radius: 50%; }
+  .layout-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+                   border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
+  .layout-button:focus-visible, .cell.layout:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  .grid.layout-grid { right: auto; left: 0; }
+  .grid.layout-grid .cells { grid-template-columns: repeat(4, 52px); }
+  .cell.layout { width: 52px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+                 background: transparent; color: var(--primary-text-color); }
   .hint { font-size: 12px; color: var(--secondary-text-color); }
   main { max-width: 900px; margin: 0 auto; padding: 16px; }
   .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -354,8 +354,65 @@ class EspTouchPanelEditor extends HTMLElement {
     return select;
   }
 
-  _layoutOptions() { return Object.keys(this._data.choices.layouts).map((n) => [n, LAYOUT_NAMES[n] || n]); }
-  _roomOptions() { return [["", "No Room"], ...this._data.choices.rooms.map((r) => [r.id, r.name])]; }
+  // The Layout as a drop down like the colour and icon ones: a button showing the chosen Layout drawn as small boxes (how the
+  // Tiles fill the screen) opens a grid of all of them. Shapes and names come from the integration.
+  _layoutPicker(value, onchange) {
+    const { layout_shapes: shapes, layout_labels: labels } = this._data.choices;
+    const NS = "http://www.w3.org/2000/svg";
+    const draw = (name) => {
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 44 32"); svg.setAttribute("width", "44"); svg.setAttribute("height", "32");
+      for (const [col, row, cols, rows] of shapes[name]) {
+        const rect = document.createElementNS(NS, "rect");
+        rect.setAttribute("x", String(2 + col * 20)); rect.setAttribute("y", String(2 + row * 14));
+        rect.setAttribute("width", String(cols * 20 - 2)); rect.setAttribute("height", String(rows * 14 - 2));
+        rect.setAttribute("rx", "2"); rect.setAttribute("fill", "currentColor");
+        svg.append(rect);
+      }
+      return svg;
+    };
+    const names = Object.keys(shapes);
+    const label = (name) => labels[name] || name;
+    const button = this._el("button", { type: "button", class: "layout-button", title: `Layout: ${label(value)}`,
+      "aria-label": `Layout: ${label(value)}. Choose a Layout`, "aria-haspopup": "dialog", "aria-expanded": "false" }, draw(value), this._el("span", { class: "caret", textContent: "▾" }));
+    const box = this._el("span", { class: "picker" });
+    let grid = null;
+    const close = (focus = true) => {
+      if (!grid) return;
+      grid.remove(); grid = null; button.setAttribute("aria-expanded", "false");
+      document.removeEventListener("pointerdown", outside, true);
+      if (focus) button.focus();
+    };
+    const outside = (e) => { if (!box.isConnected || !e.composedPath().includes(box)) close(false); };
+    const open = () => {
+      if (grid) { close(); return; }
+      const cells = names.map((name) => this._el("button", { type: "button", class: "cell layout", role: "radio", title: label(name),
+        "aria-label": label(name), "aria-checked": String(name === value), tabIndex: name === value ? 0 : -1,
+        onclick: () => { close(false); onchange(name); } }, draw(name)));
+      if (!cells.some((c) => c.tabIndex === 0)) cells[0].tabIndex = 0;
+      grid = this._el("div", { class: "grid layout-grid", role: "dialog", "aria-label": "Layout" },
+        this._el("div", { class: "cells", role: "radiogroup", "aria-label": "Layout" }, cells));
+      grid.addEventListener("keydown", (e) => {
+        const at = cells.indexOf(this.shadowRoot.activeElement);
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); return; }
+        const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[e.key];
+        if (!step || at < 0) return;
+        e.preventDefault();
+        const to = Math.min(cells.length - 1, Math.max(0, at + step));
+        cells.forEach((c) => { c.tabIndex = -1; }); cells[to].tabIndex = 0; cells[to].focus();
+      });
+      grid.addEventListener("focusout", (e) => { if (grid && e.relatedTarget && !grid.contains(e.relatedTarget)) close(false); });
+      box.append(grid);
+      button.setAttribute("aria-expanded", "true");
+      document.addEventListener("pointerdown", outside, true);
+      cells.find((c) => c.tabIndex === 0).focus();
+    };
+    button.addEventListener("click", open);
+    box.append(button);
+    return box;
+  }
+
+  _roomOptions() { return [["", "No auto-Room switching (Std Dashboard)"], ...this._data.choices.rooms.map((r) => [r.id, r.name])]; }
 
   _addCard() {
     const form = this._adding;
@@ -365,8 +422,8 @@ class EspTouchPanelEditor extends HTMLElement {
     return this._el("div", { class: "card" }, this._el("h2", { textContent: "Add a Dashboard" }),
       this._el("div", { class: "details" },
         field("name", "Name", name),
-        field("layout", "Layout", this._select(this._layoutOptions(), form.layout, (v) => { form.layout = v; })),
-        field("room", "Room", this._select(this._roomOptions(), form.room, (v) => { form.room = v; }))),
+        field("layout", "Layout", this._layoutPicker(form.layout, (v) => { form.layout = v; this._render(); })),
+        field("room", "Room (HA Area)", this._select(this._roomOptions(), form.room, (v) => { form.room = v; }))),
       this._el("div", { class: "actions" },
         this._el("button", { class: "save", textContent: "Add", onclick: () => this._manage("add_dashboard",
           { name: form.name, layout: form.layout, room: form.room || null }, {
@@ -433,8 +490,8 @@ class EspTouchPanelEditor extends HTMLElement {
       this._el("button", { type: "button", textContent: "Cancel", onclick: () => { this._confirmRemove = null; this._render(); } }));
     return this._el("div", { class: "card" }, this._el("h2", { textContent: "Dashboard" }),
       this._el("div", { class: "details" }, field("name", "Name", name),
-        field("layout", "Layout", this._select(this._layoutOptions(), form.layout, (v) => { form.layout = v; this._detailsChanged(i); })),
-        field("room", "Room", room)),
+        field("layout", "Layout", this._layoutPicker(form.layout, (v) => { form.layout = v; this._detailsChanged(i); })),
+        field("room", "Room (HA Area)", room)),
       this._el("div", { class: "actions" }, buttons, errors.base ? this._el("span", { class: "error", textContent: this._message(errors.base) }) : null));
   }
 

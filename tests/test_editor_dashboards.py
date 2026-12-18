@@ -342,6 +342,8 @@ async def test_the_editor_is_sent_the_rooms_and_the_limit_it_offers(hass, hass_w
     assert {"id": garage.id, "name": "Garage"} in choices["rooms"]
     assert choices["max_dashboards"] == MAX_DASHBOARDS
     assert "four" in choices["layouts"]
+    assert choices["layout_shapes"]["big_left"] == [[0, 0, 1, 2], [1, 0, 1, 1], [1, 1, 1, 1]]
+    assert set(choices["layout_labels"]) == set(choices["layouts"])
 
 
 # --- The options flow --------------------------------------------------------------------------------------------

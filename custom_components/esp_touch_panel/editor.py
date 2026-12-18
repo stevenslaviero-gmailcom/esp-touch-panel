@@ -58,6 +58,17 @@ PANEL_ELEMENT = "esp-touch-panel-editor"
 MODULE_URL = f"/{DOMAIN}_static/touch-panel-editor.js"
 FRONTEND_FILE = Path(__file__).parent / "frontend" / "touch-panel-editor.js"
 
+LAYOUT_LABELS = {
+    "four": "Four Tiles (2 × 2)",
+    "side_by_side": "Two Tiles side by side",
+    "stacked": "Two Tiles stacked",
+    "big_left": "One large Tile on the left, two small on the right",
+    "big_right": "One large Tile on the right, two small on the left",
+    "big_top": "One wide Tile on top, two small below",
+    "big_bottom": "One wide Tile at the bottom, two small above",
+    "single": "One Tile filling the screen",
+}
+
 # The settings for the whole home, by option key: the entity domain each takes.
 SETTINGS = {CONF_WEATHER: "weather", CONF_ROOM_ENTITY: "sensor", CONF_VOICE_LIST: "todo"}
 
@@ -143,6 +154,8 @@ def _choices(hass: HomeAssistant) -> dict[str, Any]:
         ],
         "icons": [{"name": name, "icon": f"mdi:{name}"} for name in ICON_NAMES],
         "layouts": {name: len(rects) for name, rects in PRESETS.items()},
+        "layout_shapes": {name: [list(rect) for rect in rects] for name, rects in PRESETS.items()},  # col, row, cols, rows
+        "layout_labels": LAYOUT_LABELS,
         "tile_domains": list(TILE_DOMAINS),
         "settings_domains": SETTINGS,
     }
