@@ -8,7 +8,7 @@ The Panel broadcasts an iBeacon; Bermuda in Home Assistant works out the Room fr
 2. **Install Bermuda** (HACS: Bermuda BLE Trilateration) and add it.
 3. **Tell Bermuda the Panel's beacon.** The firmware (0.23.0 or newer) advertises iBeacon UUID `6f0e5a1c-3b7d-4c2e-9a48-1d5e7b9c2f30`, major 1, minor 1 (substitution `beacon_uuid` in `firmware/esp_touch_panel.yaml`). In Bermuda's options, add that iBeacon UUID as a tracked device. Bermuda creates a sensor named like `sensor.<name>_area`, whose state is the area the device is in.
 4. **Configure → Room source** in the ESP Touch Panel integration: pick that area sensor.
-5. **Link Dashboards**: Configure, edit a Dashboard, choose its Room (an area). Home cannot be linked: it shows when no Room is detected.
+5. **Link Dashboards**: in the Touch Panel Editor (sidebar), open the Dashboard and choose its Room (an area). Home cannot be linked: it shows when no Room is detected.
 
 ## Behaviour
 

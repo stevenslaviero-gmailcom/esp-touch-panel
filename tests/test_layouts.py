@@ -110,31 +110,8 @@ async def test_editing_options_changes_the_panel_without_reconnect(hass, fake_pa
     assert fake_panel.tiles[1]["label"] == LAMPS[2]
 
 
-async def _edit_home(hass, entry):
-    """Open Configure > Edit a Dashboard > Home; returns the Dashboard step's form."""
-    flow = hass.config_entries.options
-    result = await flow.async_init(entry.entry_id)
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "edit_dashboard"})
-    return await flow.async_configure(result["flow_id"], {"dashboard": "0"})
 
 
-async def _options_flow(hass, entry, layout):
-    result = await _edit_home(hass, entry)
-    return await hass.config_entries.options.async_configure(
-        result["flow_id"], {"name": "Home", "layout": layout}
-    )
-
-
-async def test_owner_picks_a_layout_in_the_options_flow_and_the_tiles_that_remain_are_kept(hass, fake_panel):
-    entry = await setup_panel(hass, "four", LAMPS[:4])
-    await fake_panel.connect()
-
-    result = await _options_flow(hass, entry, "big_left")
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert result["type"] == "create_entry"
-    assert fake_panel.layout == EXPECTED["big_left"]
-    assert [fake_panel.tiles[i]["label"] for i in (1, 2, 3)] == LAMPS[:3]
 
 
 def test_every_preset_covers_the_four_cells_exactly_once():

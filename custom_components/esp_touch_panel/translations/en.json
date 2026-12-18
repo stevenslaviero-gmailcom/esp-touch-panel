@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Add a Panel",
-        "description": "Enter the ESPHome device name of the Panel. You choose its Layout under Configure and its Tiles in the Touch Panel Editor in the sidebar.",
+        "description": "Enter the ESPHome device name of the Panel. You choose its Dashboards, Layouts and Tiles in the Touch Panel Editor in the sidebar.",
         "data": {
           "panel_name": "Panel name (ESPHome node name)"
         }
@@ -16,13 +16,9 @@
   "options": {
     "step": {
       "init": {
-        "title": "Dashboards",
-        "description": "Home is always the first Dashboard. You can have up to 8.",
+        "title": "Settings",
+        "description": "Dashboards and their Tiles are edited in the Touch Panel Editor in the sidebar. These are the settings for the whole home.",
         "menu_options": {
-          "add_dashboard": "Add a Dashboard",
-          "edit_dashboard": "Edit or rename a Dashboard",
-          "remove_dashboard": "Remove a Dashboard",
-          "move_dashboard": "Change the order of Dashboards",
           "weather": "Weather entity for the Status bar",
           "room_source": "Room source (which Room the Panel is in)",
           "voice_list": "Voice list (the to-do list \"list\" means)"
@@ -41,36 +37,6 @@
           "weather": "Weather entity (shown in the Status bar)"
         }
       },
-      "edit_dashboard": {
-        "title": "Edit a Dashboard",
-        "data": {
-          "dashboard": "Dashboard"
-        }
-      },
-      "remove_dashboard": {
-        "title": "Remove a Dashboard",
-        "description": "Home cannot be removed.",
-        "data": {
-          "dashboard": "Dashboard"
-        }
-      },
-      "move_dashboard": {
-        "title": "Change the order",
-        "description": "Home always stays first. Pick a Dashboard and the position to move it to.",
-        "data": {
-          "dashboard": "Dashboard",
-          "position": "New position"
-        }
-      },
-      "dashboard": {
-        "title": "Dashboard",
-        "description": "Name the Dashboard and choose how Tiles fill the screen. Link it to a Room to have the Panel show it when it is in that Room (Rooms are your Home Assistant areas); Home cannot be linked, it shows when no Room is detected. Its Tiles (entity, Nickname, colour, icon, Timer tile) are edited in the Touch Panel Editor in the sidebar; a Dashboard you add starts with no Tile set.",
-        "data": {
-          "name": "Name",
-          "layout": "Layout",
-          "room": "Room"
-        }
-      },
       "room_source": {
         "title": "Room source",
         "description": "The sensor that says which Room the Panel is in: the Area sensor Bermuda makes for the Panel's Bluetooth beacon. When the Room changes, the Panel shows the Dashboard linked to it after 5 seconds without touch. Leave empty to turn Room switching off.",
@@ -80,26 +46,8 @@
       }
     },
     "error": {
-      "unknown_layout": "Unknown Layout.",
-      "name_required": "Give the Dashboard a name.",
-      "too_many_dashboards": "There can be at most 8 Dashboards.",
-      "no_dashboards": "There must be at least one Dashboard.",
       "alias_taken": "{entity} already has the name \"list\" and the integration did not add it. Remove that name from it first.",
       "other_panel": "Another Panel already uses {entity} as its Voice list. There is one Voice list per home: clear it there first."
-    }
-  },
-  "selector": {
-    "layout": {
-      "options": {
-        "four": "Four Tiles (2 × 2)",
-        "side_by_side": "Two Tiles side by side",
-        "stacked": "Two Tiles stacked",
-        "big_left": "One large Tile on the left, two small on the right",
-        "big_right": "One large Tile on the right, two small on the left",
-        "big_top": "One wide Tile on top, two small below",
-        "big_bottom": "One wide Tile at the bottom, two small above",
-        "single": "One Tile filling the screen"
-      }
     }
   }
 }

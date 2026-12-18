@@ -490,6 +490,24 @@ Install **integration 0.26.1** (0.26.0 had no arrow-key route to Clear) (copy `c
 - [x] **Phone:** the grid opens, fits the screen and can be tapped; the Nickname box stays usable beside the two swatches.
 - [x] Record anything odd (a grid cut off at the screen edge, an icon that draws in the Editor but not on the Panel, or the reverse).
 
+## Ticket 36 checklist (Touch Panel Editor: Dashboard management; integration 0.27.0, firmware 0.26.5)
+
+Install **integration 0.27.0** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.27.0`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone. Have at least two Dashboards besides Home, with some Tiles that have a Nickname, colour and icon.
+
+- [ ] **Card:** above the Tiles each Dashboard has a `Dashboard` card with Name, Layout and Room, and `Save details`, `Move up`, `Move down` and `Remove…` buttons. Home has no Room box (it says why), no `Remove…`, and no `Move up` or `Move down`.
+- [ ] **Rename:** change the name and `Save details`: the tab and the Panel's Dashboard bar show the new name; the Tiles are as before.
+- [ ] **Blank name:** clear the name and `Save details`: `Give the Dashboard a name.` shows under the box and nothing changes.
+- [ ] **Room:** choose a Room (your Home Assistant areas) and `Save details`; carry the Panel to that Room (or change the Room sensor) and the Dashboard shows after 5 s without touch. Choose `No Room` and save: the link is gone.
+- [ ] **Layout:** change a Dashboard with four Tiles set to `Two Tiles stacked` and `Save details`: the Panel shows the new Layout with Tiles 1 and 2 keeping their entity, Nickname, colour and icon. Change back to four Tiles: Tiles 3 and 4 come back empty (`Not set`).
+- [ ] **Unsaved Tile edits:** type a Nickname without saving, then change the Layout: the page asks before discarding the unsaved Tile edits; Cancel keeps everything.
+- [ ] **Reorder:** `Move down` on a Dashboard that is not last, and `Move up`: the tab order and the Panel's Dashboard bar (swipe order) follow. `Move up` is disabled for the Dashboard right after Home, `Move down` for the last one.
+- [ ] **Add:** `+ Add` opens a form with a name (Dashboard N), Layout and Room; `Add` creates it with every Tile `Not set`, selects it, and you can set its Tiles and Save. With 8 Dashboards the `+ Add` tab is gone.
+- [ ] **Remove:** `Remove…` asks `Remove <name> and its Tiles?`; `Cancel` keeps it; `Remove` deletes it and the Panel's Dashboard bar drops it.
+- [ ] **Other Dashboards keep their edits:** with unsaved Tile edits on Dashboard B, rename or move Dashboard A: B still shows its edits and the unsaved dot.
+- [ ] **Configure:** Settings, Devices, ESP Touch Panel, Configure: the menu has only Weather, Room source and Voice list; saving one of them keeps the Dashboards.
+- [ ] **Phone:** the card, its buttons and the add form fit the screen and can be tapped.
+- [ ] Record anything odd (a button in the wrong state, an error shown against the wrong box, a tab order that does not match the Panel).
+
 ## Running the automated tests
 
 ```bash

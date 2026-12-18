@@ -12,6 +12,20 @@ const MESSAGES = {
   no_tiles: () => "Set at least one Tile (or make one the Timer tile).",
   wrong_tile_count: () => "The number of Tiles does not match the Layout.",
   unknown_dashboard: () => "This Dashboard no longer exists. Reload the page.",
+  name_required: () => "Give the Dashboard a name.",
+  unknown_layout: () => "That Layout does not exist.",
+  unknown_room: () => "That Room does not exist.",
+  too_many_dashboards: (c) => `There can be at most ${c.max_dashboards} Dashboards.`,
+  home_cannot_be_removed: () => "Home cannot be removed.",
+  home_stays_first: () => "Home stays first and nothing goes before it.",
+  already_last: () => "It is already last.",
+};
+
+const LAYOUT_NAMES = {
+  four: "Four Tiles (2 × 2)", side_by_side: "Two Tiles side by side", stacked: "Two Tiles stacked",
+  big_left: "One large Tile on the left, two small on the right", big_right: "One large Tile on the right, two small on the left",
+  big_top: "One wide Tile on top, two small below", big_bottom: "One wide Tile at the bottom, two small above",
+  single: "One Tile filling the screen",
 };
 
 const STYLE = `
@@ -61,6 +75,15 @@ const STYLE = `
                 background: var(--primary-color); color: var(--text-primary-color, #fff); }
   button.save[disabled] { opacity: .5; cursor: default; }
   .muted { color: var(--secondary-text-color); }
+  .tabs button.add { border-style: dashed; }
+  .details { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 700px) { .details { grid-template-columns: 1fr 1fr 1fr; } }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .actions button, button.plain { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--divider-color); background: transparent;
+                                  color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+  .actions button[disabled] { opacity: .4; cursor: default; }
+  button.danger { border-color: var(--error-color, #db4437); color: var(--error-color, #db4437); }
+  button.danger.confirm { background: var(--error-color, #db4437); color: #fff; }
 `;
 
 class EspTouchPanelEditor extends HTMLElement {
@@ -74,6 +97,10 @@ class EspTouchPanelEditor extends HTMLElement {
     this._notice = {}; // per Dashboard index: "Saved" cue
     this._selected = 0;
     this._loading = false;
+    this._details = []; // per Dashboard: {name, layout, room} as being edited
+    this._detailErrors = {}; // per Dashboard index: {field: code}
+    this._confirmRemove = null; // index of the Dashboard whose removal is waiting for a confirm
+    this._adding = null; // {name, layout, room, errors} while the add form is open
   }
 
   set hass(hass) {
@@ -120,10 +147,57 @@ class EspTouchPanelEditor extends HTMLElement {
       timer_tile: d.timer_tile,
     }));
     this._saved = this._drafts.map((d) => this._snapshot(d));
+    this._details = this._data.dashboards.map((d) => this._detailsOf(d));
     this._errors = {};
     this._notice = {};
+    this._detailErrors = {};
+    this._confirmRemove = null;
     this._selected = Math.min(this._selected, this._drafts.length - 1);
     this._loading = false;
+    this._render();
+  }
+
+  _detailsOf(d) { return { name: d.name, layout: d.layout, room: d.room || "" }; }
+
+  // Take the Dashboards as the integration now stores them after an add, move, remove or change of details.
+  // `from(j)` says which old Dashboard the new one at j is (so its unsaved Tile edits are kept), or null for none.
+  async _refresh(from, selected) {
+    const data = await this._hass.callWS({ type: "esp_touch_panel/editor/get", entry_id: this._data.entry_id });
+    const old = { drafts: this._drafts, saved: this._saved, errors: this._errors, notice: this._notice };
+    this._data = data;
+    this._drafts = []; this._saved = []; this._errors = {}; this._notice = {}; this._detailErrors = {};
+    data.dashboards.forEach((d, j) => {
+      const k = from(j);
+      if (k != null && old.drafts[k]) {
+        this._drafts[j] = old.drafts[k]; this._saved[j] = old.saved[k];
+        this._errors[j] = old.errors[k]; this._notice[j] = old.notice[k];
+      } else {
+        this._drafts[j] = { tiles: d.tiles.map((t) => ({ ...t })), timer_tile: d.timer_tile };
+        this._saved[j] = this._snapshot(this._drafts[j]);
+      }
+    });
+    this._details = data.dashboards.map((d) => this._detailsOf(d));
+    this._confirmRemove = null;
+    this._selected = Math.max(0, Math.min(selected, data.dashboards.length - 1));
+  }
+
+  // One Dashboard command; on success reload, on a refusal show its errors against the field.
+  async _manage(command, fields, { errorsFor, from, selected, done }) {
+    let result;
+    try {
+      result = await this._hass.callWS({ type: `esp_touch_panel/editor/${command}`, entry_id: this._data.entry_id, ...fields });
+    } catch (e) {
+      errorsFor({ base: e.message || String(e) });
+      this._render();
+      return;
+    }
+    if (!result.saved) {
+      errorsFor(result.errors);
+      this._render();
+      return;
+    }
+    try { await this._refresh(from(result), selected(result)); } catch (e) { this._loadError = e.message || String(e); }
+    if (done) done(result);
     this._render();
   }
 
@@ -179,7 +253,9 @@ class EspTouchPanelEditor extends HTMLElement {
       return;
     }
     this._pickers = [];
-    main.append(this._tabs(), this._dashboard(this._selected));
+    main.append(this._tabs());
+    if (this._adding) main.append(this._addCard());
+    main.append(this._detailsCard(this._selected), this._dashboard(this._selected));
   }
 
   _tabs() {
@@ -188,7 +264,111 @@ class EspTouchPanelEditor extends HTMLElement {
         this._el("button", {
           role: "tab", "aria-selected": String(i === this._selected),
           onclick: () => { this._selected = i; this._render(); },
-        }, d.name, this._dirty(i) ? this._el("span", { class: "dot", title: "Unsaved changes", textContent: " ●" }) : null)));
+        }, d.name, this._dirty(i) ? this._el("span", { class: "dot", title: "Unsaved changes", textContent: " ●" }) : null))
+      .concat(this._data.dashboards.length < this._data.choices.max_dashboards
+        ? [this._el("button", { class: "add", title: "Add a Dashboard", textContent: "+ Add",
+            onclick: () => { this._adding = this._adding ? null : { name: `Dashboard ${this._data.dashboards.length + 1}`, layout: "four", room: "", errors: {} }; this._render(); } })]
+        : []));
+  }
+
+  _select(options, value, onchange) {
+    const select = this._el("select", { onchange: (e) => onchange(e.target.value) }, options.map(([v, label]) => this._el("option", { value: v, textContent: label })));
+    select.value = value;
+    return select;
+  }
+
+  _layoutOptions() { return Object.keys(this._data.choices.layouts).map((n) => [n, LAYOUT_NAMES[n] || n]); }
+  _roomOptions() { return [["", "No Room"], ...this._data.choices.rooms.map((r) => [r.id, r.name])]; }
+
+  _addCard() {
+    const form = this._adding;
+    const field = (name, label, control) => this._el("label", { class: form.errors[name] ? "invalid" : "" }, label, control,
+      form.errors[name] ? this._el("span", { class: "error", textContent: this._message(form.errors[name]) }) : null);
+    const name = this._el("input", { type: "text", value: form.name, maxLength: 255, oninput: (e) => { form.name = e.target.value; } });
+    return this._el("div", { class: "card" }, this._el("h2", { textContent: "Add a Dashboard" }),
+      this._el("div", { class: "details" },
+        field("name", "Name", name),
+        field("layout", "Layout", this._select(this._layoutOptions(), form.layout, (v) => { form.layout = v; })),
+        field("room", "Room", this._select(this._roomOptions(), form.room, (v) => { form.room = v; }))),
+      this._el("div", { class: "actions" },
+        this._el("button", { class: "save", textContent: "Add", onclick: () => this._manage("add_dashboard",
+          { name: form.name, layout: form.layout, room: form.room || null }, {
+            errorsFor: (errors) => { form.errors = errors; },
+            from: (r) => (j) => (j < this._data.dashboards.length ? j : null),
+            selected: (r) => r.index,
+            done: () => { this._adding = null; },
+          }) }),
+        this._el("button", { class: "plain", textContent: "Cancel", onclick: () => { this._adding = null; this._render(); } }),
+        form.errors.base ? this._el("span", { class: "error", textContent: this._message(form.errors.base) }) : null));
+  }
+
+  // Name, Layout and Room of a Dashboard, its place in the order and its removal. These apply at once (their own Save);
+  // the Tiles below have theirs.
+  _detailsCard(i) {
+    const info = this._data.dashboards[i];
+    const form = this._details[i];
+    const errors = this._detailErrors[i] || {};
+    const home = i === 0;
+    const last = i === this._data.dashboards.length - 1;
+    const changed = form.name.trim() !== info.name || form.layout !== info.layout || (!home && form.room !== (info.room || ""));
+    const field = (name, label, control) => this._el("label", { class: errors[name] ? "invalid" : "" }, label, control,
+      errors[name] ? this._el("span", { class: "error", textContent: this._message(errors[name]) }) : null);
+    const name = this._el("input", { type: "text", value: form.name, maxLength: 255,
+      oninput: (e) => { form.name = e.target.value; this._detailsChanged(i, false); } });
+    const apply = () => {
+      const fields = { index: i };
+      if (form.name.trim() !== info.name) fields.name = form.name;
+      const layoutChanged = form.layout !== info.layout;
+      if (layoutChanged) fields.layout = form.layout;
+      if (!home && form.room !== (info.room || "")) fields.room = form.room || null;
+      if (layoutChanged && this._dirty(i) && !window.confirm("This Dashboard has unsaved Tile changes. Changing its Layout discards them. Continue?")) return;
+      this._manage("update_dashboard", fields, {
+        errorsFor: (e) => { this._detailErrors[i] = e; },
+        from: () => (j) => (j === i && layoutChanged ? null : j),
+        selected: () => i,
+        done: () => { this._notice[i] = "Saved. The Panel now shows it."; },
+      });
+    };
+    const move = (direction) => () => this._manage("move_dashboard", { index: i, direction }, {
+      errorsFor: (e) => { this._detailErrors[i] = e; },
+      from: () => { const to = direction === "up" ? i - 1 : i + 1; return (j) => (j === i ? to : j === to ? i : j); },
+      selected: () => (direction === "up" ? i - 1 : i + 1),
+    });
+    const remove = () => this._manage("remove_dashboard", { index: i }, {
+      errorsFor: (e) => { this._detailErrors[i] = e; },
+      from: () => (j) => (j < i ? j : j + 1),
+      selected: () => i - 1,
+    });
+    const confirming = this._confirmRemove === i;
+    const room = home
+      ? this._el("span", { class: "muted", textContent: "Home has no Room: the Panel shows it when no Room is detected." })
+      : this._select(this._roomOptions(), form.room, (v) => { form.room = v; this._detailsChanged(i); });
+    const buttons = [
+      this._el("button", { class: "save", textContent: "Save details", disabled: !changed, onclick: apply }),
+      this._el("button", { type: "button", textContent: "Move up", disabled: i <= 1, onclick: move("up") }),
+      this._el("button", { type: "button", textContent: "Move down", disabled: home || last, onclick: move("down") }),
+    ];
+    if (!home && !confirming) buttons.push(this._el("button", { type: "button", class: "danger", textContent: "Remove…",
+      onclick: () => { this._confirmRemove = i; this._render(); } }));
+    if (confirming) buttons.push(
+      this._el("span", { textContent: `Remove ${info.name} and its Tiles?` }),
+      this._el("button", { type: "button", class: "danger confirm", textContent: "Remove", onclick: remove }),
+      this._el("button", { type: "button", textContent: "Cancel", onclick: () => { this._confirmRemove = null; this._render(); } }));
+    return this._el("div", { class: "card" }, this._el("h2", { textContent: "Dashboard" }),
+      this._el("div", { class: "details" }, field("name", "Name", name),
+        field("layout", "Layout", this._select(this._layoutOptions(), form.layout, (v) => { form.layout = v; this._detailsChanged(i); })),
+        field("room", "Room", room)),
+      this._el("div", { class: "actions" }, buttons, errors.base ? this._el("span", { class: "error", textContent: this._message(errors.base) }) : null));
+  }
+
+  // A details field changed: a select redraws (Save details follows what differs); typing a name only refreshes the button,
+  // as a redraw would drop the focus.
+  _detailsChanged(i, redraw = true) {
+    if (redraw) { this._render(); return; }
+    const info = this._data.dashboards[i];
+    const button = this.shadowRoot.querySelector(".actions button.save");
+    if (button) button.disabled = this._details[i].name.trim() === info.name
+      && this._details[i].layout === info.layout && (i === 0 || this._details[i].room === (info.room || ""));
   }
 
   _dashboard(i) {

@@ -136,7 +136,7 @@ async def test_an_alias_list_the_owner_already_made_is_not_duplicated_or_changed
     assert aliases(hass, shopping) == {"List", "groceries"}
 
 
-async def test_saving_the_voice_list_keeps_dashboards_and_weather_and_vice_versa(hass):
+async def test_saving_the_voice_list_keeps_dashboards_and_weather_and_vice_versa(hass, hass_ws_client):
     shopping = add_todo(hass, "shopping")
     hass.states.async_set("weather.home", "sunny")
     dashboards = [{"name": "Home", "layout": "four", "tiles": [None] * 4}]
@@ -153,10 +153,9 @@ async def test_saving_the_voice_list_keeps_dashboards_and_weather_and_vice_versa
     await hass.async_block_till_done()
     assert entry.options["voice_list"] == shopping
 
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "edit_dashboard"})
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"dashboard": "0"})
-    await hass.config_entries.options.async_configure(result["flow_id"], {"name": "Main", "layout": "four"})
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "esp_touch_panel/editor/update_dashboard", "index": 0, "name": "Main"})
+    assert (await client.receive_json())["success"]
     await hass.async_block_till_done()
     assert entry.options["voice_list"] == shopping
     assert entry.options["weather"] == "weather.home"

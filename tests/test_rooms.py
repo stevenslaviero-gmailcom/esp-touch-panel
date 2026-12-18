@@ -294,25 +294,8 @@ async def _submit(hass, result, data):
     return await hass.config_entries.options.async_configure(result["flow_id"], data)
 
 
-async def test_owner_links_a_dashboard_to_a_room(hass, fake_panel):
-    entry = await setup_panel(hass, None, with_source=False)
-    garage = ar.async_get(hass).async_create("Garage")
-    await fake_panel.connect()
-
-    result = await _step(hass, await _menu(hass, entry), "add_dashboard")
-    result = await _submit(hass, result, {"name": "Garage", "layout": "single", "room": garage.id})
-
-    assert result["type"] == "create_entry"
-    assert entry.options["dashboards"][-1]["room"] == garage.id
 
 
-async def test_home_cannot_be_linked_to_a_room(hass):
-    entry = await setup_panel(hass, None, with_source=False)
-
-    result = await _step(hass, await _menu(hass, entry), "edit_dashboard")
-    result = await _submit(hass, result, {"dashboard": "0"})
-
-    assert "room" not in result["data_schema"].schema
 
 
 async def test_owner_chooses_the_room_source_and_can_clear_it(hass, fake_panel):

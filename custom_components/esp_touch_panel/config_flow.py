@@ -1,4 +1,4 @@
-"""Config flow: add a Panel by its ESPHome node name. Options flow: Dashboards and settings (Tiles are edited in the Touch Panel Editor)."""
+"""Config flow: add a Panel by its ESPHome node name. Options flow: the settings (Dashboards and Tiles are edited in the Touch Panel Editor)."""
 
 from __future__ import annotations
 
@@ -18,9 +18,7 @@ from .const import (
     CONF_LAYOUT,
     CONF_NAME,
     CONF_PANEL_NAME,
-    CONF_ROOM,
     CONF_ROOM_ENTITY,
-    CONF_TILE_OPTIONS,
     CONF_TILES,
     CONF_VOICE_LIST,
     CONF_WEATHER,
@@ -30,8 +28,6 @@ from .const import (
 )
 from .layout import (
     DEFAULT_LAYOUT,
-    MAX_DASHBOARDS,
-    PRESETS,
     dashboards_from_entry,
 )
 from .voice_list import async_find_voice_list_clash
@@ -64,20 +60,14 @@ class EspTouchPanelConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class EspTouchPanelOptionsFlow(OptionsFlow):
-    """Manage Dashboards: add, edit (rename, Layout, Room), remove, reorder; set the weather.
+    """The settings for the whole home: the weather entity, the Room source and the Voice list.
 
-    A Dashboard's Tiles are edited in the Touch Panel Editor (ADR 0008), not here.
-
-    Home is always the first Dashboard: it cannot be removed or moved, and nothing goes before it.
-    Each Configure session makes one change and saves the whole Dashboard list.
+    Dashboards and their Tiles are edited in the Touch Panel Editor (ADR 0008), not here. Each Configure session makes
+    one change and saves the Dashboards as they are stored.
     """
 
     def __init__(self) -> None:
         self._dashboards: list[dict[str, Any]] | None = None
-        self._editing: int | None = None  # index being edited; None while adding
-        self._name = ""
-        self._layout = DEFAULT_LAYOUT
-        self._room: str | None = None  # the area the Dashboard being added or edited is linked to
 
     @property
     def dashboards(self) -> list[dict[str, Any]]:
@@ -95,28 +85,8 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                 data[key] = value
         return self.async_create_entry(data=data)
 
-    def _choices(self, first: int = 0) -> selector.SelectSelector:
-        """Dashboards by index (as text), from `first`: Home (0) is left out where it is protected."""
-        return selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=[
-                    {"value": str(i), "label": d[CONF_NAME]}
-                    for i, d in enumerate(self.dashboards)
-                    if i >= first
-                ],
-                mode=selector.SelectSelectorMode.DROPDOWN,
-            )
-        )
-
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> Any:
-        options = []
-        if len(self.dashboards) < MAX_DASHBOARDS:
-            options.append("add_dashboard")
-        options.append("edit_dashboard")
-        if len(self.dashboards) > 1:
-            options += ["remove_dashboard", "move_dashboard"]
-        options += ["weather", "room_source", "voice_list"]
-        return self.async_show_menu(step_id="init", menu_options=options)
+        return self.async_show_menu(step_id="init", menu_options=["weather", "room_source", "voice_list"])
 
     async def async_step_weather(self, user_input: dict[str, Any] | None = None) -> Any:
         if user_input is not None:
@@ -176,114 +146,5 @@ class EspTouchPanelOptionsFlow(OptionsFlow):
                     }
                 ),
                 {CONF_VOICE_LIST: chosen or self.config_entry.options.get(CONF_VOICE_LIST)},
-            ),
-        )
-
-    async def async_step_add_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
-        self._editing = None
-        self._name = f"Dashboard {len(self.dashboards) + 1}"
-        self._layout = DEFAULT_LAYOUT
-        self._room = None
-        return await self.async_step_dashboard()
-
-    async def async_step_edit_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
-        if user_input is not None:
-            self._editing = int(user_input["dashboard"])
-            self._name = self.dashboards[self._editing][CONF_NAME]
-            self._layout = self.dashboards[self._editing][CONF_LAYOUT]
-            self._room = self.dashboards[self._editing].get(CONF_ROOM)
-            return await self.async_step_dashboard()
-        return self.async_show_form(
-            step_id="edit_dashboard",
-            data_schema=vol.Schema({vol.Required("dashboard"): self._choices()}),
-        )
-
-    async def async_step_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
-        """Name, Layout and Room of the Dashboard being added or edited. Home has no Room: it is the fallback."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            if not user_input[CONF_NAME].strip():
-                errors["base"] = "name_required"
-            else:
-                self._name = user_input[CONF_NAME].strip()
-                self._layout = user_input[CONF_LAYOUT]
-                self._room = None if self._editing == 0 else (user_input.get(CONF_ROOM) or None)
-                return self._save_dashboard()
-        schema = {
-            vol.Required(CONF_NAME, default=self._name): str,
-            vol.Required(CONF_LAYOUT, default=self._layout): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=list(PRESETS),
-                    translation_key="layout",
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-        }
-        if self._editing != 0:
-            schema[vol.Optional(CONF_ROOM)] = selector.AreaSelector()
-        return self.async_show_form(
-            step_id="dashboard",
-            errors=errors,
-            data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), {CONF_ROOM: self._room}),
-        )
-
-    def _save_dashboard(self) -> Any:
-        """Save the name, Layout and Room of the Dashboard being added or edited.
-
-        Its Tiles are edited in the Touch Panel Editor (ADR 0008): an edited Dashboard keeps the Tiles that fit the
-        new Layout with their Nickname, colour and icon; an added one starts with no Tile set.
-        """
-        count = len(PRESETS[self._layout])
-        if self._editing is None:
-            dashboard: dict[str, Any] = {CONF_NAME: self._name, CONF_LAYOUT: self._layout, CONF_TILES: [None] * count}
-        else:
-            current = self.dashboards[self._editing]
-            dashboard = {**current, CONF_NAME: self._name, CONF_LAYOUT: self._layout}
-            dashboard[CONF_TILES] = (list(current[CONF_TILES]) + [None] * count)[:count]
-            if CONF_TILE_OPTIONS in current:
-                options = (list(current[CONF_TILE_OPTIONS]) + [None] * count)[:count]
-                options = [o if tile else None for o, tile in zip(options, dashboard[CONF_TILES])]
-                if any(options):
-                    dashboard[CONF_TILE_OPTIONS] = options
-                else:
-                    del dashboard[CONF_TILE_OPTIONS]
-        dashboard.pop(CONF_ROOM, None)
-        if self._room:
-            dashboard[CONF_ROOM] = self._room
-        updated = list(self.dashboards)
-        if self._editing is None:
-            updated.append(dashboard)
-        else:
-            updated[self._editing] = dashboard
-        self._dashboards = updated
-        return self._save()
-
-    async def async_step_remove_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
-        if user_input is not None:
-            del self.dashboards[int(user_input["dashboard"])]
-            return self._save()
-        return self.async_show_form(
-            step_id="remove_dashboard",
-            data_schema=vol.Schema({vol.Required("dashboard"): self._choices(first=1)}),
-        )
-
-    async def async_step_move_dashboard(self, user_input: dict[str, Any] | None = None) -> Any:
-        """Move a Dashboard to a position (1-based). Home is position 1 and stays there."""
-        if user_input is not None:
-            moved = self.dashboards.pop(int(user_input["dashboard"]))
-            self.dashboards.insert(int(user_input["position"]) - 1, moved)
-            return self._save()
-        positions = [str(p) for p in range(2, len(self.dashboards) + 1)]
-        return self.async_show_form(
-            step_id="move_dashboard",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("dashboard"): self._choices(first=1),
-                    vol.Required("position"): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=positions, mode=selector.SelectSelectorMode.DROPDOWN
-                        )
-                    ),
-                }
             ),
         )

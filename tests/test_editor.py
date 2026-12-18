@@ -377,18 +377,6 @@ async def test_the_options_flow_has_no_tiles_step(hass):
     assert not hasattr(EspTouchPanelOptionsFlow, "async_step_tiles")
 
 
-async def test_renaming_a_dashboard_in_the_options_flow_keeps_its_tiles(hass):
-    options = [{"nickname": "Ceiling", "colour": "teal"}, None, None, None]
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, BULB, None], tile_options=options)])
-    flow = hass.config_entries.options
-
-    result = await flow.async_init(entry.entry_id)
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "edit_dashboard"})
-    result = await flow.async_configure(result["flow_id"], {"dashboard": "0"})
-    result = await flow.async_configure(result["flow_id"], {"name": "Main", "layout": "four"})
-
-    assert result["type"] == "create_entry"
-    assert entry.options["dashboards"][0] == dash(tiles=[LAMP, None, BULB, None], tile_options=options, name="Main")
 
 
 # --- What a save keeps ------------------------------------------------------------------------------------------------
@@ -433,37 +421,20 @@ async def test_a_timer_tile_is_all_a_dashboard_needs(hass, hass_ws_client):
     assert stored_tiles(entry) == [None, None, None, TIMER_TILE]
 
 
-# --- The options flow's Dashboard step keeps Tiles ---------------------------------------------------------------------
+# --- Dashboards added in the Editor -------------------------------------------------------------------------------------
 
 
-async def test_changing_the_layout_in_the_options_flow_keeps_customisation_of_tiles_that_remain_and_drops_the_rest(hass):
-    options = [{"nickname": "A", "colour": "red"}, {"icon": "lamp"}, {"nickname": "C"}, None]
-    entry = await setup_panel(hass, [dash(tiles=[LAMP, BULB, LAMP, None], tile_options=options)])
-    flow = hass.config_entries.options
-
-    async def change_layout(layout):
-        result = await flow.async_init(entry.entry_id)
-        result = await flow.async_configure(result["flow_id"], {"next_step_id": "edit_dashboard"})
-        result = await flow.async_configure(result["flow_id"], {"dashboard": "0"})
-        await flow.async_configure(result["flow_id"], {"name": "Home", "layout": layout})
-
-    await change_layout("stacked")
-    assert stored_tiles(entry) == [LAMP, BULB]
-    assert stored_options(entry) == options[:2]
-
-    await change_layout("four")  # growing back does not bring Tile 3 back
-    assert stored_tiles(entry) == [LAMP, BULB, None, None]
-    assert stored_options(entry) == options[:2] + [None, None]
 
 
-async def test_a_dashboard_added_in_the_options_flow_has_no_tile_set_until_the_editor_sets_one(hass, hass_ws_client):
+
+
+async def test_a_dashboard_added_in_the_editor_has_no_tile_set_until_a_save_sets_one(hass, hass_ws_client):
     entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None])])
-    flow = hass.config_entries.options
-    result = await flow.async_init(entry.entry_id)
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "add_dashboard"})
-    await flow.async_configure(result["flow_id"], {"name": "Kitchen", "layout": "stacked"})
-    assert stored_tiles(entry, 1) == [None, None]
     client = await hass_ws_client(hass)
+    reply = await call(client, f"{DOMAIN}/editor/add_dashboard", name="Kitchen", layout="stacked")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert reply["result"]["index"] == 1
+    assert stored_tiles(entry, 1) == [None, None]
 
     result = await save(hass, client, entry, [tile(BULB, nickname="Bulb"), tile()], index=1)
 

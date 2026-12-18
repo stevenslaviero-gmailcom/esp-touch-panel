@@ -16,12 +16,15 @@ import voluptuous as vol
 from homeassistant.components import panel_custom, websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import area_registry as ar
 
 from .colours import COLOUR_NAMES, TILE_COLOURS
 from .const import (
     CONF_COLOUR,
     CONF_DASHBOARDS,
     CONF_ICON,
+    CONF_LAYOUT,
+    CONF_NAME,
     CONF_NICKNAME,
     CONF_ROOM,
     CONF_TILE_OPTIONS,
@@ -31,6 +34,8 @@ from .const import (
 )
 from .icons import ICON_NAMES
 from .layout import (
+    DEFAULT_LAYOUT,
+    MAX_DASHBOARDS,
     NICKNAME_MAX,
     PRESETS,
     TILE_DOMAINS,
@@ -63,6 +68,8 @@ async def async_setup_editor(hass: HomeAssistant) -> None:
     """Register the websocket commands, and the sidebar page where Home Assistant's frontend is running."""
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_save_dashboard)
+    for command in (ws_add_dashboard, ws_update_dashboard, ws_move_dashboard, ws_remove_dashboard):
+        websocket_api.async_register_command(hass, command)
     if "frontend" not in hass.config.components or hass.http is None:
         _LOGGER.debug("No frontend: the Touch Panel Editor page is not registered")
         return
@@ -115,8 +122,13 @@ def _read_dashboard(dashboard: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _choices() -> dict[str, Any]:
+def _choices(hass: HomeAssistant) -> dict[str, Any]:
     return {
+        "rooms": sorted(
+            ({"id": area.id, "name": area.name} for area in ar.async_get(hass).async_list_areas()),
+            key=lambda room: room["name"].casefold(),
+        ),
+        "max_dashboards": MAX_DASHBOARDS,
         "nickname_max": NICKNAME_MAX,
         "colours": [
             {"name": name, "fill": f"#{fill:06x}", "text": f"#{text:06x}"} for name, fill, text in TILE_COLOURS
@@ -142,7 +154,7 @@ def ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg:
             "entry_id": entry.entry_id,
             "title": entry.title,
             "dashboards": [_read_dashboard(d) for d in dashboards],
-            "choices": _choices(),
+            "choices": _choices(hass),
         },
     )
 
@@ -220,4 +232,167 @@ async def ws_save_dashboard(hass: HomeAssistant, connection: websocket_api.Activ
     # Answer once the options are stored. The reload this triggers pushes to the Panel in a background task that
     # retries until the Panel acks, so waiting for it would hold the Editor's reply for as long as the Panel is slow.
     hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_DASHBOARDS: updated})
+    connection.send_result(msg["id"], {"saved": True, "errors": {}})
+
+
+# --- Dashboards: add, rename, Room, Layout, reorder, remove ---------------------------------------------------------
+# Each applies at once (the Dashboard list is not a draft) and answers {saved, errors} like save_dashboard. Home is
+# always the first Dashboard: it cannot be removed or moved, nothing goes before it, and it has no Room.
+
+
+def _store_dashboards(hass: HomeAssistant, entry: ConfigEntry, dashboards: list[dict[str, Any]]) -> None:
+    # Answer once the options are stored, as save_dashboard does: the reload pushes to the Panel in the background.
+    hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_DASHBOARDS: dashboards})
+
+
+def _refused(connection: websocket_api.ActiveConnection, msg: dict[str, Any], **errors: str) -> None:
+    connection.send_result(msg["id"], {"saved": False, "errors": errors})
+
+
+def _dashboard_entry(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]):
+    """The entry and its Dashboards, or None after answering that the Panel or the Dashboard is not there."""
+    if (entry := _entry(hass, msg.get("entry_id"))) is None:
+        connection.send_error(msg["id"], "not_found", "No Panel is set up")
+        return None
+    dashboards = dashboards_from_entry(entry.data, entry.options)
+    if "index" in msg and not 0 <= msg["index"] < len(dashboards):
+        _refused(connection, msg, base="unknown_dashboard")
+        return None
+    return entry, dashboards
+
+
+def _fit_dashboard(dashboard: dict[str, Any], layout: str) -> dict[str, Any]:
+    """The Dashboard in another Layout: Tiles that still exist keep their entity, Nickname, colour and icon."""
+    count = len(PRESETS[layout])
+    fitted = {**dashboard, CONF_LAYOUT: layout}
+    fitted[CONF_TILES] = (list(dashboard[CONF_TILES]) + [None] * count)[:count]
+    fitted.pop(CONF_TILE_OPTIONS, None)
+    if options := dashboard.get(CONF_TILE_OPTIONS):
+        options = (list(options) + [None] * count)[:count]
+        options = [o if tile else None for o, tile in zip(options, fitted[CONF_TILES])]
+        if any(options):
+            fitted[CONF_TILE_OPTIONS] = options
+    return fitted
+
+
+def _check_details(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, str]:
+    errors: dict[str, str] = {}
+    if "name" in msg and not (msg["name"] or "").strip():
+        errors["name"] = "name_required"
+    if "layout" in msg and msg["layout"] not in PRESETS:
+        errors["layout"] = "unknown_layout"
+    if msg.get("room") and ar.async_get(hass).async_get_area(msg["room"]) is None:
+        errors["room"] = "unknown_room"
+    return errors
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/editor/add_dashboard",
+        vol.Optional("entry_id"): str,
+        vol.Required("name"): str,
+        vol.Optional("layout", default=DEFAULT_LAYOUT): str,
+        vol.Optional("room"): vol.Any(str, None),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_add_dashboard(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add a Dashboard with no Tile set (its Tiles are set with save_dashboard)."""
+    if (found := _dashboard_entry(hass, connection, msg)) is None:
+        return
+    entry, dashboards = found
+    if errors := _check_details(hass, msg):
+        _refused(connection, msg, **errors)
+        return
+    if len(dashboards) >= MAX_DASHBOARDS:
+        _refused(connection, msg, base="too_many_dashboards")
+        return
+    layout = msg["layout"]
+    dashboard: dict[str, Any] = {CONF_NAME: msg["name"].strip(), CONF_LAYOUT: layout, CONF_TILES: [None] * len(PRESETS[layout])}
+    if msg.get("room"):
+        dashboard[CONF_ROOM] = msg["room"]
+    _store_dashboards(hass, entry, [*dashboards, dashboard])
+    connection.send_result(msg["id"], {"saved": True, "errors": {}, "index": len(dashboards)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/editor/update_dashboard",
+        vol.Optional("entry_id"): str,
+        vol.Required("index"): int,
+        vol.Optional("name"): str,
+        vol.Optional("layout"): str,
+        vol.Optional("room"): vol.Any(str, None),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_update_dashboard(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Rename a Dashboard, set or clear its Room, or change its Layout; what is not sent is kept."""
+    if (found := _dashboard_entry(hass, connection, msg)) is None:
+        return
+    entry, dashboards = found
+    if errors := _check_details(hass, msg):
+        _refused(connection, msg, **errors)
+        return
+    index = msg["index"]
+    dashboard = {**dashboards[index]}
+    if "layout" in msg:
+        dashboard = _fit_dashboard(dashboard, msg["layout"])
+    if "name" in msg:
+        dashboard[CONF_NAME] = msg["name"].strip()
+    if "room" in msg:
+        dashboard.pop(CONF_ROOM, None)
+        if msg["room"] and index != 0:  # Home is where the Panel falls back to: it has no Room
+            dashboard[CONF_ROOM] = msg["room"]
+    updated = list(dashboards)
+    updated[index] = dashboard
+    _store_dashboards(hass, entry, updated)
+    connection.send_result(msg["id"], {"saved": True, "errors": {}})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/editor/move_dashboard",
+        vol.Optional("entry_id"): str,
+        vol.Required("index"): int,
+        vol.Required("direction"): vol.In(["up", "down"]),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_move_dashboard(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Move a Dashboard one place up or down. Home stays first and nothing goes before it."""
+    if (found := _dashboard_entry(hass, connection, msg)) is None:
+        return
+    entry, dashboards = found
+    index = msg["index"]
+    target = index - 1 if msg["direction"] == "up" else index + 1
+    if index == 0 or target < 1:
+        _refused(connection, msg, base="home_stays_first")
+        return
+    if target >= len(dashboards):
+        _refused(connection, msg, base="already_last")
+        return
+    updated = list(dashboards)
+    updated[index], updated[target] = updated[target], updated[index]
+    _store_dashboards(hass, entry, updated)
+    connection.send_result(msg["id"], {"saved": True, "errors": {}})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/editor/remove_dashboard", vol.Optional("entry_id"): str, vol.Required("index"): int}
+)
+@websocket_api.require_admin
+@callback
+def ws_remove_dashboard(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Remove a Dashboard. Home cannot be removed. (Asking the owner to confirm is the page's step.)"""
+    if (found := _dashboard_entry(hass, connection, msg)) is None:
+        return
+    entry, dashboards = found
+    if msg["index"] == 0:
+        _refused(connection, msg, base="home_cannot_be_removed")
+        return
+    _store_dashboards(hass, entry, [d for i, d in enumerate(dashboards) if i != msg["index"]])
     connection.send_result(msg["id"], {"saved": True, "errors": {}})

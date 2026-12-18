@@ -189,92 +189,18 @@ async def _submit(hass, result, data):
     return await hass.config_entries.options.async_configure(result["flow_id"], data)
 
 
-async def test_owner_adds_a_dashboard(hass, fake_panel):
-    entry = await setup_panel(hass, THREE[:1])
-    await fake_panel.connect()
-
-    result = await _step(hass, await _menu(hass, entry), "add_dashboard")
-    result = await _submit(hass, result, {"name": "Garden", "layout": "stacked"})
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert result["type"] == "create_entry"
-    assert fake_panel.dashboards["names"] == ["Home", "Garden"]
-    assert entry.options["dashboards"][1]["tiles"] == [None, None]  # its Tiles are set in the Touch Panel Editor
-    assert [d["name"] for d in entry.options["dashboards"]] == ["Home", "Garden"]
 
 
-async def test_add_is_not_offered_once_there_are_eight(hass):
-    eight = [dash(f"D{i}", "single", [LAMPS[i]]) for i in range(8)]
-    entry = await setup_panel(hass, eight)
-
-    result = await _menu(hass, entry)
-
-    assert "add_dashboard" not in result["menu_options"]
-    assert "edit_dashboard" in result["menu_options"]
 
 
-async def test_owner_renames_and_edits_a_dashboard(hass, fake_panel):
-    entry = await setup_panel(hass, THREE)
-    await fake_panel.connect()
-
-    result = await _step(hass, await _menu(hass, entry), "edit_dashboard")
-    result = await _submit(hass, result, {"dashboard": "1"})
-    result = await _submit(hass, result, {"name": "Cooking", "layout": "single"})
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert fake_panel.dashboards["names"] == ["Home", "Cooking", "Bedroom"]
-    assert entry.options["dashboards"][1]["layout"] == "single"
-    assert entry.options["dashboards"][1]["tiles"] == [THREE[1]["tiles"][0]]  # Tile 1 stays
 
 
-async def test_a_blank_name_is_rejected(hass):
-    entry = await setup_panel(hass, THREE)
-
-    result = await _step(hass, await _menu(hass, entry), "add_dashboard")
-    result = await _submit(hass, result, {"name": "   ", "layout": "single"})
-
-    assert result["type"] == "form"
-    assert result["errors"] == {"base": "name_required"}
 
 
-async def test_owner_removes_a_dashboard_but_never_home(hass, fake_panel):
-    entry = await setup_panel(hass, THREE)
-    await fake_panel.connect()
-
-    result = await _step(hass, await _menu(hass, entry), "remove_dashboard")
-    with pytest.raises(InvalidData):
-        await _submit(hass, result, {"dashboard": "0"})  # Home is not a choice
-    result = await _submit(hass, result, {"dashboard": "1"})
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert result["type"] == "create_entry"
-    assert fake_panel.dashboards["names"] == ["Home", "Bedroom"]
 
 
-async def test_remove_and_reorder_are_not_offered_with_only_home(hass):
-    entry = await setup_panel(hass, THREE[:1])
-
-    options = (await _menu(hass, entry))["menu_options"]
-
-    assert "remove_dashboard" not in options
-    assert "move_dashboard" not in options
 
 
-async def test_owner_reorders_dashboards_and_home_stays_first(hass, fake_panel):
-    entry = await setup_panel(hass, THREE)
-    await fake_panel.connect()
-
-    result = await _step(hass, await _menu(hass, entry), "move_dashboard")
-    with pytest.raises(InvalidData):
-        await _submit(hass, result, {"dashboard": "0", "position": "2"})  # Home cannot move
-    with pytest.raises(InvalidData):
-        await _submit(hass, result, {"dashboard": "2", "position": "1"})  # nothing goes before Home
-    result = await _submit(hass, result, {"dashboard": "2", "position": "2"})
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert result["type"] == "create_entry"
-    assert fake_panel.dashboards["names"] == ["Home", "Bedroom", "Kitchen"]
-    assert [d["name"] for d in entry.options["dashboards"]] == ["Home", "Bedroom", "Kitchen"]
 
 
 async def test_dashboard_index_is_pushed_after_the_tiles_it_describes(hass, fake_panel):
