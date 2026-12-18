@@ -19,7 +19,17 @@ const MESSAGES = {
   home_cannot_be_removed: () => "Home cannot be removed.",
   home_stays_first: () => "Home stays first and nothing goes before it.",
   already_last: () => "It is already last.",
+  wrong_domain: () => "That is not the right kind of entity for this setting.",
+  alias_taken: (c, entity) => `${entity} already has the name "list" and the integration did not add it. Remove that name from it first.`,
+  other_panel: (c, entity) => `Another Panel already uses ${entity} as its Voice list. There is one Voice list per home: clear it there first.`,
 };
+
+// The settings for the whole home: option key, label, help.
+const SETTINGS = [
+  ["weather", "Weather entity", "Shown in the Status bar."],
+  ["room_entity", "Room source", "The sensor that says which Room the Panel is in (the Area sensor Bermuda makes for the Panel's Bluetooth beacon). When the Room changes, the Panel shows the Dashboard linked to it after 5 seconds without touch. Leave empty to turn Room switching off."],
+  ["voice_list", "Voice list", "The to-do list that \"put milk on the list\" adds to. Home Assistant gives it the Assist name \"list\" and exposes it to Assist, keeping any names and settings it already has. Leave empty for none."],
+];
 
 const LAYOUT_NAMES = {
   four: "Four Tiles (2 × 2)", side_by_side: "Two Tiles side by side", stacked: "Two Tiles stacked",
@@ -34,7 +44,9 @@ const STYLE = `
   header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--app-header-background-color, var(--primary-color));
            color: var(--app-header-text-color, #fff); position: sticky; top: 0; z-index: 2; }
   header h1 { font-size: 20px; font-weight: 400; margin: 0; flex: 1; }
-  header button.menu { background: none; border: 0; color: inherit; font-size: 24px; cursor: pointer; }
+  header button.menu, header button.gear { background: none; border: 0; color: inherit; font-size: 24px; cursor: pointer; }
+  header button.gear[aria-pressed="true"] { background: rgba(255,255,255,.25); border-radius: 50%; }
+  .hint { font-size: 12px; color: var(--secondary-text-color); }
   main { max-width: 900px; margin: 0 auto; padding: 16px; }
   .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
   .tabs button { padding: 8px 14px; border-radius: 16px; border: 1px solid var(--divider-color); cursor: pointer;
@@ -101,6 +113,12 @@ class EspTouchPanelEditor extends HTMLElement {
     this._detailErrors = {}; // per Dashboard index: {field: code}
     this._confirmRemove = null; // index of the Dashboard whose removal is waiting for a confirm
     this._adding = null; // {name, layout, room, errors} while the add form is open
+    this._view = "dashboards"; // or "settings"
+    this._settings = {}; // the settings being edited
+    this._savedSettings = {}; // as last loaded or saved
+    this._settingsErrors = {}; // {key: code}, with `_settingsEntity` naming the entity in the way
+    this._settingsEntity = "";
+    this._settingsNotice = "";
   }
 
   set hass(hass) {
@@ -148,6 +166,8 @@ class EspTouchPanelEditor extends HTMLElement {
     }));
     this._saved = this._drafts.map((d) => this._snapshot(d));
     this._details = this._data.dashboards.map((d) => this._detailsOf(d));
+    this._settings = { ...this._data.settings };
+    this._savedSettings = { ...this._data.settings };
     this._errors = {};
     this._notice = {};
     this._detailErrors = {};
@@ -239,7 +259,9 @@ class EspTouchPanelEditor extends HTMLElement {
     const header = this._el("header", {},
       this._el("button", { class: "menu", title: "Menu", textContent: "☰",
         onclick: () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })) }),
-      this._el("h1", { textContent: "Touch Panel Editor" }));
+      this._el("h1", { textContent: "Touch Panel Editor" }),
+      this._el("button", { class: "gear", title: "Settings", "aria-label": "Settings", "aria-pressed": String(this._view === "settings"), textContent: "⚙",
+        onclick: () => { this._view = this._view === "settings" ? "dashboards" : "settings"; this._render(); } }));
     root.append(header);
     this._renderMenuButton();
     const main = this._el("main");
@@ -253,6 +275,7 @@ class EspTouchPanelEditor extends HTMLElement {
       return;
     }
     this._pickers = [];
+    if (this._view === "settings") { main.append(this._settingsView()); return; }
     main.append(this._tabs());
     if (this._adding) main.append(this._addCard());
     main.append(this._detailsCard(this._selected), this._dashboard(this._selected));
@@ -269,6 +292,60 @@ class EspTouchPanelEditor extends HTMLElement {
         ? [this._el("button", { class: "add", title: "Add a Dashboard", textContent: "+ Add",
             onclick: () => { this._adding = this._adding ? null : { name: `Dashboard ${this._data.dashboards.length + 1}`, layout: "four", room: "", errors: {} }; this._render(); } })]
         : []));
+  }
+
+  _settingsDirty() { return SETTINGS.some(([key]) => (this._settings[key] || null) !== (this._savedSettings[key] || null)); }
+
+  // Weather, Room source and Voice list: one Save for the three, errors shown against the field.
+  _settingsView() {
+    const domains = this._data.choices.settings_domains;
+    const dirty = this._settingsDirty();
+    const refresh = () => {
+      const save = this.shadowRoot.querySelector("button.save-settings");
+      if (save) save.disabled = !this._settingsDirty();
+      const cue = this.shadowRoot.querySelector(".settings-cue");
+      if (cue) cue.textContent = this._settingsDirty() ? "Unsaved changes" : "";
+      this._settingsNotice = "";
+    };
+    const cards = SETTINGS.map(([key, label, help]) => {
+      const code = this._settingsErrors[key];
+      const picker = this._entityControl({ entity: this._settings[key] }, { tile_domains: [domains[key]] },
+        (value) => { this._settings[key] = value || null; delete this._settingsErrors[key]; refresh(); });
+      return this._el("div", { class: "card" }, this._el("h2", { textContent: label }),
+        this._el("label", { class: code ? "invalid" : "" }, picker,
+          code ? this._el("span", { class: "error", textContent: MESSAGES[code] ? MESSAGES[code](this._data.choices, this._settingsEntity) : code }) : null),
+        this._el("p", { class: "hint", textContent: help }));
+    });
+    return this._el("div", {}, this._el("h2", { textContent: "Settings for the whole home" }), cards,
+      this._el("div", { class: "bar" },
+        this._el("button", { class: "save save-settings", textContent: "Save settings", disabled: !dirty, onclick: () => this._saveSettings() }),
+        this._el("span", { class: "cue settings-cue", textContent: dirty ? "Unsaved changes" : "" }),
+        !dirty && this._settingsNotice ? this._el("span", { class: "saved", textContent: this._settingsNotice }) : null,
+        this._settingsErrors.base ? this._el("span", { class: "error", textContent: this._settingsErrors.base }) : null,
+        this._el("button", { class: "plain", textContent: "Back to Dashboards",
+          onclick: () => { this._view = "dashboards"; this._render(); } })));
+  }
+
+  async _saveSettings() {
+    let result;
+    try {
+      result = await this._hass.callWS({ type: "esp_touch_panel/editor/save_settings", entry_id: this._data.entry_id,
+        ...Object.fromEntries(SETTINGS.map(([key]) => [key, this._settings[key] || null])) });
+    } catch (e) {
+      this._settingsErrors = { base: e.message || String(e) };
+      this._render();
+      return;
+    }
+    if (result.saved) {
+      this._settingsErrors = {};
+      this._savedSettings = { ...this._settings };
+      this._settingsNotice = "Saved.";
+    } else {
+      this._settingsErrors = result.errors;
+      this._settingsEntity = (result.details || {}).entity || "";
+      this._settingsNotice = "";
+    }
+    this._render();
   }
 
   _select(options, value, onchange) {

@@ -1,6 +1,6 @@
 # Voice list: "put milk on the list"
 
-The **Voice list** is the one to-do list that the spoken word "list" means. Choose it in Settings, Devices, ESP Touch Panel, Configure, `Voice list`. See ADR 0007 for why it works this way.
+The **Voice list** is the one to-do list that the spoken word "list" means. Choose it in the Touch Panel Editor (sidebar), gear button at the top right, `Voice list`. See ADR 0007 for why it works this way.
 
 ## Set up
 

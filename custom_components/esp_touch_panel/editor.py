@@ -27,8 +27,11 @@ from .const import (
     CONF_NAME,
     CONF_NICKNAME,
     CONF_ROOM,
+    CONF_ROOM_ENTITY,
     CONF_TILE_OPTIONS,
     CONF_TILES,
+    CONF_VOICE_LIST,
+    CONF_WEATHER,
     DOMAIN,
     TIMER_TILE,
 )
@@ -46,6 +49,7 @@ from .layout import (
     nickname_of,
     validate,
 )
+from .voice_list import async_find_voice_list_clash
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -53,6 +57,9 @@ PANEL_URL = "touch-panel-editor"
 PANEL_ELEMENT = "esp-touch-panel-editor"
 MODULE_URL = f"/{DOMAIN}_static/touch-panel-editor.js"
 FRONTEND_FILE = Path(__file__).parent / "frontend" / "touch-panel-editor.js"
+
+# The settings for the whole home, by option key: the entity domain each takes.
+SETTINGS = {CONF_WEATHER: "weather", CONF_ROOM_ENTITY: "sensor", CONF_VOICE_LIST: "todo"}
 
 TILE_FIELDS = vol.Schema(
     {
@@ -68,6 +75,7 @@ async def async_setup_editor(hass: HomeAssistant) -> None:
     """Register the websocket commands, and the sidebar page where Home Assistant's frontend is running."""
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_save_dashboard)
+    websocket_api.async_register_command(hass, ws_save_settings)
     for command in (ws_add_dashboard, ws_update_dashboard, ws_move_dashboard, ws_remove_dashboard):
         websocket_api.async_register_command(hass, command)
     if "frontend" not in hass.config.components or hass.http is None:
@@ -136,6 +144,7 @@ def _choices(hass: HomeAssistant) -> dict[str, Any]:
         "icons": [{"name": name, "icon": f"mdi:{name}"} for name in ICON_NAMES],
         "layouts": {name: len(rects) for name, rects in PRESETS.items()},
         "tile_domains": list(TILE_DOMAINS),
+        "settings_domains": SETTINGS,
     }
 
 
@@ -154,6 +163,7 @@ def ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg:
             "entry_id": entry.entry_id,
             "title": entry.title,
             "dashboards": [_read_dashboard(d) for d in dashboards],
+            "settings": {key: entry.options.get(key) for key in SETTINGS},
             "choices": _choices(hass),
         },
     )
@@ -396,3 +406,45 @@ def ws_remove_dashboard(hass: HomeAssistant, connection: websocket_api.ActiveCon
         return
     _store_dashboards(hass, entry, [d for i, d in enumerate(dashboards) if i != msg["index"]])
     connection.send_result(msg["id"], {"saved": True, "errors": {}})
+
+
+# --- Settings for the whole home: Weather, Room source, Voice list ------------------------------------------------------
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/editor/save_settings",
+        vol.Optional("entry_id"): str,
+        **{vol.Optional(key): vol.Any(str, None) for key in SETTINGS},
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_save_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Save the Weather entity, Room source and Voice list (what is not sent is kept; empty clears).
+
+    The Voice list keeps its refusals (ADR 0007): a clash answers with the error and the entity in the way, and
+    nothing is changed. The integration applies the alias and exposure when the saved options reload the entry.
+    """
+    if (entry := _entry(hass, msg.get("entry_id"))) is None:
+        connection.send_error(msg["id"], "not_found", "No Panel is set up")
+        return
+    chosen = {key: (msg[key] or "").strip() or None for key in SETTINGS if key in msg}
+    errors = {
+        key: "wrong_domain" for key, value in chosen.items() if value and value.split(".", 1)[0] != SETTINGS[key]
+    }
+    details: dict[str, str] = {}
+    if not errors and (voice_list := chosen.get(CONF_VOICE_LIST)):
+        if clash := await async_find_voice_list_clash(hass, entry, voice_list):
+            errors[CONF_VOICE_LIST], details["entity"] = clash
+    if errors:
+        connection.send_result(msg["id"], {"saved": False, "errors": errors, "details": details})
+        return
+    options = {**entry.options}
+    for key, value in chosen.items():
+        if value:
+            options[key] = value
+        else:
+            options.pop(key, None)
+    hass.config_entries.async_update_entry(entry, options=options)
+    connection.send_result(msg["id"], {"saved": True, "errors": {}, "details": {}})

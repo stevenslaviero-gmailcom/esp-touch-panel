@@ -79,20 +79,17 @@ async def test_weather_without_temperature_still_shows_condition(hass, fake_pane
     assert (status["condition"], status["temperature"]) == ("fog", "")
 
 
-async def test_options_flow_accepts_a_weather_entity(hass):
+async def test_the_editor_accepts_a_weather_entity(hass, hass_ws_client):
     hass.states.async_set(WEATHER, "sunny", {"temperature": 20})
     entry = await setup_panel(hass, weather=None)
+    client = await hass_ws_client(hass)
 
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"next_step_id": "weather"}
-    )
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"weather": WEATHER}
+    await client.send_json_auto_id(
+        {"type": "esp_touch_panel/editor/save_settings", "entry_id": entry.entry_id, "weather": WEATHER}
     )
 
-    assert result["type"] == "create_entry"
-    assert result["data"]["weather"] == WEATHER
+    assert (await client.receive_json())["result"]["saved"] is True
+    assert entry.options["weather"] == WEATHER
 
 
 async def test_panel_without_set_status_still_gets_layout_and_tiles(hass, fake_panel):

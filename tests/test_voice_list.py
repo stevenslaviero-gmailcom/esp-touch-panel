@@ -56,30 +56,26 @@ async def setup_panel(hass, options=None, panel="esp-touch-panel"):
     return entry
 
 
+_ws = {}
+
+
+@pytest.fixture(autouse=True)
+def _ws_client(hass_ws_client):
+    _ws["factory"] = hass_ws_client
+
+
 async def choose_voice_list(hass, entry, entity_id):
-    """Drive the options menu: Voice list, then the picker (None leaves it empty)."""
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert "voice_list" in result["menu_options"]
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "voice_list"})
-    assert result["step_id"] == "voice_list"
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"voice_list": entity_id} if entity_id else {}
+    """Save the Voice list in the Touch Panel Editor (None clears it). Answers as a flow would: an entry when saved, else
+    a form with the error and the entity named."""
+    client = await _ws["factory"](hass)
+    await client.send_json_auto_id(
+        {"type": "esp_touch_panel/editor/save_settings", "entry_id": entry.entry_id, "voice_list": entity_id}
     )
+    reply = (await client.receive_json())["result"]
     await hass.async_block_till_done()
-    return result
-
-
-async def test_picker_offers_only_to_do_entities_and_may_stay_empty(hass):
-    entry = await setup_panel(hass)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "voice_list"})
-
-    (selector,) = [v for k, v in result["data_schema"].schema.items() if k == "voice_list"]
-    assert selector.config["domain"] == ["todo"]
-    assert result["data_schema"]({}) == {}  # optional
-
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
-    assert result["type"] == "create_entry"
+    if reply["saved"]:
+        return {"type": "create_entry"}
+    return {"type": "form", "errors": reply["errors"], "description_placeholders": reply["details"]}
 
 
 async def test_choosing_a_list_adds_the_alias_and_exposure_keeping_existing_aliases(hass):
@@ -147,9 +143,11 @@ async def test_saving_the_voice_list_keeps_dashboards_and_weather_and_vice_versa
     assert entry.options["weather"] == "weather.home"
     assert entry.options["voice_list"] == shopping
 
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "weather"})
-    await hass.config_entries.options.async_configure(result["flow_id"], {"weather": "weather.home"})
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": "esp_touch_panel/editor/save_settings", "entry_id": entry.entry_id, "weather": "weather.home"}
+    )
+    assert (await client.receive_json())["success"]
     await hass.async_block_till_done()
     assert entry.options["voice_list"] == shopping
 

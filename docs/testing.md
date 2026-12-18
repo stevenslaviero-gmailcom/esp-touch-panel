@@ -508,6 +508,22 @@ Install **integration 0.27.0** (copy `custom_components/esp_touch_panel/` to `/c
 - [ ] **Phone:** the card, its buttons and the add form fit the screen and can be tapped.
 - [ ] Record anything odd (a button in the wrong state, an error shown against the wrong box, a tab order that does not match the Panel).
 
+## Ticket 37 checklist (Touch Panel Editor: settings for the whole home; integration 0.28.0, firmware 0.26.5)
+
+Install **integration 0.28.0** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.28.0`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone. Have a weather entity, the Room area sensor and two to-do lists.
+
+- [ ] **Gear:** the header has a gear button at the top right; it opens `Settings for the whole home` with Weather entity, Room source and Voice list, each with the entity picker showing what you had saved in Configure; the gear (or `Back to Dashboards`) returns to the Dashboards with their edits kept.
+- [ ] **Pickers:** each picker offers only its kind of entity (weather, sensor, to-do).
+- [ ] **Weather:** choose a weather entity and `Save settings`: the Panel's Status bar shows its condition and temperature. Clear it and save: they go.
+- [ ] **Room source:** choose the Room sensor and save; carry the Panel between Rooms and the Dashboard follows (ticket 12). Clear it and save: Room switching is off.
+- [ ] **Voice list:** choose the first to-do list and save: it has the Assist name `list` and is exposed (Settings, Voice assistants). Change to the second: only the second has them. Clear: the integration's alias and exposure are gone.
+- [ ] **Clash:** give another to-do list the alias `list` yourself, then choose a different list: the Voice list box shows `... already has the name "list" ...` naming that entity, and nothing changed.
+- [ ] **Cue:** changing a picker shows `Unsaved changes` and enables Save; after saving it shows `Saved.`.
+- [ ] **Dashboards kept:** after saving settings, the Dashboards and Tiles are as before.
+- [ ] **Configure:** Settings, Devices, ESP Touch Panel, Configure shows only a line pointing to the Touch Panel Editor; Submit changes nothing.
+- [ ] **Phone:** the gear, the pickers and Save fit the screen and can be tapped.
+- [ ] Record anything odd.
+
 ## Running the automated tests
 
 ```bash

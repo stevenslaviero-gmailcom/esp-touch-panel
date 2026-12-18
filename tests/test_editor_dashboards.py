@@ -347,13 +347,11 @@ async def test_the_editor_is_sent_the_rooms_and_the_limit_it_offers(hass, hass_w
 # --- The options flow --------------------------------------------------------------------------------------------
 
 
-async def test_configure_no_longer_offers_dashboard_steps_and_keeps_the_stored_dashboards(hass):
+async def test_configure_no_longer_offers_steps_and_keeps_the_stored_dashboards(hass):
     entry = await setup_panel(hass, THREE)
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
-
-    assert result["type"] == "menu"
-    assert result["menu_options"] == ["weather", "room_source", "voice_list"]
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "weather"})
+    assert result["type"] == "form"
     await hass.config_entries.options.async_configure(result["flow_id"], {})
+
     assert names(entry) == ["Home", "Kitchen", "Bedroom"]

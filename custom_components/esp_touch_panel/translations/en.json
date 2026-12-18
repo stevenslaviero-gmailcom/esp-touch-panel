@@ -16,38 +16,9 @@
   "options": {
     "step": {
       "init": {
-        "title": "Settings",
-        "description": "Dashboards and their Tiles are edited in the Touch Panel Editor in the sidebar. These are the settings for the whole home.",
-        "menu_options": {
-          "weather": "Weather entity for the Status bar",
-          "room_source": "Room source (which Room the Panel is in)",
-          "voice_list": "Voice list (the to-do list \"list\" means)"
-        }
-      },
-      "voice_list": {
-        "title": "Voice list",
-        "description": "The to-do list that \"put milk on the list\" adds to. Home Assistant gives it the Assist name \"list\" and exposes it to Assist, keeping any names and settings it already has. Leave empty for none.",
-        "data": {
-          "voice_list": "To-do list"
-        }
-      },
-      "weather": {
-        "title": "Weather",
-        "data": {
-          "weather": "Weather entity (shown in the Status bar)"
-        }
-      },
-      "room_source": {
-        "title": "Room source",
-        "description": "The sensor that says which Room the Panel is in: the Area sensor Bermuda makes for the Panel's Bluetooth beacon. When the Room changes, the Panel shows the Dashboard linked to it after 5 seconds without touch. Leave empty to turn Room switching off.",
-        "data": {
-          "room_entity": "Room sensor"
-        }
+        "title": "Touch Panel Editor",
+        "description": "Dashboards, Tiles and the settings for the whole home (Weather, Room source, Voice list) are edited in the Touch Panel Editor in the Home Assistant sidebar. Nothing is edited here."
       }
-    },
-    "error": {
-      "alias_taken": "{entity} already has the name \"list\" and the integration did not add it. Remove that name from it first.",
-      "other_panel": "Another Panel already uses {entity} as its Voice list. There is one Voice list per home: clear it there first."
     }
   }
 }

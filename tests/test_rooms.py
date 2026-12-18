@@ -277,39 +277,26 @@ def test_a_dashboards_room_survives_reading_the_options():
     assert dashboards[0].get("room") is None
 
 
-# --- options flow ------------------------------------------------------------
+# --- the Touch Panel Editor's settings ---------------------------------------------------------------------
 
 
-async def _menu(hass, entry):
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["type"] == "menu"
-    return result
-
-
-async def _step(hass, result, step):
-    return await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": step})
-
-
-async def _submit(hass, result, data):
-    return await hass.config_entries.options.async_configure(result["flow_id"], data)
-
-
-
-
-
-
-async def test_owner_chooses_the_room_source_and_can_clear_it(hass, fake_panel):
+async def test_owner_chooses_the_room_source_and_can_clear_it(hass, hass_ws_client, fake_panel):
     entry = await setup_panel(hass, "Kitchen", with_source=False)
     await fake_panel.connect()
     assert fake_panel.dashboards["current"] == 0
 
-    result = await _step(hass, await _menu(hass, entry), "room_source")
-    result = await _submit(hass, result, {"room_entity": ROOM_SENSOR})
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": "esp_touch_panel/editor/save_settings", "entry_id": entry.entry_id, "room_entity": ROOM_SENSOR}
+    )
+    assert (await client.receive_json())["result"]["saved"]
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert entry.options["room_entity"] == ROOM_SENSOR
     assert fake_panel.dashboards["current"] == 1
 
-    result = await _step(hass, await _menu(hass, entry), "room_source")
-    result = await _submit(hass, result, {})
+    await client.send_json_auto_id(
+        {"type": "esp_touch_panel/editor/save_settings", "entry_id": entry.entry_id, "room_entity": None}
+    )
+    assert (await client.receive_json())["result"]["saved"]
     assert "room_entity" not in entry.options

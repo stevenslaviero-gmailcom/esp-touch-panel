@@ -7,7 +7,7 @@ The Panel broadcasts an iBeacon; Bermuda in Home Assistant works out the Room fr
 1. **Two ESPHome Bluetooth proxies**, one in each Room to detect, each in its Home Assistant area (Settings, Devices & services, ESPHome, the proxy device, set its area). Proxies need `bluetooth_proxy` in their ESPHome config. If you have a spare ESP32, `firmware/ble_proxy.yaml` is ready-made for the second Room: see below.
 2. **Install Bermuda** (HACS: Bermuda BLE Trilateration) and add it.
 3. **Tell Bermuda the Panel's beacon.** The firmware (0.23.0 or newer) advertises iBeacon UUID `6f0e5a1c-3b7d-4c2e-9a48-1d5e7b9c2f30`, major 1, minor 1 (substitution `beacon_uuid` in `firmware/esp_touch_panel.yaml`). In Bermuda's options, add that iBeacon UUID as a tracked device. Bermuda creates a sensor named like `sensor.<name>_area`, whose state is the area the device is in.
-4. **Configure → Room source** in the ESP Touch Panel integration: pick that area sensor.
+4. **Touch Panel Editor → Settings (gear, top right) → Room source**: pick that area sensor.
 5. **Link Dashboards**: in the Touch Panel Editor (sidebar), open the Dashboard and choose its Room (an area). Home cannot be linked: it shows when no Room is detected.
 
 ## Behaviour
