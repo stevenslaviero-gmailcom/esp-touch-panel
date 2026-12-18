@@ -4,12 +4,16 @@
 
 **Blocked by:** 33
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Grid of the curated icons, names sent from Python; no copy in JavaScript
-- [ ] Hover text and accessible label give each icon's name; selected icon's name shown; keyboard operable
-- [ ] Clear removes the icon (key absent in stored options); default resolution unchanged
-- [ ] Tests through the websocket commands (set, change, clear, icon outside the set refused)
-- [ ] Integration MINOR bump, floor raised, `docs/versioning.md`; `docs/tile-options.md` updated
-- [ ] "Ticket 35 checklist" in `docs/testing.md`
-- [ ] Verified on the device
+- [x] Grid of the curated icons, names sent from Python; no copy in JavaScript
+- [x] Hover text and accessible label give each icon's name; selected icon's name shown; keyboard operable
+- [x] Clear removes the icon (key absent in stored options); default resolution unchanged
+- [x] Tests through the websocket commands (set, change, clear, icon outside the set refused)
+- [x] Integration MINOR bump, floor raised, `docs/versioning.md`; `docs/tile-options.md` updated
+- [x] "Ticket 35 checklist" in `docs/testing.md`
+- [x] Verified on the device
+
+## Comments
+
+- 2026-12-18: Verified on the device with integration 0.26.1 (firmware 0.26.5, unchanged). 0.26.1 lets the arrow keys reach Clear in both the colour and icon grids. As for the colour, the selected icon's name is the swatch's hover text and accessible label, not written beside it.
