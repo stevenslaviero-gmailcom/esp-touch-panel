@@ -4,12 +4,14 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The section names the firmware and integration versions to install
-- [ ] Every area listed above has tick boxes written in the style of the existing checklists, with "say what you saw" where a number or log is wanted
-- [ ] The 60-minute run recipe states the set-up (USB power, Bluetooth proxies on, wake word on, music and voice used, a timer running, an Editor change mid-run) and what log to return
-- [ ] The pass criteria are stated: no restart, no crash marker, no error lines, no downward heap trend, and the lowest internal free value recorded
-- [ ] Per-ticket checklists are unchanged; no version bump (documents only)
+- [x] The section names the firmware and integration versions to install
+- [x] Every area listed above has tick boxes written in the style of the existing checklists, with "say what you saw" where a number or log is wanted
+- [x] The 60-minute run recipe states the set-up (USB power, Bluetooth proxies on, wake word on, music and voice used, a timer running, an Editor change mid-run) and what log to return
+- [x] The pass criteria are stated: no restart, no crash marker, no error lines, no downward heap trend, and the lowest internal free value recorded
+- [x] Per-ticket checklists are unchanged; no version bump (documents only)
 
 ## Comments
+
+2026-12-18: Added "v1 acceptance checklist" to `docs/testing.md` (firmware 0.26.5, integration 0.28.4, proxy 0.1.0). Documents only, no version bump. The owner runs it on the Panel as part of ticket 17.

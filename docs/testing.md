@@ -537,6 +537,117 @@ Install **integration 0.28.0** (copy `custom_components/esp_touch_panel/` to `/c
 - [x] Read `docs/timers.md` once: the setup steps work as written and the links open.
 - [x] Record anything odd.
 
+## v1 acceptance checklist (the finished Panel, run once)
+
+Run this once on the finished Panel from the personal computer, instead of re-reading the per-ticket checklists above (they stay as history). Install the pair being accepted:
+
+- **Firmware 0.26.5** (boot log `ESP Touch Panel firmware 0.26.5`). Copy all of `firmware/components/` to `/config/esphome/components/` first, so no component is stale, and make sure the secrets include `esp_touch_panel__encryption_key` (see `docs/flashing.md`).
+- **Integration 0.28.4** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.28.4`). Hard refresh the Touch Panel Editor (Ctrl/Cmd+Shift+R) the first time.
+- **Proxy firmware 0.1.0** on the second Room's Bluetooth proxy, and the two custom sentence files from `docs/timers.md` and `docs/voice-list.md` in `/config/custom_sentences/en/`.
+
+If a later change bumps either version before you run this, install the current pair instead and write the versions you used beside the date in the results. Set up first: two Dashboards besides Home each linked to one of two proxy Rooms (`docs/rooms.md`), a weather entity, two to-do lists, a Timer tile and a List tile on Dashboards, some Tiles with a Nickname, colour and icon, and an Assist pipeline on the Panel. Keep the Device Builder **Logs** view open for the whole pass and save the log. Where a box says "say what you saw", write down the number or the log line.
+
+**Safe area and touch**
+
+- [ ] **Corners:** nothing in the Status bar is clipped at either top corner, and on a four-Tile Dashboard no Tile corner is clipped at either bottom corner. Also look at the Dashboard bar and a Detail view (back button top left, bottom row of buttons): clear of the rounded corners.
+- [ ] **Bottom edge:** tap the very bottom edge at the left, centre and right, as low as you can. Say what you saw: the `touch x=... y=...` lines and the highest y that registered (479 is the last row).
+- [ ] **Touch everywhere:** a tap on each Tile of a four-Tile Dashboard toggles it, a swipe left and right changes Dashboard, and a swipe down from the top opens Quick settings.
+
+**Battery**
+
+- [ ] **Discharging:** on battery (USB out) there is no yellow bolt, the number has no % sign, `usb=0 charging=0` is in the log, and the percentage matches roughly with `vbat`. Say what you saw: the percentage and `vbat`.
+- [ ] **Charging:** plug USB in: the bolt shows within about 10 seconds and the log says `usb=1` (and `charging=1` until full). Home Assistant's device page shows Battery, Battery voltage, Battery charging and USB power agreeing with the screen.
+- [ ] **Low:** below 15% the battery and its number are red (watch for it on a discharge, or note that it was not reached).
+
+**Offline and reconnect**
+
+- [ ] **Home Assistant stopped:** stop Home Assistant. Within a few seconds the Tiles are greyed with a warning icon left of the clock, and tapping a Tile does nothing. Restart it: without touching the Panel it un-greys with current state and taps work.
+- [ ] **Changed while offline:** change a light while Home Assistant is down, then bring it back: the Tile shows the new state.
+- [ ] **Panel reboot:** reset the Panel with Home Assistant running: it recovers to the right Layout, Dashboards, Nicknames, colours, icons and Timer and List tiles with no manual step. Say what you saw: the boot banner and how long it took to be usable.
+
+**Room switching, Pinned and Home**
+
+- [ ] **Walk between the two proxy Rooms:** the Status bar names the new Room straight away and the Dashboard changes about 5 seconds later, to the one linked to that Room, while Bluetooth runs beside everything else. Say what you saw: how long Bermuda took to notice.
+- [ ] **Touch holds it:** change Room, then touch every few seconds: the Dashboard does not change until 5 seconds after the last touch.
+- [ ] **Pinned:** tap the pin icon (it turns amber), change Room: the Dashboard stays. Tap it again (grey): the next change of Room switches.
+- [ ] **Fallback to Home:** with no Room detected (carry the Panel out of range, or set the Room sensor to `not_home`) the Home Dashboard shows after 5 seconds and the Status bar says `Home`.
+
+**Voice: tap, key and wake word**
+
+- [ ] **By tap:** tap the Status bar (or a gap between Tiles): the Listening screen comes up, "turn on the <light>" works, the spoken answer plays, the Dashboard returns about 2 seconds after. Tapping a Tile still toggles it and does not start voice.
+- [ ] **By key:** on an awake Panel the key starts one request (not two). On a sleeping Panel the key only wakes it.
+- [ ] **By wake word:** with USB in, say "okay nabu" then a request: it works, and works again straight afterwards.
+- [ ] **Stopping:** tap the Listening screen while listening, thinking and speaking: each time voice stops at once and the Dashboard returns.
+- [ ] **Mic mute:** Quick settings `Mic on` to `Mic muted`: the Status bar mic is a red mic-off, tapping the Status bar and the key do nothing, and the wake word does nothing. Unmute: voice works again.
+
+**Wake word only while charging**
+
+- [ ] **On battery:** unplug USB: within a few seconds the Status bar mic becomes a grey mic-off, saying "okay nabu" does nothing, and a tap or the key still starts voice.
+- [ ] **Charging again:** plug in three times, unplugging in between: each time the icon and the behaviour follow within a few seconds with no restart (no `CRASH DETECTED ON PREVIOUS BOOT`, uptime keeps going).
+
+**Timers**
+
+- [ ] **Set and count down:** by voice "set a pasta timer for 5 minutes": the reply is spoken and the Timer tile shows `Pasta` counting down every second. A second timer lists soonest first.
+- [ ] **Cancel:** "cancel the pasta timer" removes its line within a second; cancelling the last shows `No timers`.
+- [ ] **Finish:** set a 10 second timer: the chime plays and the whole screen goes dark red with an alarm icon and the timer's name. Touching ends it, and it is gone from the Tile. The alert shows over a Detail view, Quick settings and a sleeping screen.
+
+**The list**
+
+- [ ] **Tick:** the List tile shows the list's name and up to three open items. Tap it and tick a row: it disappears within a second and Home Assistant marks it done.
+- [ ] **By voice:** say "put milk on the list": it is added, and appears on the Tile and the open list view within a couple of seconds.
+
+**Screen power and Quick settings**
+
+- [ ] **Dim and sleep:** leave the Panel alone: the screen dims after about 30 seconds and goes dark after 2 minutes. Say what you saw: the times from the log's `power: state=N` lines.
+- [ ] **Waking:** a touch on the dark screen wakes it and does not press the Tile under the finger, the key wakes it, and picking the Panel up wakes it (`Picked up: waking`).
+- [ ] **Quick settings:** a swipe down from the top opens the strip: the brightness slider changes the brightness live and the setting survives a reboot; Sleep turns the screen off at once; the volume slider changes the speaker volume; tapping outside closes it; it closes by itself when the Panel dims.
+
+**Music with ducking**
+
+- [ ] **Music plays:** start a track from Music Assistant on the Panel (Sendspin): it plays, and pause, resume, next and volume work from Music Assistant and from Home Assistant. Touch and swiping stay smooth.
+- [ ] **Ducking:** while it plays, press the key and ask for something: the music drops to almost silent while the Listening screen is up and returns to its level afterwards, with no hiss from the amplifier. Do this a few times; say what you saw about recognition (how many of the requests were understood).
+
+**Screenshot during voice**
+
+- [ ] **No crash:** open the `Screenshot` entity's view (it refreshes about every 2 seconds) and make a dozen voice requests, one while music plays. No restart, the picture keeps updating, no picture is taken while the Listening screen is up, and no reply is clipped (no `Cannot receive audio, buffer is full`). Say what you saw: any `Not enough free memory for the JPEG` lines.
+
+**Touch Panel Editor (each change seen on the Panel without a reflash or restart)**
+
+- [ ] **Nickname:** open the Editor (sidebar), give a Tile the Nickname `Ceiling` and save: within a second the Panel's Tile reads `Ceiling`. Clear it: the entity's name is back.
+- [ ] **Colour:** pick a colour for a switchable Tile and save: the Panel's Tile fills with it while on and is grey when off. On a never-on Tile (Timer tile, List tile, sensor) it fills always. Clear: back to amber while on and grey when off.
+- [ ] **Icon:** pick an icon and save: it shows centred at the top of the Tile with the text below. Clear: no icon.
+- [ ] **Add a Dashboard:** `+ Add` a Dashboard with a name, Layout and Room, set a Tile and save: the Panel's Dashboard bar shows it and it follows its Room.
+- [ ] **Reorder:** `Move down` and `Move up`: the tab order and the Panel's swipe order follow.
+- [ ] **Remove:** `Remove…` and confirm: the Dashboard is gone from the Panel's bar.
+- [ ] **Settings for the whole home:** open the Settings pill. Choose a Weather entity and save: the Status bar shows its condition and temperature. Choose the Room source and save: Room switching follows. Choose a Voice list and save: it has the Assist name `list` and "put milk on the list" goes to it.
+- [ ] **Survives:** reboot the Panel, then restart Home Assistant: every Editor change is still on the Panel with no manual step.
+
+**60 minute run (everything on)**
+
+Set-up:
+
+1. Panel on **USB power** with the cable in for the whole run.
+2. **Wi-Fi logging** in the Device Builder Logs view, started from reset (so the boot lines and the `heap:` reports are there), left open and saved at the end.
+3. **Bluetooth proxies on** (both), Bermuda tracking the Panel, and the Panel's Room sensor chosen.
+4. **Wake word on** (dropdown on okay nabu, mic not muted).
+5. **Music** playing from Music Assistant for part of the hour, and **voice** used a few times, by wake word and by tap, some while music plays.
+6. A **timer running** across at least one of the five-minute reports, including one that finishes and is dismissed.
+7. The `Screenshot` entity's view open for at least part of the hour.
+8. An **Editor change mid-run** (for example a Nickname or colour on a Tile at about minute 30), seen on the Panel without a reflash.
+9. Do not unplug, reset or restart anything else during the hour.
+
+Return the log as text only: the whole log from reset, or at least the boot banner, every `heap:` line (the `[every 5 min]` reports, plus `[t+20s]` and `[t+60s]`), every `voice: stage=...` line, and any warning or error line. Check it first and remove anything you consider sensitive (see Round trip above).
+
+Pass criteria, all of them:
+
+- [ ] **No restart:** one boot banner only; uptime ran for the full 60 minutes.
+- [ ] **No crash marker:** no `CRASH DETECTED ON PREVIOUS BOOT` in the log.
+- [ ] **No error lines:** no `[E]` lines in the run (a `[W]` such as `lvgl took a long time` is recorded but is not a failure, and so is `Cannot receive audio, buffer is full` if no reply was heard clipped).
+- [ ] **No downward heap trend:** the `internal: free=` value at the `[every 5 min]` reports does not trend down across the hour (it varies with use; a steady slide is a leak).
+- [ ] **Lowest internal free recorded:** say what you saw: the lowest `internal: free=` and the lowest `min_free=` in the run, and the PSRAM `free=` at the end. They go into `docs/hardware.md` beside the earlier figures (87 to 99 KB at report time and 39.8 KB lowest in the 30 minute run; about 54.5 KB lowest while a reply plays).
+
+Record anything odd (a screen that stalled, a tap that missed, a Room that flapped, a reply that was clipped).
+
 ## Running the automated tests
 
 ```bash
