@@ -311,6 +311,8 @@ class EspTouchPanelEditor extends HTMLElement {
       const cue = this.shadowRoot.querySelector(".settings-cue");
       if (cue) cue.textContent = this._settingsDirty() ? "Unsaved changes" : "";
       this._settingsNotice = "";
+      const saved = this.shadowRoot.querySelector(".bar .saved");
+      if (saved) saved.remove(); // "Saved." goes as soon as there is a new change
     };
     const cards = SETTINGS.map(([key, label, help]) => {
       const code = this._settingsErrors[key];
