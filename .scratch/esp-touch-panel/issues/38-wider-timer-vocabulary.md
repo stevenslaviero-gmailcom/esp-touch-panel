@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `custom_sentences/en/timers.yaml` with the create/make/begin and stop/end/delete/remove phrasings, slot syntax copied from the intents repo
 - [x] `tests/test_sentences.py` checks each phrasing matches the right intent, including a named timer and a duration such as "six minute"
 - [x] `docs/timers.md` as above; the Ollama and Whisper section links out
 - [x] No integration or firmware version bump (neither part changes); say so in the commit message
 - [x] "Ticket 38 checklist" in `docs/testing.md` stating that no firmware or integration version needs installing: by voice on the Panel, "create a six minute egg timer", "stop the timer", and "delete the pizza timer" (a named one); a request that does not match still falls through to the conversation agent
-- [ ] Verified on the device
+- [x] Verified on the device
