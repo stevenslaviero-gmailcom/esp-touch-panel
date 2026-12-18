@@ -490,7 +490,7 @@ Install **integration 0.26.1** (0.26.0 had no arrow-key route to Clear) (copy `c
 - [x] **Phone:** the grid opens, fits the screen and can be tapped; the Nickname box stays usable beside the two swatches.
 - [x] Record anything odd (a grid cut off at the screen edge, an icon that draws in the Editor but not on the Panel, or the reverse).
 
-## Ticket 36 checklist (Touch Panel Editor: Dashboard management; integration 0.27.0, firmware 0.26.5)
+## Ticket 36 checklist (Touch Panel Editor: Dashboard management; done 2026-12-18, integration 0.28.4, firmware 0.26.5)
 
 Install **integration 0.27.0** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.27.0`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone. Have at least two Dashboards besides Home, with some Tiles that have a Nickname, colour and icon.
 
@@ -508,7 +508,7 @@ Install **integration 0.27.0** (copy `custom_components/esp_touch_panel/` to `/c
 - [x] **Phone:** the card, its buttons and the add form fit the screen and can be tapped.
 - [x] Record anything odd (a button in the wrong state, an error shown against the wrong box, a tab order that does not match the Panel).
 
-## Ticket 37 checklist (Touch Panel Editor: settings for the whole home; integration 0.28.0, firmware 0.26.5)
+## Ticket 37 checklist (Touch Panel Editor: settings for the whole home; done 2026-12-18, integration 0.28.4, firmware 0.26.5)
 
 Install **integration 0.28.0** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.28.0`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone. Have a weather entity, the Room area sensor and two to-do lists.
 
@@ -518,7 +518,7 @@ Install **integration 0.28.0** (copy `custom_components/esp_touch_panel/` to `/c
 - [x] **Room source:** choose the Room sensor and save; carry the Panel between Rooms and the Dashboard follows (ticket 12). Clear it and save: Room switching is off.
 - [x] **Voice list:** choose the first to-do list and save: it has the Assist name `list` and is exposed (Settings, Voice assistants). Change to the second: only the second has them. Clear: the integration's alias and exposure are gone.
 - [x] **Clash:** give another to-do list the alias `list` yourself, then choose a different list: the Voice list box shows `... already has the name "list" ...` naming that entity, and nothing changed.
-- [ ] **Cue:** changing a picker shows `Unsaved changes` and enables Save; after saving it shows `Saved.`.
+- [x] **Cue:** changing a picker shows `Unsaved changes` and enables Save; after saving it shows `Saved.`.
 - [x] **Dashboards kept:** after saving settings, the Dashboards and Tiles are as before.
 - [x] **Configure:** Settings, Devices, ESP Touch Panel, Configure shows only a line pointing to the Touch Panel Editor; Submit changes nothing.
 - [x] **Phone:** the gear, the pickers and Save fit the screen and can be tapped.
