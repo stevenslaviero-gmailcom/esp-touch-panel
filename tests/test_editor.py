@@ -139,7 +139,7 @@ async def test_the_editor_sends_the_choices_it_needs_from_python(hass, hass_ws_c
     assert [(c["name"], c["fill"], c["text"]) for c in choices["colours"]] == [
         (name, f"#{fill:06x}", f"#{text:06x}") for name, fill, text in TILE_COLOURS
     ]
-    assert choices["icons"] == list(ICON_NAMES)
+    assert choices["icons"] == [{"name": name, "icon": f"mdi:{name}"} for name in ICON_NAMES]
     assert choices["layouts"] == {name: len(rects) for name, rects in PRESETS.items()}
 
 
@@ -245,6 +245,16 @@ async def test_changing_a_colour_keeps_the_rest_of_the_tile(hass, hass_ws_client
     await save(hass, client, entry, [tile(LAMP, nickname="Ceiling", colour="blue", icon="lamp"), tile(), tile(), tile()])
 
     assert stored_options(entry)[0] == {"nickname": "Ceiling", "colour": "blue", "icon": "lamp"}
+
+
+async def test_changing_an_icon_keeps_the_rest_of_the_tile(hass, hass_ws_client):
+    options = [{"nickname": "Ceiling", "colour": "teal", "icon": "lamp"}, None, None, None]
+    entry = await setup_panel(hass, [dash(tiles=[LAMP, None, None, None], tile_options=options)])
+    client = await hass_ws_client(hass)
+
+    await save(hass, client, entry, [tile(LAMP, nickname="Ceiling", colour="teal", icon="fan"), tile(), tile(), tile()])
+
+    assert stored_options(entry)[0] == {"nickname": "Ceiling", "colour": "teal", "icon": "fan"}
 
 
 async def test_clearing_a_colour_and_icon_removes_the_keys(hass, hass_ws_client):

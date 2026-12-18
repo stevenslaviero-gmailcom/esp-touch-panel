@@ -31,7 +31,7 @@ const STYLE = `
           box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.2)); }
   .card h2 { margin: 0 0 12px; font-size: 16px; font-weight: 500; }
   .row { display: grid; grid-template-columns: 1fr; gap: 12px; }
-  @media (min-width: 700px) { .row { grid-template-columns: 2fr 2fr 1fr; } }
+  @media (min-width: 700px) { .row { grid-template-columns: 2fr 3fr; } }
   .nick { display: flex; align-items: center; gap: 8px; }
   .nick input { flex: 1; min-width: 0; }
   .swatch { width: 28px; height: 28px; border-radius: 6px; border: 2px solid var(--divider-color); cursor: pointer; padding: 0;
@@ -44,6 +44,9 @@ const STYLE = `
   .grid .cells { display: grid; grid-template-columns: repeat(4, 36px); gap: 8px; }
   .cell { width: 36px; height: 36px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; padding: 0; }
   .cell[aria-checked="true"] { border-color: var(--primary-text-color); box-shadow: 0 0 0 2px var(--card-background-color) inset; }
+  .grid.icon-grid .cells { grid-template-columns: repeat(6, 36px); }
+  .swatch.icon, .cell.icon { display: inline-flex; align-items: center; justify-content: center; color: var(--primary-text-color); }
+  .cell.icon { background: transparent; --mdc-icon-size: 22px; }
   button.clear { margin-top: 8px; width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--divider-color);
                  background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
   label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--secondary-text-color); }
@@ -228,13 +231,13 @@ class EspTouchPanelEditor extends HTMLElement {
     const entity = this._entityControl(tile, choices, (value) => { tile.entity = value || null; this._changed(i, false); });
     const nickname = this._el("input", { type: "text", value: tile.nickname || "", maxLength: 255,
       placeholder: `Up to ${choices.nickname_max} characters`, oninput: update("nickname") });
-    const nickLine = this._el("span", { class: "nick" }, nickname, this._colourPicker(i, tile, choices));
-    const icon = this._select(choices.icons, tile.icon, "Default", update("icon"));
+    const nickLine = this._el("span", { class: "nick" }, nickname, this._colourPicker(i, tile, choices), this._iconPicker(i, tile, choices));
     return this._el("div", { class: "card" },
       this._el("h2", { textContent: `Tile ${position + 1}${draft.timer_tile === position + 1 ? " (Timer tile)" : ""}` }),
       this._el("div", { class: "row" },
-        field("entity", "Entity", entity), field("nickname", "Nickname", nickLine), field("icon", "Icon", icon)),
-      errors[`${key}.colour`] ? this._el("span", { class: "error", textContent: this._message(errors[`${key}.colour`]) }) : null);
+        field("entity", "Entity", entity), field("nickname", "Nickname", nickLine)),
+      errors[`${key}.colour`] ? this._el("span", { class: "error", textContent: this._message(errors[`${key}.colour`]) }) : null,
+      errors[`${key}.icon`] ? this._el("span", { class: "error", textContent: this._message(errors[`${key}.icon`]) }) : null);
   }
 
   // The colour swatch at the end of the Nickname line: opens a 4x4 grid of the colours the integration sent. Its name is the
@@ -262,7 +265,7 @@ class EspTouchPanelEditor extends HTMLElement {
       close(false);
       const position = this._drafts[i].tiles.indexOf(tile);
       this._changed(i); // redraws, so the swatch and name show the choice
-      const again = this.shadowRoot.querySelectorAll(".swatch")[position];
+      const again = this.shadowRoot.querySelectorAll(".swatch:not(.icon)")[position];
       if (again) again.focus(); // keep the keyboard where it was
     };
     const open = () => {
@@ -279,14 +282,21 @@ class EspTouchPanelEditor extends HTMLElement {
       grid = this._el("div", { class: "grid", role: "dialog", "aria-label": "Tile colour" },
         this._el("div", { class: "cells", role: "radiogroup", "aria-label": "Tile colour" }, cells), clear);
       grid.addEventListener("keydown", (e) => {
-        const at = cells.indexOf(this.shadowRoot.activeElement);
+        const focused = this.shadowRoot.activeElement;
+        const at = cells.indexOf(focused);
         const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[e.key];
+        const land = (target) => { // the arrow keys reach Clear too, so it can be chosen without the mouse
+          e.preventDefault();
+          if (target !== clear) { cells.forEach((c) => { c.tabIndex = -1; }); target.tabIndex = 0; }
+          target.focus();
+        };
         if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
         else if (step && at >= 0) {
-          e.preventDefault();
-          const next = Math.max(0, Math.min(cells.length - 1, at + step));
-          cells.forEach((c) => { c.tabIndex = -1; });
-          cells[next].tabIndex = 0; cells[next].focus();
+          if (at + step >= cells.length && step > 0) land(clear);
+          else land(cells[Math.max(0, at + step)]);
+        } else if (step && focused === clear) {
+          if (step < 0) land(cells.find((c) => c.getAttribute("aria-checked") === "true") || cells[cells.length - 1]);
+          else e.preventDefault();
         }
       });
       grid.addEventListener("focusout", (e) => { if (grid && e.relatedTarget && !grid.contains(e.relatedTarget)) close(false); });
@@ -298,6 +308,76 @@ class EspTouchPanelEditor extends HTMLElement {
     swatch.addEventListener("click", open);
     box.append(swatch);
     return box;
+  }
+
+  // The icon swatch beside the colour swatch: opens a grid of the icons the integration sent, drawn with ha-icon.
+  _iconPicker(i, tile, choices) {
+    const current = choices.icons.find((c) => c.name === tile.icon);
+    const label = current ? current.name : "default";
+    const draw = (c) => { const el = document.createElement("ha-icon"); el.setAttribute("icon", c.icon); return el; };
+    const swatch = this._el("button", {
+      type: "button", class: current ? "swatch icon" : "swatch icon none", title: `Icon: ${label}`,
+      "aria-label": `Icon: ${label}. Choose an icon`, "aria-haspopup": "dialog", "aria-expanded": "false",
+    });
+    if (current) swatch.append(draw(current));
+    const box = this._el("span", { class: "picker" });
+    let grid = null;
+    const close = (focus = true) => {
+      if (!grid) return;
+      grid.remove(); grid = null; swatch.setAttribute("aria-expanded", "false");
+      document.removeEventListener("pointerdown", outside, true);
+      if (focus) swatch.focus();
+    };
+    const outside = (e) => {
+      if (!box.isConnected || !e.composedPath().includes(box)) close(false);
+    };
+    const choose = (value) => {
+      tile.icon = value;
+      close(false);
+      const position = this._drafts[i].tiles.indexOf(tile);
+      this._changed(i);
+      const again = this.shadowRoot.querySelectorAll(".swatch.icon")[position];
+      if (again) again.focus();
+    };
+    const open = () => {
+      if (grid) { close(); return; }
+      const cells = choices.icons.map((c) => this._el("button", {
+        type: "button", class: "cell icon", role: "radio", title: c.name, "aria-label": c.name,
+        "aria-checked": String(c.name === tile.icon), tabIndex: c.name === tile.icon ? 0 : -1,
+        onclick: () => choose(c.name),
+      }, draw(c)));
+      if (!cells.some((c) => c.tabIndex === 0)) cells[0].tabIndex = 0;
+      const clear = this._el("button", { type: "button", class: "clear", textContent: "Clear", title: "Back to the default icon",
+        onclick: () => choose(null) });
+      grid = this._el("div", { class: "grid icon-grid", role: "dialog", "aria-label": "Tile icon" },
+        this._el("div", { class: "cells", role: "radiogroup", "aria-label": "Tile icon" }, cells), clear);
+      grid.addEventListener("keydown", (e) => {
+        const focused = this.shadowRoot.activeElement;
+        const at = cells.indexOf(focused);
+        const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 6, ArrowUp: -6 }[e.key];
+        const land = (target) => { // the arrow keys reach Clear too, so it can be chosen without the mouse
+          e.preventDefault();
+          if (target !== clear) { cells.forEach((c) => { c.tabIndex = -1; }); target.tabIndex = 0; }
+          target.focus();
+        };
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+        else if (step && at >= 0) {
+          if (at + step >= cells.length && step > 0) land(clear);
+          else land(cells[Math.max(0, at + step)]);
+        } else if (step && focused === clear) {
+          if (step < 0) land(cells.find((c) => c.getAttribute("aria-checked") === "true") || cells[cells.length - 1]);
+          else e.preventDefault();
+        }
+      });
+      grid.addEventListener("focusout", (e) => { if (grid && e.relatedTarget && !grid.contains(e.relatedTarget)) close(false); });
+      box.append(grid);
+      swatch.setAttribute("aria-expanded", "true");
+      document.addEventListener("pointerdown", outside, true);
+      (cells.find((c) => c.tabIndex === 0)).focus();
+    };
+    swatch.addEventListener("click", open);
+    box.append(swatch);
+    return box; // the name is the swatch's hover text and label, as for the colour
   }
 
   _entityControl(tile, choices, onchange) {
@@ -322,14 +402,6 @@ class EspTouchPanelEditor extends HTMLElement {
       onchange: (e) => onchange(e.target.value.trim()) });
     input.setAttribute("list", list.id);
     return this._el("span", {}, input, list);
-  }
-
-  _select(names, current, emptyLabel, onchange) {
-    const select = this._el("select", { onchange },
-      this._el("option", { value: "", textContent: emptyLabel }),
-      names.map((n) => this._el("option", { value: n, textContent: n })));
-    select.value = current || "";
-    return select;
   }
 
   // A field changed: refresh the cue and Save button without redrawing (which would drop the focus).

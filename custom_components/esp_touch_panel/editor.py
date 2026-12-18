@@ -121,7 +121,7 @@ def _choices() -> dict[str, Any]:
         "colours": [
             {"name": name, "fill": f"#{fill:06x}", "text": f"#{text:06x}"} for name, fill, text in TILE_COLOURS
         ],
-        "icons": list(ICON_NAMES),
+        "icons": [{"name": name, "icon": f"mdi:{name}"} for name in ICON_NAMES],
         "layouts": {name: len(rects) for name, rects in PRESETS.items()},
         "tile_domains": list(TILE_DOMAINS),
     }

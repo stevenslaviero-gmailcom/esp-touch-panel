@@ -1,6 +1,6 @@
 # Tile options
 
-Set in the **Touch Panel Editor** (sidebar, admins only; ticket 33): open a Dashboard, change its Tiles, press **Save**. (Before ticket 33 they were on the options flow's Tiles step, which is gone.) The icon is still a dropdown there until ticket 35; the colour is chosen from a grid (see Colour). They belong to the Tile on its Dashboard, not to the entity, so nothing else in Home Assistant changes.
+Set in the **Touch Panel Editor** (sidebar, admins only; ticket 33): open a Dashboard, change its Tiles, press **Save**. (Before ticket 33 they were on the options flow's Tiles step, which is gone.) The colour and the icon are each chosen from a grid (see Colour and Icon). They belong to the Tile on its Dashboard, not to the entity, so nothing else in Home Assistant changes.
 
 ## Nickname
 
@@ -28,7 +28,7 @@ An optional colour for a Tile, one of 16 named colours (red, orange, yellow, lim
 
 ## Icon
 
-An optional icon for a Tile, one of a curated set of 39 Home Assistant (Material Design) icons the Panel can draw: lights and lamps, switch and plug, fan, thermostat, radiator, air conditioner, humidity, gauge, speaker, music, television, computer, weather, sensor (eye), scene, script, timer, list, home, rooms (living room, bedroom, kitchen, bathroom), door, garage, lock, window, blinds, garden, washing machine, robot vacuum and coffee maker. The picker shows the names, and only these can be chosen.
+An optional icon for a Tile, one of a curated set of 39 Home Assistant (Material Design) icons the Panel can draw: lights and lamps, switch and plug, fan, thermostat, radiator, air conditioner, humidity, gauge, speaker, music, television, computer, weather, sensor (eye), scene, script, timer, list, home, rooms (living room, bedroom, kitchen, bathroom), door, garage, lock, window, blinds, garden, washing machine, robot vacuum and coffee maker. In the Editor a second swatch beside the colour swatch (hatched when the Tile has no icon) opens a grid of the icons, drawn with Home Assistant's `ha-icon` from the `mdi:` names the integration sends (`icons.py`; the page holds no copy). Hovering an icon shows its exact name, the selected icon's name is the swatch's hover text, and the grid works from the keyboard (arrow keys move, Enter or Space chooses, Escape closes). **Clear** removes the icon: the key is absent from the stored options. Only these icons can be chosen; any other is refused.
 
 - With no icon chosen, the Tile shows the entity's own Home Assistant icon if it is in the set (`mdi:floor-lamp` shows the floor lamp). Otherwise it shows the default for its kind: light bulb, switch, fan, thermostat (climate), speaker (media player), weather, eye (sensor), palette (scene), script, list (to-do list). The Timer tile defaults to a timer. A "Not set" Tile has no icon.
 - An entity icon the Panel cannot draw (another icon set, or one outside the set) falls back to the kind default.

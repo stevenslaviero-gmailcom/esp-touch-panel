@@ -477,6 +477,19 @@ Install **integration 0.25.1** (copy `custom_components/esp_touch_panel/` to `/c
 - [x] **Phone:** the grid opens, fits the screen and can be tapped; the Nickname box stays usable beside the swatch.
 - [x] Record anything odd (a grid cut off at the screen edge, a colour not matching the Panel).
 
+## Ticket 35 checklist (Touch Panel Editor: icon grid)
+
+Install **integration 0.26.0** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.26.0`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone.
+
+- [x] **Swatch:** each Tile's Nickname line ends with the colour swatch and an icon swatch showing the Tile's icon (hatched if it has none); the Icon dropdown is gone.
+- [x] **Grid:** clicking the icon swatch opens a grid of the 39 icons, each drawn as an icon (not blank or a name). Clicking elsewhere or pressing Escape closes it.
+- [x] **Names:** hovering an icon shows its exact name (for example `floor-lamp`); the selected icon's name is the swatch's hover text.
+- [ ] **Keyboard:** Tab to the icon swatch, Enter opens the grid with focus on the selected icon (or the first), arrow keys move (Down or Right past the last icon lands on `Clear`, Up or Left leaves it; Tab reaches it too), Enter or Space chooses, Escape closes and returns to the swatch. A screen reader reads each icon's name. The same holds for the colour grid.
+- [x] **Choose and Save:** choose an icon and `Unsaved changes` appears; Save: the Panel shows that icon on the Tile. Change to another and Save: it changes.
+- [x] **Clear:** open the grid, press `Clear` and Save: the Tile shows its default icon (the entity's own if in the set, else the kind default), and the stored options hold no `icon` for it.
+- [x] **Phone:** the grid opens, fits the screen and can be tapped; the Nickname box stays usable beside the two swatches.
+- [x] Record anything odd (a grid cut off at the screen edge, an icon that draws in the Editor but not on the Panel, or the reverse).
+
 ## Running the automated tests
 
 ```bash
