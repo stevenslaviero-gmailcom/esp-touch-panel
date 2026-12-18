@@ -1,6 +1,6 @@
 # Hardware notes: Waveshare ESP32-S3-Touch-AMOLED-2.16
 
-Checked against the vendor source (repo `waveshareteam/ESP32-S3-Touch-AMOLED-2.16` and its BSP) and esphome.io. Items marked **unverified** need a bench test or the schematic. The vendor source was read through a summarising fetch tool, so spot-check raw files before relying on exact constants.
+Checked against the vendor source (repo `waveshareteam/ESP32-S3-Touch-AMOLED-2.16` and its BSP) and esphome.io. Items marked **wiki only** come from the vendor's wiki and were not read in code; see "Original unverified list" at the end for what each open item came to. The vendor source was read through a summarising fetch tool, so spot-check raw files before relying on exact constants.
 
 ## Pins
 
@@ -17,7 +17,7 @@ Checked against the vendor source (repo `waveshareteam/ESP32-S3-Touch-AMOLED-2.1
 | SD CS | 41 | wiki only |
 | IMU INT1 / INT2 | 17 / 21 | wiki only |
 | RTC INT | 13 | wiki only |
-| User key | 18 | wiki only |
+| User key | 18 | proved by use (wakes, starts voice) |
 | BOOT | 0 | consistent |
 | USB D- / D+ | 19 / 20 | wiki |
 
@@ -60,7 +60,7 @@ Status bar layout: Room left at `safe_inset` (44 px), time centred, then the tem
 ## Audio
 
 - Vendor examples run 16 kHz, 16-bit, MCLK 256x (4.096 MHz), standard I2S (not TDM), one shared I2S bus for both codecs.
-- ES8311 plays back; ES7210 captures. ES7210 mic-to-channel mapping is **unverified**.
+- ES8311 plays back; ES7210 captures. ES7210 mic-to-channel mapping: settled, `left` (ticket 13, below).
 - ESPHome `voice_assistant` and `micro_wake_word` need a 16 kHz mono mic, which matches the vendor rate.
 
 ### Audio bring-up (ticket 21, firmware 0.11.2)
@@ -71,7 +71,7 @@ What the config check (`esphome config`, ESPHome 2026.11.1) established, for tic
 
 - `full_duplex` needs exactly one i2s microphone and the speaker to share sample rate, bits per sample, mode, APLL and MCLK multiple. The microphone's default is 32-bit, so it is set to 16-bit to match the speaker. Any extra microphone or a different rate on the bus is rejected at config time.
 - GPIO45 (LRCK) and GPIO46 (PA_CTRL) are strapping pins: ESPHome warns, and the board works with them as I/O in the vendor code. Watch for a boot problem if anything pulls them at reset.
-- The ES7210 channel map and `full_duplex` behaviour at run time are still **unverified**: this ticket never starts the microphone.
+- The ES7210 channel map and `full_duplex` behaviour at run time were left to ticket 13, which settled them (`left` works, below).
 
 Measured on the device (firmware 0.11.2, 2026-12-04; about 147 KB was free before audio):
 
@@ -90,22 +90,22 @@ Measured on the device (firmware 0.11.2, 2026-12-04; about 147 KB was free befor
 
 Device log (0.18.0, 2026-12-08, no music): free internal heap about 44 KB idle, 35 KB while the speaker plays a reply, lowest seen 29 KB while thinking (ESPHome's microphone ring buffer is 16 KB, the reply's 3 KB). The speaker took about 300 ms to start when the reply arrived and `Cannot receive audio, buffer is full` dropped its first audio; 0.18.1 starts it as the request is heard.
 
-Configured in `firmware/esp_touch_panel.yaml` (checked with `esphome config` and unit tests only, not yet run on the device):
+Configured in `firmware/esp_touch_panel.yaml` (checked on the device: see the measurements below):
 
 - `voice_assistant` uses the shared microphone (`mic`, 16 kHz, 16-bit) and a new mixer source `voice_in` for the spoken reply. The pipeline (Whisper, Piper, built-in intents) is chosen on the Panel's device in Home Assistant. It starts from a tap on the Status bar, a gap between Tiles or the bottom strip, or the user key (on an awake Panel; on a sleeping one the key only wakes it).
 - The amplifier switches on when the reply starts and off after it (unless music or the chime still play). Music is ducked from the moment voice starts until the request ends.
-- **Microphone channel mapping: unverified.** The substitution `mic_channel` (`left` by default) picks the ES7210 channel the microphone reads. If the Panel never hears speech (the Listening screen reaches Thinking only after silence, or Home Assistant's Assist log shows empty speech), flip it to `right`, reflash and try again; record the working value here: **Verified on the device (firmware 0.18.3, 2026-12-08): `left` works**, speech was recognised correctly every time..
+- **Microphone channel mapping: settled.** The substitution `mic_channel` (`left` by default) picks the ES7210 channel the microphone reads. If the Panel never hears speech (the Listening screen reaches Thinking only after silence, or Home Assistant's Assist log shows empty speech), flip it to `right`, reflash and try again; record the working value here: **Verified on the device (firmware 0.18.3, 2026-12-08): `left` works**, speech was recognised correctly every time..
 - **Memory headroom, measured (firmware 0.18.3, 2026-12-08, one-tile Dashboard, no music, USB power):** Each Listening screen stage logs `voice: stage=N muted=M free_internal=B`; record the lowest figure seen with the screen, Wi-Fi and a voice request running here, and compare with the 58 KB seen while music plays (ticket 22): free internal heap is about **64 KB idle, 58 KB while listening and thinking, 54.5 KB while the reply plays** (the lowest sampled, logged at the stage events, so the true low-water mark may be a little lower), back to 64 KB after each request over six requests: no leak. Voice together with music playing, and a busier Dashboard (the 0.18.0 log with three Tiles and the media view showed 35 KB while a reply played), are not measured..
-- **Wake word (ticket 14, firmware 0.19.0, not yet run on the device):** `micro_wake_word` shares the microphone `mic` with the voice assistant. It listens only while USB power is connected, the mic is not muted and no request is on screen (`voice_apply` starts and stops it; it also stops itself after a detection). Four stock models are compiled in (`okay_nabu`, `hey_jarvis`, `hey_mycroft`, `alexa`; the repository's `v2` list), one enabled at a time by the `Wake word` select. Models and their tensor arenas live in PSRAM (`prefer_internal_ram` is off). Record here after the 30 minute run: lowest `free_internal` with the wake word listening, and whether it trended down.
+- **Wake word (ticket 14, firmware 0.19.0, verified on the device, see its checklist in `docs/testing.md`):** `micro_wake_word` shares the microphone `mic` with the voice assistant. It listens only while USB power is connected, the mic is not muted and no request is on screen (`voice_apply` starts and stops it; it also stops itself after a detection). Four stock models are compiled in (`okay_nabu`, `hey_jarvis`, `hey_mycroft`, `alexa`; the repository's `v2` list), one enabled at a time by the `Wake word` select. Models and their tensor arenas live in PSRAM (`prefer_internal_ram` is off). Its memory is covered by the 30 minute run in the Room beacon note below (lowest free internal heap 39.8 KB, no downward trend).
 - **Wake word over music (device log, 2026-12-09, firmware 0.19.0):** with music at about 77% volume the wake word was not heard, with the detector running and its ring buffer clean; at low volume it worked. The speaker sits beside the microphones and there is no echo cancellation, so over loud music use a tap or the key. The ring buffer overflowed only at music start/stop and Home Assistant pushes (main loop stalls of up to 1.1 s), which resets detection briefly. Free internal heap stayed at or above about 36 KB through wake word, music and voice.
-- **Room beacon (ticket 12; measured 2026-12-11 on firmware 0.23.6 over Wi-Fi, on battery, idle):** the beacon runs and Bluetooth tasks are up (`hciT`, `BTU_TASK`, `BTC_TASK`, `btController`). Free internal heap 99.5 KB at 20 s and 99.5 KB at 60 s (lowest 92 KB), no crash, boot marked successful. It only fits because the LVGL draw buffer moved to PSRAM (`buffer_size: 50%`; the 25% buffer took 115 KB of internal RAM, found with the heap report). **30 minute run (33 min, USB power, one voice request, 0.23.6):** no restart; free internal 87 to 99 KB at each 5 minute report, lowest ever 39.8 KB (during use), PSRAM about 6.0 MB free, no downward trend; wake word and voice worked with Bluetooth on. Original note (0.23.0, before the finding): `esp32_ble_beacon` advertises an iBeacon (UUID in `beacon_uuid`) so Bermuda can place the Panel (ADR 0002, `docs/rooms.md`). Bluetooth, the screen, Wi-Fi and voice now share the internal heap. Record here after the 30 minute run: lowest `free_internal` with the beacon running (idle, and after one voice request), and whether the Panel restarted.
+- **Room beacon (ticket 12; measured 2026-12-11 on firmware 0.23.6 over Wi-Fi, on battery, idle):** the beacon runs and Bluetooth tasks are up (`hciT`, `BTU_TASK`, `BTC_TASK`, `btController`). Free internal heap 99.5 KB at 20 s and 99.5 KB at 60 s (lowest 92 KB), no crash, boot marked successful. It only fits because the LVGL draw buffer moved to PSRAM (`buffer_size: 50%`; the 25% buffer took 115 KB of internal RAM, found with the heap report). **30 minute run (33 min, USB power, one voice request, 0.23.6):** no restart; free internal 87 to 99 KB at each 5 minute report, lowest ever 39.8 KB (during use), PSRAM about 6.0 MB free, no downward trend; wake word and voice worked with Bluetooth on. Original note (0.23.0, before the finding): `esp32_ble_beacon` advertises an iBeacon (UUID in `beacon_uuid`) so Bermuda can place the Panel (ADR 0002, `docs/rooms.md`). Bluetooth, the screen, Wi-Fi and voice now share the internal heap.
 - The Listening screen is drawn in LVGL's top layer, so the Screenshot (active page only) does not show it.
 - **Checked on the device (0.18.5, 2026-12-08, owner report and log):** 13 voice requests with the Screenshot entity open (71 pictures) and music playing: no crash or reboot, no Screenshot taken during a request, internal heap never below about 48 KB (53 to 65 KB at the other stages). Left as is: with music playing, `Cannot receive audio, buffer is full` appeared on 2 of 13 requests (1 and 4 chunks), about 150 ms after Home Assistant pushed the new state (layout, Tiles, media Detail view; one `lvgl took a long time` warning of 226 ms): that push holds up the main loop as the reply's first audio arrives. Nothing was heard wrong. If clipped replies are reported, pause the redraw as well during replies.
 - **Crash found (0.18.3, 2026-12-08):** with the Screenshot entity open (a picture every 2 s) and many voice requests on battery, the Panel aborted with `std::bad_alloc` in `PanelScreenshot::capture_()`. Free internal heap was about 35 to 47 KB and fragmented while voice ran. The old guard checked the largest free block of any memory (`MALLOC_CAP_8BIT`, which counts PSRAM), so it always passed, and the 17.5 KB JPEG copy was then made in the internal heap. 0.18.4 keeps the copy in PSRAM and serves the last picture if it cannot be allocated.
 
 ## AXP2101 (battery)
 
-- No vendor example enables any rail; display and audio work on power-on defaults (an inference, not stated).
+- No vendor example enables any rail; display and audio work on power-on defaults (confirmed on the device, below).
 - Registers (from XPowersLib): battery percent `0xA4` (-1 when no battery), charging state `STATUS2 0x01` bits 7:5 (1 charging, 2 discharging, 0 standby), battery voltage ADC `0x34/0x35` with the ADC enabled in `0x30` bit 0. Battery presence is `STATUS1 0x00` bit 3.
 - Not in core ESPHome, so the battery readout is a custom component (see CLAUDE.md decisions). Percentage can misreport on Waveshare AMOLED boards, so keep a voltage-curve fallback.
 
@@ -131,9 +131,14 @@ Configured in `firmware/esp_touch_panel.yaml` (checked with `esphome config` and
 | Voice timers | Yes: `on_timer_started/updated/finished/cancelled` on `voice_assistant`. Timers arrived around 2024.6.0. |
 | Browser USB flashing | Yes, via Web Serial when the dashboard is served over HTTPS or localhost; plain HTTP redirects to web.esphome.io. Introducing version unverified. |
 
-## Still unverified
+## Original unverified list
 
-- Touch coverage of the bottom edge: no logged touch had y above about 381, though tapping the bottom corners was asked for. Needs a retest with taps on the very bottom edge.
-- ES7210 mic gain (the channel is settled: `left`, ticket 13). Voice with music playing: heap not measured.
-- Pins 41, 17, 21, 13, 18 (wiki only).
-- Whether Bluetooth beacon, LVGL, voice and wake word fit together in RAM (bench test in milestone 5/6).
+The first spec listed these as unverified. Outcome of each:
+
+- **Wi-Fi power saving against battery:** `light` kept (ADR 0003); taps stayed quick on battery. The battery current difference between modes was never measured: to be settled by the acceptance pass (ticket 41) or left as a decision to keep `light`.
+- **Internal RAM cost of large pushes:** no failure seen with the largest pushes in use (media view, Tiles, forecast); the lowest internal free heap ever logged is 29 KB (voice, 0.18.0) and 39.8 KB in the 30 minute run. The final 60 minute figures are to be settled by the acceptance pass.
+- **Bottom-edge touch:** settled. Touch registers to y=479 (see Status bar and Safe area above).
+- **Bluetooth, LVGL, voice and wake word together in RAM:** settled for 33 minutes by ticket 12 (no restart, no downward trend, lowest 39.8 KB, draw buffer in PSRAM); the 60 minute run with everything on is to be settled by the acceptance pass.
+- **Microphone channel:** settled, `left` (ticket 13). Microphone gain was left at its default and speech is recognised, including over music at low volume. Voice over music with the busier Dashboard is covered by the acceptance pass.
+- **Battery chip rail setup:** settled, not needed (see AXP2101).
+- **Pins read only from the wiki:** GPIO18 (user key) is proved by use: it wakes the Panel and starts voice. GPIO41 (SD CS), 17 and 21 (IMU interrupts) and 13 (RTC interrupt) are not used by the firmware, so they stay flagged "wiki only" and are not needed for v1.
