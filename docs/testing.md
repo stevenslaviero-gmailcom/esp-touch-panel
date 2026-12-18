@@ -512,7 +512,7 @@ Install **integration 0.27.0** (copy `custom_components/esp_touch_panel/` to `/c
 
 Install **integration 0.28.0** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.28.0`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone. Have a weather entity, the Room area sensor and two to-do lists.
 
-- [ ] **Gear:** the header has a gear button at the top right; it opens `Settings for the whole home` with Weather entity, Room source and Voice list, each with the entity picker showing what you had saved in Configure; the gear (or `Back to Dashboards`) returns to the Dashboards with their edits kept.
+- [ ] **Settings button:** the header has a pill at the top right with a cog and the word Settings; it opens `Settings for the whole home` with Weather entity, Room source and Voice list, each with the entity picker showing what you had saved in Configure; the pill again (or `Back to Dashboards`) returns to the Dashboards with their edits kept.
 - [ ] **Pickers:** each picker offers only its kind of entity (weather, sensor, to-do).
 - [ ] **Weather:** choose a weather entity and `Save settings`: the Panel's Status bar shows its condition and temperature. Clear it and save: they go.
 - [ ] **Room source:** choose the Room sensor and save; carry the Panel between Rooms and the Dashboard follows (ticket 12). Clear it and save: Room switching is off.

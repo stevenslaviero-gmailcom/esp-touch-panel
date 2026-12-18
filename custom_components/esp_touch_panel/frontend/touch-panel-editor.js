@@ -37,8 +37,12 @@ const STYLE = `
   header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--app-header-background-color, var(--primary-color));
            color: var(--app-header-text-color, #fff); position: sticky; top: 0; z-index: 2; }
   header h1 { font-size: 20px; font-weight: 400; margin: 0; flex: 1; }
-  header button.menu, header button.gear { background: none; border: 0; color: inherit; font-size: 24px; cursor: pointer; }
-  header button.gear[aria-pressed="true"] { background: rgba(255,255,255,.25); border-radius: 50%; }
+  header button.menu { background: none; border: 0; color: inherit; font-size: 24px; cursor: pointer; }
+  header button.gear { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+                       background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.6); color: inherit; font: inherit; font-size: 14px; }
+  header button.gear:hover { background: rgba(255,255,255,.25); }
+  header button.gear:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  header button.gear[aria-pressed="true"] { background: var(--text-primary-color, #fff); color: var(--app-header-background-color, var(--primary-color)); }
   .layout-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px; cursor: pointer;
                    border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
   .layout-button:focus-visible, .cell.layout:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
@@ -260,8 +264,9 @@ class EspTouchPanelEditor extends HTMLElement {
       this._el("button", { class: "menu", title: "Menu", textContent: "☰",
         onclick: () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })) }),
       this._el("h1", { textContent: "Touch Panel Editor" }),
-      this._el("button", { class: "gear", title: "Settings", "aria-label": "Settings", "aria-pressed": String(this._view === "settings"), textContent: "⚙",
-        onclick: () => { this._view = this._view === "settings" ? "dashboards" : "settings"; this._render(); } }));
+      this._el("button", { class: "gear", title: "Settings", "aria-pressed": String(this._view === "settings"),
+        onclick: () => { this._view = this._view === "settings" ? "dashboards" : "settings"; this._render(); } },
+        this._el("span", { "aria-hidden": "true", textContent: "⚙" }), "Settings"));
     root.append(header);
     this._renderMenuButton();
     const main = this._el("main");
