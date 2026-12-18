@@ -479,7 +479,7 @@ Install **integration 0.25.1** (copy `custom_components/esp_touch_panel/` to `/c
 
 ## Ticket 35 checklist (Touch Panel Editor: icon grid)
 
-Install **integration 0.26.0** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.26.0`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone.
+Install **integration 0.26.1** (0.26.0 had no arrow-key route to Clear) (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.26.1`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone.
 
 - [x] **Swatch:** each Tile's Nickname line ends with the colour swatch and an icon swatch showing the Tile's icon (hatched if it has none); the Icon dropdown is gone.
 - [x] **Grid:** clicking the icon swatch opens a grid of the 39 icons, each drawn as an icon (not blank or a name). Clicking elsewhere or pressing Escape closes it.
