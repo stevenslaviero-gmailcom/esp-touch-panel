@@ -37,3 +37,7 @@ Raised while testing ticket 31 (Tile colour) on the device, integration 0.22.0 /
 ## Related
 
 - `.scratch/tile-customisation/spec.md` (Out of scope: free-form colours and icons; "Customising a Tile from the Panel's own screen"), tickets 31 and 32, `GLOSSARY.md` (Tile colour, Tile icon), `docs/tile-options.md`.
+
+## Comments
+
+- 2026-12-16: Grilled. Decisions are in ADR 0008 and tickets 33 to 37.

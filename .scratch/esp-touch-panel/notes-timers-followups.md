@@ -47,6 +47,13 @@ Raised while testing ticket 15 on the device (firmware 0.21.0, integration 0.15.
 - The firmware's `1..4` Tile bounds and the repeated `labels[]` array.
 - `connect_without_timer_tile()` in the test fake is a thin wrapper over `connect(timer_tile=False)`.
 
-## Still open on ticket 15
+## Comments
 
-- "Verified on the device": run the "Ticket 15 checklist" in `docs/testing.md`. A named timer can now be created and cancelled by voice; the alert, chime, several timers and other Dashboards are not yet recorded as checked.
+- 2026-12-16: Grilled. Ticket 15 is verified on the device (its checklist is fully ticked), so the old "Still open on ticket 15" section is removed. Decisions:
+  1. Wider vocabulary: ticket 38 (`issues/38-wider-timer-vocabulary.md`).
+  2. Cancel by exact name: docs only, in `docs/timers.md` (ticket 38).
+  3. Ollama and Whisper advice: a section in `docs/timers.md` (ticket 38).
+  4. Key press while thinking: keep as built. Closed.
+  5. Timers lost on reboot or Home Assistant restart: accept and document in `docs/timers.md` (ticket 38). Revisit only if it bites.
+  6. Chime, awake-while-chiming and the small edge cases: keep as built. Closed.
+  7. Code cleanups: no ticket; done opportunistically when a ticket touches those lines. Closed.

@@ -11,3 +11,7 @@
 - [ ] Every item in the spec's further notes is either resolved and recorded, or explicitly moved out of v1
 - [ ] The flashing and testing documents match what was actually done, and the hardware notes are current
 - [ ] The owner confirms v1 is usable day to day
+
+## Comments
+
+- 2026-12-18: Detail planned in `.scratch/v1-acceptance/` as tickets 39 to 42 (docs sweep, combined checklist, the run, sign-off). This ticket is set to done by ticket 42.

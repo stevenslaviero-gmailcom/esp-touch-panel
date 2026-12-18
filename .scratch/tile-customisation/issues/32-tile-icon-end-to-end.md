@@ -20,3 +20,4 @@
 ## Comments
 
 - 2026-12-11: The owner wants a visual icon picker (a swatch at the end of the Nickname line opening a grid) instead of a dropdown. Not possible in the options form; see `notes-pickers-followup.md` (a follow-up ticket, likely a custom panel).
+- 2026-12-16: Planned as ticket 35 (icon grid in the Touch Panel Editor), after ticket 33.
