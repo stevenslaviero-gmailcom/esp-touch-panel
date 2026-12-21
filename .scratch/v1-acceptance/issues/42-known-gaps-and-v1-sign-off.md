@@ -13,3 +13,5 @@
 - [ ] Ticket 17 is set to done with the date, versions and run figures in its comments
 
 ## Comments
+
+- From ticket 41 (2026-12-21), to list as accepted known gaps: (1) a live Screenshot view or the editor polling every 2 s stalls the main loop for 400 to 1000 ms, which can delay the speaker and reset the wake word buffer while music starts; (2) `Cannot receive audio, buffer is full` is logged on spoken replies though they play in full; (3) the `min_free_ever` field in `music:`, `chime:` and `set_layout` log lines includes PSRAM; (4) Wi-Fi power saving stays at `light`, battery drain between modes not measured. Run figures for ticket 17: lowest internal `min_free` 32,924 bytes, PSRAM free 6,018,224 bytes at the end, internal free about 86.6 KB flat.

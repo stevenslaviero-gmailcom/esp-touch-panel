@@ -131,14 +131,24 @@ Configured in `firmware/esp_touch_panel.yaml` (checked on the device: see the me
 | Voice timers | Yes: `on_timer_started/updated/finished/cancelled` on `voice_assistant`. Timers arrived around 2024.6.0. |
 | Browser USB flashing | Yes, via Web Serial when the dashboard is served over HTTPS or localhost; plain HTTP redirects to web.esphome.io. Introducing version unverified. |
 
+## Acceptance run (60 minutes, everything on, 2026-12-21)
+
+USB power, Wi-Fi, Bluetooth proxy, wake word, music, voice by wake word, timers, chime and the Screenshot view all in use. Results from the device log:
+
+- **No restart, no crash marker:** uptime ran continuously from 15:13 to 16:15; no panic, abort or disconnect lines.
+- **Internal heap:** free is flat at about 86.6 KB at the 5 minute reports (86,632 bytes at 16:13, 86,652 at 15:58): no downward trend. Lowest free at a report: 77,100 bytes (music playing). **Lowest `min_free` in the run: 32,924 bytes** (it stepped down 70,312, 42,328, 36,068, 32,924 with music, the chime and voice replies, then held for the last 35 minutes).
+- **PSRAM:** free about 6.02 MB at the end (6,018,224 bytes); lowest `min_free` 5,193,200 bytes.
+- **Chime:** costs about 9 KB of internal free while it plays (79 KB to 69.8 KB).
+- **Seen, not failures:** `panel_screenshot` took 400 to 1000 ms per capture with the Screenshot view open (every 2 s), stalling the main loop; when music started the speaker took 347 ms and the wake word's ring buffer was reset twice. `Cannot receive audio, buffer is full` twice on a spoken reply; both replies were heard in full. The `min_free_ever` value in the `music:`, `chime:` and `set_layout` log lines is the PSRAM-inclusive figure (about 5.3 million), not internal RAM.
+
 ## Original unverified list
 
 The first spec listed these as unverified. Outcome of each:
 
-- **Wi-Fi power saving against battery:** `light` kept (ADR 0003); taps stayed quick on battery. The battery current difference between modes was never measured: to be settled by the acceptance pass (ticket 41) or left as a decision to keep `light`.
-- **Internal RAM cost of large pushes:** no failure seen with the largest pushes in use (media view, Tiles, forecast); the lowest internal free heap ever logged is 29 KB (voice, 0.18.0) and 39.8 KB in the 30 minute run. The final 60 minute figures are to be settled by the acceptance pass.
+- **Wi-Fi power saving against battery:** `light` kept (ADR 0003); taps stayed quick on battery. The battery current difference between modes was never measured. Decision at the acceptance pass (2026-12-21): leave it at `light`; v1 does not measure it.
+- **Internal RAM cost of large pushes:** no failure seen with the largest pushes in use (media view, Tiles, forecast); the lowest internal free heap ever logged is 29 KB (voice, 0.18.0) and 39.8 KB in the 30 minute run. The 60 minute acceptance run (2026-12-21) is recorded under "Acceptance run" below: lowest internal `min_free` 32,924 bytes.
 - **Bottom-edge touch:** settled. Touch registers to y=479 (see Status bar and Safe area above).
-- **Bluetooth, LVGL, voice and wake word together in RAM:** settled for 33 minutes by ticket 12 (no restart, no downward trend, lowest 39.8 KB, draw buffer in PSRAM); the 60 minute run with everything on is to be settled by the acceptance pass.
+- **Bluetooth, LVGL, voice and wake word together in RAM:** settled for 33 minutes by ticket 12 (no restart, no downward trend, lowest 39.8 KB, draw buffer in PSRAM); the 60 minute run with everything on (2026-12-21) ran with no restart and no downward heap trend, see "Acceptance run" below.
 - **Microphone channel:** settled, `left` (ticket 13). Microphone gain was left at its default and speech is recognised, including over music at low volume. Voice over music with the busier Dashboard is covered by the acceptance pass.
 - **Battery chip rail setup:** settled, not needed (see AXP2101).
 - **Pins read only from the wiki:** GPIO18 (user key) is proved by use: it wakes the Panel and starts voice. GPIO41 (SD CS), 17 and 21 (IMU interrupts) and 13 (RTC interrupt) are not used by the firmware, so they stay flagged "wiki only" and are not needed for v1.
