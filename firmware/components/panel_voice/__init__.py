@@ -1,4 +1,4 @@
-"""Voice on demand for the Panel (ticket 13): the Listening screen's stages, mic mute and the Status bar mic.
+"""Voice on demand for the Panel: the Listening screen's stages, mic mute and the Status bar mic.
 
 Holds the pure logic (voice_logic.h, unit tested on a computer) so the YAML can use it from lambdas. The
 voice_assistant, the Listening screen widgets and the touch handling are in the YAML.

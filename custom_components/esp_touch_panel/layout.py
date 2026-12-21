@@ -29,7 +29,7 @@ MAX_DASHBOARDS = 8
 # W's (280 px) would not. Owner's choice over the 12 that always fits.
 NICKNAME_MAX = 20
 
-# Entity domains each kind of Tile can show (more kinds arrive in later tickets).
+# Entity domains each kind of Tile can show (more kinds may be added later).
 TOGGLE_DOMAINS = ("light", "switch", "input_boolean", "fan")  # tap toggles
 SENSOR_DOMAINS = ("sensor",)  # shows a value; tap does nothing
 RUN_DOMAINS = ("scene", "script")  # tap runs it
@@ -103,7 +103,7 @@ def dashboards_from_entry(
 ) -> list[dict[str, Any]]:
     """The configured Dashboards, Home first: [{name, layout, tiles[, room]}, ...].
 
-    Entries from before ticket 06 held one Layout in the options (or, from ticket 01, one
+    Entries from before Dashboards held one Layout in the options (or, earlier still, one
     entity in the data); that is the Home dashboard.
     """
     if CONF_DASHBOARDS in options:

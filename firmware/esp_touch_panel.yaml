@@ -1,11 +1,11 @@
-# ESP Touch Panel: generic Tile renderer (ticket 01 walking skeleton).
-# Display + touch + Status bar + 2x2 Tiles, driven by the esp_touch_panel integration (ADR 0001).
-# Ticket 12 adds Room detection (an iBeacon for Bermuda), the pin icon and touch reports. Ticket 16 adds the List tile's Detail view (the to-do list, ticked off by touch). Ticket 15 adds the Timer tile and the finished-timer alert. Ticket 24 adds the volume slider and icon ends in Quick settings. Ticket 14 adds the wake word while charging. Ticket 13 adds voice on demand (the Listening screen). Ticket 11 adds screen dim/sleep and Quick settings. Ticket 10 adds the weather forecast Detail view. Ticket 08 adds the Detail view (climate), ticket 19 its arc control, ticket 09 uses both for the media player, with album art. Ticket 03 adds the Status bar values (room, time, weather, Wi-Fi), ticket 05 the battery.
+# ESP Touch Panel: generic Tile renderer.
+# Display + touch + Status bar + Tiles, driven by the esp_touch_panel integration (ADR 0001).
+# Also: Room detection (an iBeacon for Bermuda), the pin icon and touch reports; the List tile's Detail view; the Timer tile and the finished-timer alert; the volume slider and icon ends in Quick settings; the wake word while charging; voice on demand (the Listening screen); screen dim/sleep and Quick settings; the weather forecast, climate and media player Detail views (with an arc control and album art); the Status bar values (room, time, weather, Wi-Fi) and the battery.
 # Requires ESPHome 2026.10 or newer (display preset 2026.6, cst9220 2026.7, long-press fix 2026.10).
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.26.5"
+  fw_version: "0.26.6"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -29,12 +29,12 @@ substitutions:
   cell_w: "228"
   cell_h: "192"
   cell_gap: "8"
-  # Voice (ticket 13). Which ES7210 channel carries the microphone is unverified: left or right. If the Panel never
+  # Voice. Which ES7210 channel carries the microphone is unverified: left or right. If the Panel never
   # hears speech, flip this and reflash (docs/hardware.md).
   mic_channel: left
   # HA event names are esphome.<node name with underscores>_<event>.
   event_prefix: esp_touch_panel
-  # Room detection (ticket 12, ADR 0002): the iBeacon the Panel broadcasts. Bermuda in Home Assistant is given this
+  # Room detection (ADR 0002): the iBeacon the Panel broadcasts. Bermuda in Home Assistant is given this
   # UUID (docs/rooms.md) and works out the Room from the Bluetooth proxies that hear it.
   beacon_uuid: "6f0e5a1c-3b7d-4c2e-9a48-1d5e7b9c2f30"
   # The pin icon (bottom right, in the Dashboard bar strip): its left edge and top edge.
@@ -80,7 +80,7 @@ esphome:
         - script.execute: {id: heap_report, label: "t+20s", tasks: true}
         - delay: 40s
         - script.execute: {id: heap_report, label: "t+60s", tasks: true}
-    # After everything else has started (ticket 11): the owner's saved brightness. Applying it earlier (from the
+    # After everything else has started: the owner's saved brightness. Applying it earlier (from the
     # page's on_load) lost to the display light's own start-up, which switched the screen to full brightness
     # afterwards (0.17.0, 0.17.1). Logged again after 15 s because a Wi-Fi log misses everything before it connects.
     - priority: -100
@@ -117,7 +117,7 @@ debug:
 
 script:
 
-  # Size and place the icon and text of Tile `index` (1 to 4) for the Tile's size (ticket 32): the icon's centre a third
+  # Size and place the icon and text of Tile `index` (1 to 4) for the Tile's size: the icon's centre a third
   # of the way down and the text's centre two thirds down (the text centred if there is no icon). A Tile as big as the
   # single Layout's (at least 400 x 300) gets an icon and text twice the size, as there is room.
   - id: tile_fit
@@ -137,7 +137,7 @@ script:
           lv_obj_align(icn, LV_ALIGN_CENTER, 0, -h / 6);
           lv_obj_align(lbl, LV_ALIGN_CENTER, 0, lv_label_get_text(icn)[0] == '\0' ? 0 : h / 6);
 
-  # Heap report (0.23.5), for finding what holds the internal RAM (ticket 12, Bluetooth does not fit). One line of
+  # Heap report (0.23.5), for finding what holds the internal RAM (Bluetooth does not fit). One line of
   # totals for internal RAM (the scarce one), DMA-capable RAM and PSRAM, and with `tasks` true one line per FreeRTOS
   # task: its lowest free stack ever (bytes) and priority. `allocated` is bytes in use, `blocks` the allocations.
   - id: heap_report
@@ -173,7 +173,7 @@ script:
   # Free internal heap is logged before and after, to size the audio cost (docs/hardware.md).
   # Ducking: music dips by 8 dB (fading in 200 ms) while a notification sound plays over it, then fades back up
   # over 600 ms. Only the music source is ducked, so the chime stays at full level. The chime uses these; the
-  # voice assistant (tickets 13 to 15) should call them too.
+  # voice assistant should call them too.
   - id: duck_music
     then:
       - mixer_speaker.apply_ducking:
@@ -242,7 +242,7 @@ script:
       - lambda: |-
           ESP_LOGI("audio", "chime: free_internal=%u min_free_ever=%u after",
                    (unsigned) esp_get_free_internal_heap_size(), (unsigned) esp_get_minimum_free_heap_size());
-  # Timers (ticket 15). Timers set by voice reach the Panel as the voice_assistant's timer events (Home Assistant keeps
+  # Timers. Timers set by voice reach the Panel as the voice_assistant's timer events (Home Assistant keeps
   # no timer for the Panel: the Panel counts down itself, from `seconds_left` and its own 1 s tick). The Timer tile
   # (the Tile the integration names in set_timer_tile) shows them; a finished one raises the alert until touched.
   # The Tile's text is panel_timers' tile_text (unit tested).
@@ -295,7 +295,7 @@ script:
           if (id(power).activity()) id(apply_power).execute();   // awake while it chimes; dims after that to save battery
           id(play_chime).execute();
 
-  # The wake word (ticket 14) listens only while USB power is connected, the mic is not muted and no request is on
+  # The wake word listens only while USB power is connected, the mic is not muted and no request is on
   # screen. Stopping is carried out by the component on its own task: until it has finished, is_running() is still
   # true and a start is ignored. So this runs from voice_apply (every change) and again every second (voice_tick), and a start that
   # was dropped is simply asked for again.
@@ -307,7 +307,7 @@ script:
           if (!want && id(wake).is_running()) id(wake).stop();
           id(voice).set_wake_listening(want);   // voice_apply draws the Status bar mic from it
 
-  # Voice on demand (ticket 13). The Listening screen's stage is kept by panel_voice (unit tested); these scripts
+  # Voice on demand. The Listening screen's stage is kept by panel_voice (unit tested); these scripts
   # carry the pipeline's events into it and draw the result. The screen replaces the Dashboard from the tap or key
   # press until 2 s after the reply, and a tap on it cancels.
   - id: voice_apply
@@ -521,7 +521,7 @@ script:
           ESP_LOGI("status", "offline=%d", offline);
 
   # Any touch is reported to the integration (at most about once a second) so it never switches Dashboard under the
-  # user's finger: a change of Room waits for 5 s without touch (ticket 12).
+  # user's finger: a change of Room waits for 5 s without touch.
   - id: touch_ping
     then:
       - if:
@@ -558,7 +558,7 @@ script:
             panel: ${name}
             direction: !lambda 'return direction;'
 
-  # Screen power (ticket 11). The state (awake, dim, asleep) comes from time since the last touch (panel_power,
+  # Screen power. The state (awake, dim, asleep) comes from time since the last touch (panel_power,
   # unit tested): dim after 30 s, asleep after 2 minutes. A dimmed or sleeping AMOLED draws next to nothing:
   # the display's brightness is turned down (dim: a quarter of the owner's setting; asleep: 0) and LVGL keeps
   # running, so the Screenshot still shows the awake view. While asleep a transparent shield over everything
@@ -665,7 +665,7 @@ script:
             ESP_LOGI("tiles", "Tile %d tapped (dashboard %d)", tile, id(current_dashboard));
             id(send_tap).execute(tile);
           } else if (tile == 0 && abs(dx) + abs(dy) <= 24) {
-            // A tap on the Status bar, a gap between Tiles or the bottom strip starts voice (ticket 13).
+            // A tap on the Status bar, a gap between Tiles or the bottom strip starts voice.
             id(voice_start).execute();
           }
 
@@ -716,7 +716,7 @@ script:
           lv_label_set_text(id(media_pos_label), a);
           lv_label_set_text(id(media_dur_label), b);
 
-  # The Panel's own player (ticket 23): title and artist come from Sendspin's text sensors, not from Home Assistant.
+  # The Panel's own player: title and artist come from Sendspin's text sensors, not from Home Assistant.
   # Called when either changes; set_detail does the same when the view opens. An empty value falls back to the
   # player's name / state, as for any other player.
   - id: show_own_media
@@ -726,7 +726,7 @@ script:
           lv_label_set_text(id(media_title), id(sp_title).state.empty() ? id(own_name).c_str() : id(sp_title).state.c_str());
           lv_label_set_text(id(media_artist), id(sp_artist).state.empty() ? id(own_status).c_str() : id(sp_artist).state.c_str());
 
-  # The weather view's background (ticket 10): a sky gradient for the condition and a few shapes drawn from LVGL
+  # The weather view's background: a sky gradient for the condition and a few shapes drawn from LVGL
   # objects (no image assets, so no memory to speak of). Redrawn only when the condition changes; an empty
   # condition (any other view) clears it and restores the plain background.
   - id: draw_weather_scene
@@ -901,7 +901,7 @@ script:
   # Nothing is shown when no battery is fitted.
   - id: update_battery
     then:
-      # Plugging in or unplugging switches the wake word on or off (ticket 14), no reboot.
+      # Plugging in or unplugging switches the wake word on or off, no reboot.
       - lambda: |-
           bool usb = id(battery_usb).state;
           if (usb != id(voice).usb_power()) {
@@ -1023,9 +1023,9 @@ interval:
   # The track bar moves on by itself while a track plays; each push from Home Assistant corrects it.
   - interval: 1s
     then:
-      - script.execute: power_tick   # dim and sleep (ticket 11)
-      - script.execute: voice_tick   # the Listening screen's 2 s return (ticket 13)
-      - script.execute: timer_alert_tick   # the finished-timer alert's chime (ticket 15)
+      - script.execute: power_tick   # dim and sleep
+      - script.execute: voice_tick   # the Listening screen's 2 s return
+      - script.execute: timer_alert_tick   # the finished-timer alert's chime
       - lambda: |-
           if (!id(media_playing) || lv_obj_has_flag(id(media_view), LV_OBJ_FLAG_HIDDEN) ||
               lv_obj_has_flag(id(media_seek), LV_OBJ_FLAG_HIDDEN) || lv_obj_has_state(id(media_seek), LV_STATE_PRESSED)) return;
@@ -1120,7 +1120,7 @@ api:
         - lambda: |-
             id(current_dashboard) = current;
             ESP_LOGI("dashboards", "set_dashboards %d dashboards, showing %d pinned=%d seq=%d", (int) names.size(), current, (int) pinned, seq);
-            // The pin icon: amber and pinned while the Dashboard is held, grey otherwise (ticket 12).
+            // The pin icon: amber and pinned while the Dashboard is held, grey otherwise.
             lv_label_set_text(id(pin_icon), pinned ? "\U000F0403" : "\U000F0404");
             lv_obj_set_style_text_color(id(pin_icon), lv_color_hex(pinned ? 0xFFB020 : 0x4A4F57), 0);
         - script.execute:
@@ -1142,7 +1142,7 @@ api:
     # draggable when `seekable`); Prev / Play-Pause / Next from `modes`; the volume (`setpoint`, percent, empty
     # for none) with - and +. A weather entity (kind `weather`) shows `status` (the condition) and `setpoint` + `unit`
     # (the temperature) with no arc, and one line per day of `forecast` below, on a background drawn for `condition`.
-    # A to-do list (kind `todo`, ticket 16) has its own view (`todo_view`): `title` (the list's name), `status` ("3 to do", or
+    # A to-do list (kind `todo`) has its own view (`todo_view`): `title` (the list's name), `status` ("3 to do", or
     # "All done" / "Unavailable" shown large when `items` is empty), one row per open item in `items` (up to six) that sends
     # `tick` with the row's index when touched, and `note` ("+3 more") under the rows.
     - action: set_detail
@@ -1408,7 +1408,7 @@ api:
             data:
               panel: ${name}
               seq: !lambda 'return to_string(seq);'
-    # Which Tile of the Dashboard being shown holds the timer countdowns (ticket 15); 0 for none. Sent before the Tiles.
+    # Which Tile of the Dashboard being shown holds the timer countdowns; 0 for none. Sent before the Tiles.
     - action: set_timer_tile
       variables:
         index: int
@@ -1455,9 +1455,9 @@ api:
             lv_label_set_text(lbl, text.c_str());
             if (index == id(timer_tile)) {
               id(timer_tile_label) = shown;
-              id(timers_refresh).execute();   // the countdowns replace the value (ticket 15)
+              id(timers_refresh).execute();   // the countdowns replace the value
             }
-            // The fill (ticket 31): a Tile with a colour is filled with it when `fill` says so (the integration decides:
+            // The fill: a Tile with a colour is filled with it when `fill` says so (the integration decides:
             // while on for a switchable Tile, always for a never-on one) and grey otherwise; one without a colour is
             // amber while on and grey otherwise, as before. The text colour is the one readable on the fill.
             const esphome::panel_text::TileColour *tile_colour = esphome::panel_text::find_tile_colour(colour.c_str());
@@ -1471,7 +1471,7 @@ api:
             }
             lv_obj_set_style_bg_color(btn, lv_color_hex(bg), 0);
             lv_obj_set_style_text_color(lbl, lv_color_hex(fg), 0);
-            // The icon (ticket 32): the integration sends the name already resolved ("" for none); it sits at the top,
+            // The icon: the integration sends the name already resolved ("" for none); it sits at the top,
             // centred, in the text colour, above the label. A name not in the table draws nothing.
             lv_obj_t *icons[] = {id(tile_1_icon), id(tile_2_icon), id(tile_3_icon), id(tile_4_icon)};
             lv_label_set_text(icons[index - 1], esphome::panel_text::find_tile_icon(icon.c_str()));
@@ -1525,7 +1525,7 @@ axp2101_battery:
     on_state:
       - script.execute: update_battery
 
-# Title and artist of what Music Assistant streams to the Panel (ticket 23); only the Panel's own player view shows them.
+# Title and artist of what Music Assistant streams to the Panel; only the Panel's own player view shows them.
 text_sensor:
   - platform: sendspin
     id: sp_title
@@ -1557,7 +1557,7 @@ sensor:
 
 # Icons for the Status bar (weather, Wi-Fi, charging bolt): only the glyphs used are compiled in. The font is downloaded
 # by the build (Device Builder), like any web font.
-# Album art (ticket 09): the integration pushes the artwork's URL (Home Assistant's media proxy, which
+# Album art: the integration pushes the artwork's URL (Home Assistant's media proxy, which
 # carries its own token) and the Panel downloads it over plain Wi-Fi. Home Assistant's own certificate is
 # usually self-signed, so https is not verified; the URL is the one the integration was told is internal.
 http_request:
@@ -1565,7 +1565,7 @@ http_request:
   timeout: 10s
 
 image:
-  # The Panel's own player (ticket 23): Music Assistant sends the artwork over Sendspin, already scaled to this size.
+  # The Panel's own player: Music Assistant sends the artwork over Sendspin, already scaled to this size.
   # It reserves two pictures of memory for good (about 113 KB at 168 x 168 RGB565). Same widget as the others show.
   - platform: sendspin
     id: sendspin_art
@@ -1628,14 +1628,14 @@ font:
              "\U000F0928", "\U000F0925", "\U000F091F",
              "\U000F036C", "\U000F036D"]
 
-  # The Listening screen's big icon (ticket 13): microphone, microphone-off is Status bar only, dots, speaker, alert. Ticket 15's timer alert uses alarm.
+  # The Listening screen's big icon: microphone, microphone-off is Status bar only, dots, speaker, alert. The timer alert uses alarm.
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_voice
     size: 160
     bpp: 4
     glyphs: ["\U000F036C", "\U000F01D8", "\U000F057E", "\U000F05D6", "\U000F0020"]
 
-  # The ends of the Quick settings sliders (ticket 24): small = low end, large = full end.
+  # The ends of the Quick settings sliders: small = low end, large = full end.
   # Small: circle-outline (brightness low), volume-low (speaker, one wave). Large: white-balance-sunny (sun), volume-high (three waves).
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_qs_small
@@ -1648,7 +1648,7 @@ font:
     bpp: 4
     glyphs: ["\U000F05A8", "\U000F057E"]
 
-  # The Tile icons (ticket 32): exactly the curated set of custom_components/esp_touch_panel/icons.py (a test checks it).
+  # The Tile icons: exactly the curated set of custom_components/esp_touch_panel/icons.py (a test checks it).
   # 56 px, 4 bpp: about 1.6 KB a glyph, in flash, so no internal RAM.
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_tile
@@ -1660,7 +1660,7 @@ font:
              "\U000F0756", "\U000F06A1", "\U000F156D", "\U000F0099", "\U000F0A70", "\U000F09A0", "\U000F081B", "\U000F06D9",
              "\U000F033E", "\U000F11DB", "\U000F00AC", "\U000F09F0", "\U000F072A", "\U000F070D", "\U000F109F"]
 
-  # The same icons twice the size for a Tile as big as the single Layout's (ticket 32); 2 bpp keeps the flash cost to about
+  # The same icons twice the size for a Tile as big as the single Layout's; 2 bpp keeps the flash cost to about
   # 3 KB a glyph.
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_tile_big
@@ -1672,7 +1672,7 @@ font:
              "\U000F0756", "\U000F06A1", "\U000F156D", "\U000F0099", "\U000F0A70", "\U000F09A0", "\U000F081B", "\U000F06D9",
              "\U000F033E", "\U000F11DB", "\U000F00AC", "\U000F09F0", "\U000F072A", "\U000F070D", "\U000F109F"]
 
-  # The pin icon (ticket 12): pin (held) and pin-off (free).
+  # The pin icon: pin (held) and pin-off (free).
   - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf"
     id: mdi_pin
     size: 28
@@ -1698,7 +1698,7 @@ font:
     bpp: 4
     glyphs: ["\U000F0241"]
 
-# Screenshot (ticket 20): a camera entity in Home Assistant showing what the screen shows right now.
+# Screenshot: a camera entity in Home Assistant showing what the screen shows right now.
 # Opening it asks the Panel for a fresh picture. JPEG at quality 80; the output buffer starts at 64 KB and
 # grows in 32 KB steps.
 camera_encoder:
@@ -1712,9 +1712,9 @@ panel_screenshot:
   name: Screenshot
   encoder: screenshot_encoder
 
-# Audio bring-up (ticket 21). One shared I2S bus at 16 kHz, 16-bit, in full duplex so the microphones
+# Audio bring-up. One shared I2S bus at 16 kHz, 16-bit, in full duplex so the microphones
 # (ES7210) and the speaker (ES8311) can later run together (ADR 0006: music quality is not a goal, voice is).
-# The microphone is declared only to make the bus full duplex; nothing starts it yet (tickets 13 to 15).
+# The microphone is declared only to make the bus full duplex; nothing starts it yet.
 i2s_audio:
   id: audio_bus
   i2s_lrclk_pin: GPIO45
@@ -1752,7 +1752,7 @@ speaker:
     bits_per_sample: 16bit
     channel: mono
     audio_dac: dac
-  # The mixer lets music (Sendspin) and the chime share the one speaker (ticket 22). Both are mixed together:
+  # The mixer lets music (Sendspin) and the chime share the one speaker. Both are mixed together:
   # a chime during music is heard over it, with the music ducked (duck_music / unduck_music scripts).
   - platform: mixer
     id: mix
@@ -1763,11 +1763,11 @@ speaker:
       # buffer cut it to its first 0.1 s (seen in the log as `chime: only 3200 of 12800 bytes accepted`).
       - id: chime_in
         buffer_duration: 450ms
-      # The voice assistant's spoken replies (ticket 13).
+      # The voice assistant's spoken replies.
       - id: voice_in
 
-# Voice on demand (ticket 13): the local Assist pipeline (Whisper, Piper, built-in intents) is chosen on the Panel's
-# device in Home Assistant. Started by a tap or the key (no wake word until ticket 14). The Listening screen follows
+# Voice on demand: the local Assist pipeline (Whisper, Piper, built-in intents) is chosen on the Panel's
+# device in Home Assistant. Started by a tap or the key (the wake word is set up below). The Listening screen follows
 # the pipeline's events through the `voice_*` scripts.
 voice_assistant:
   id: va
@@ -1793,7 +1793,7 @@ voice_assistant:
   # The fallback end of a request whose reply never reported its end (ignored when it already ended).
   on_idle:
     - script.execute: voice_reply_ended
-  # Timers set by voice (ticket 15). Having these triggers tells Home Assistant this Panel handles timers.
+  # Timers set by voice. Having these triggers tells Home Assistant this Panel handles timers.
   on_timer_started:
     - script.execute: timers_refresh
   on_timer_updated:
@@ -1807,7 +1807,7 @@ voice_assistant:
   on_timer_tick:
     - script.execute: timers_refresh
 
-# Wake word (ticket 14): listened for only while USB power is connected (voice_apply starts and stops it). All four
+# Wake word: listened for only while USB power is connected (voice_apply starts and stops it). All four
 # stock models are in the firmware; the `Wake word` dropdown in Home Assistant picks which one listens ("okay nabu" by
 # default). It shares the microphone with the voice assistant and is paused while a request is on screen.
 micro_wake_word:
@@ -1832,7 +1832,7 @@ micro_wake_word:
     # The detector stops itself after a detection; wake_sync (every second) starts it again when the rule allows.
     - script.execute: voice_apply
 
-# The Panel as a Sendspin player (ticket 22, ADR 0006): Music Assistant 2.11.0b4+ finds it by mDNS and streams to
+# The Panel as a Sendspin player (ADR 0006): Music Assistant 2.11.0b4+ finds it by mDNS and streams to
 # it. Experimental in ESPHome 2026.11.1. 16 kHz to match voice; FLAC and PCM only (Opus needs 48 kHz).
 sendspin:
   id: sendspin_hub
@@ -1853,7 +1853,7 @@ media_player:
     # Below this the speaker is inaudible. The player's 0 to 100% slider is stretched over min..max, so 0% is the quietest
     # audible level and 100% the loudest clean one.
     volume_min: 0.3
-    # Quick settings' volume slider follows changes made elsewhere (ticket 24).
+    # Quick settings' volume slider follows changes made elsewhere.
     on_state:
       - script.execute: qs_volume_sync
     media_pipeline:
@@ -1887,7 +1887,7 @@ switch:
     id: amp_enable
     pin: GPIO46
     restore_mode: ALWAYS_OFF
-  # Mic mute (ticket 13), also in Quick settings: voice cannot be started and a request on screen is ended.
+  # Mic mute, also in Quick settings: voice cannot be started and a request on screen is ended.
   - platform: template
     name: Mic mute
     id: mic_mute
@@ -1908,7 +1908,7 @@ switch:
       - lambda: 'id(voice).set_muted(false);'
       - microphone.unmute: mic
       - script.execute: voice_apply
-  # Lifting the sleeping Panel wakes it (ticket 11). Off for a Panel that rides in a bag.
+  # Lifting the sleeping Panel wakes it. Off for a Panel that rides in a bag.
   - platform: template
     name: Wake on pickup
     id: wake_on_pickup
@@ -1917,7 +1917,7 @@ switch:
     entity_category: config
 
 select:
-  # The wake word (ticket 14): the stock open models. Kept across reboots.
+  # The wake word: the stock open models. Kept across reboots.
   - platform: template
     name: Wake word
     id: wake_word_select
@@ -1931,16 +1931,16 @@ select:
           id: wake_model_apply
           option: !lambda 'return x;'
 
-# Screen power (ticket 11): the display brightness is a light (not shown in Home Assistant), driven by the
+# Screen power: the display brightness is a light (not shown in Home Assistant), driven by the
 # power state. Brightness is set by SPI command 0x51 on the CO5300.
 panel_power:
   id: power
 
-# Voice on demand (ticket 13): the Listening screen's stage, mic mute and the Status bar mic.
+# Voice on demand: the Listening screen's stage, mic mute and the Status bar mic.
 panel_voice:
   id: voice
 
-# Room detection (ticket 12, ADR 0002): the Panel only advertises an iBeacon; Bermuda and the Bluetooth proxies work out
+# Room detection (ADR 0002): the Panel only advertises an iBeacon; Bermuda and the Bluetooth proxies work out
 # the Room. Bluetooth needs about 55 to 70 KB of internal RAM: it did not fit until the LVGL draw buffer moved to PSRAM
 # (see `lvgl:` below; 0.23.0 to 0.23.3 ran out of memory and 0.23.4 and 0.23.5 had the beacon off).
 esp32_ble:
@@ -1952,11 +1952,11 @@ esp32_ble_beacon:
   major: 1
   minor: 1
 
-# Timer tile and finished-timer alert (ticket 15): which finished timers the alert shows.
+# Timer tile and finished-timer alert: which finished timers the alert shows.
 panel_timers:
   id: timers
 
-# Names the font can draw (ticket 30): a Nickname may hold characters it has no glyph for, shown as "?".
+# Names the font can draw: a Nickname may hold characters it has no glyph for, shown as "?".
 panel_text:
   id: name_text
 
@@ -2063,7 +2063,7 @@ touchscreen:
 
 lvgl:
   # 50% puts the draw buffer (230 KB) in PSRAM. ESPHome allocates any buffer of 25% or less in INTERNAL RAM first, and
-  # the 25% one took 115 KB of the Panel's internal heap (heap report, 0.23.5): the memory Bluetooth needs (ticket 12).
+  # the 25% one took 115 KB of the Panel's internal heap (heap report, 0.23.5): the memory Bluetooth needs.
   buffer_size: 50%
   displays:
     - panel
@@ -2107,7 +2107,7 @@ lvgl:
                   x: -60
                   text: ""
                   text_color: 0xFF6B6B
-              # Mic state (tickets 13, 14): a mic while the wake word listens, a grey mic-off on battery, a red mic-off when muted.
+              # Mic state: a mic while the wake word listens, a grey mic-off on battery, a red mic-off when muted.
               - label:
                   id: status_mic
                   align: CENTER
@@ -2300,7 +2300,7 @@ lvgl:
               - script.execute:
                   id: tile_released
                   tile: 0
-        # The pin icon (ticket 12), in the Dashboard bar strip below the Cells: tap to hold the current Dashboard
+        # The pin icon, in the Dashboard bar strip below the Cells: tap to hold the current Dashboard
         # against a change of Room, tap again to release. After swipe_area so it sits above it and takes the touch.
         - label:
             id: pin_icon
@@ -2315,7 +2315,7 @@ lvgl:
             clickable: true
             on_click:
               - script.execute: send_pin
-        # The Status bar and the gap above the Tiles: a swipe down from here opens Quick settings (ticket 11).
+        # The Status bar and the gap above the Tiles: a swipe down from here opens Quick settings.
         # Tiles start at y=48, so no Tile tap starts here; sideways Dashboard swipes that start here still work.
         - obj:
             id: top_zone
@@ -2410,7 +2410,7 @@ lvgl:
             scrollable: false
             hidden: true
             widgets:
-              # The weather view's background shapes (ticket 10), drawn by draw_weather_scene; first, so everything else is on top.
+              # The weather view's background shapes, drawn by draw_weather_scene; first, so everything else is on top.
               - obj:
                   id: weather_scene
                   x: 0
@@ -2518,7 +2518,7 @@ lvgl:
                   text_font: montserrat_20
                   text: ""
                   text_color: 0x9AA0A8
-              # Weather forecast (ticket 10): up to five day lines, centred as a block under the temperature.
+              # Weather forecast: up to five day lines, centred as a block under the temperature.
               - label:
                   id: detail_forecast
                   align: TOP_MID
@@ -2652,7 +2652,7 @@ lvgl:
                         action: mode
                         index: 5
 
-        # To-do list view (ticket 16): the open items of a List tile's list as rows to tick off by touch. Same place and size as the Detail view; hidden unless a list is open.
+        # To-do list view: the open items of a List tile's list as rows to tick off by touch. Same place and size as the Detail view; hidden unless a list is open.
         - obj:
             id: todo_view
             x: ${grid_x}
@@ -2924,7 +2924,7 @@ lvgl:
                   text: ""
                   text_color: 0x9AA0A8
 
-        # Media player view (ticket 09): the album art in the middle on a plain dark background, then the controls. Same place and size as the Detail view; hidden unless a media player is open.
+        # Media player view: the album art in the middle on a plain dark background, then the controls. Same place and size as the Detail view; hidden unless a media player is open.
         - obj:
             id: media_view
             x: ${grid_x}
@@ -3159,7 +3159,7 @@ lvgl:
                         action: up
                         index: 0
 
-  # Above every page (ticket 11): Quick settings and the wake shield. The Screenshot takes the active page only,
+  # Above every page: Quick settings and the wake shield. The Screenshot takes the active page only,
   # so neither appears in it.
   top_layer:
     widgets:
@@ -3248,7 +3248,7 @@ lvgl:
                             call.set_volume(lv_slider_get_value(id(qs_volume)) / 100.0f);
                             call.perform();
                   - label: {x: 364, y: 110, text: "\U000F057E", text_font: mdi_qs_large, text_color: 0xFFFFFF}
-                  # Mic mute (ticket 13): the same as the `Mic mute` switch in Home Assistant.
+                  # Mic mute: the same as the `Mic mute` switch in Home Assistant.
                   - button:
                       id: qs_mic
                       x: 24
@@ -3271,7 +3271,7 @@ lvgl:
                         - label: {text: "Sleep", align: CENTER}
                       on_release:
                         - script.execute: sleep_now
-      # The Listening screen (ticket 13): one big icon over the whole screen from the start of voice until 2 s after
+      # The Listening screen: one big icon over the whole screen from the start of voice until 2 s after
       # the reply. No text. A tap anywhere cancels. Below the wake shield, so a sleeping Panel's first touch only wakes it.
       - obj:
           id: listen_screen
@@ -3295,7 +3295,7 @@ lvgl:
                 text_font: mdi_voice
                 text: ""
                 text_color: 0x4DA3FF
-      # The finished-timer alert (ticket 15): over everything (also the Listening screen and Quick settings) until
+      # The finished-timer alert: over everything (also the Listening screen and Quick settings) until
       # touched, with the timer's name. Below the wake shield, so a sleeping Panel's first touch only wakes it (an alert
       # wakes the screen itself, so this is the usual case).
       - obj:

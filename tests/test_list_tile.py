@@ -1,4 +1,4 @@
-"""Ticket 16: a List tile shows a to-do list; its Detail view ticks items off by touch."""
+"""A List tile shows a to-do list; its Detail view ticks items off by touch."""
 
 from homeassistant.core import ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError

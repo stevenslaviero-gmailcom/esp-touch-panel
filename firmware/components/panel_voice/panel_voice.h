@@ -24,7 +24,7 @@ class PanelVoice : public Component {
   bool tick() { return this->tracker_.tick(millis()); }
   bool set_muted(bool muted) { return this->tracker_.set_muted(muted); }
 
-  // The wake word (ticket 14): the USB power state is set from the battery's sensor; wake_wanted() says whether the
+  // The wake word: the USB power state is set from the battery's sensor; wake_wanted() says whether the
   // wake word should be listening now.
   bool usb_power() const { return this->usb_power_; }
   void set_usb_power(bool on) { this->usb_power_ = on; }

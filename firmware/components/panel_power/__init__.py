@@ -1,4 +1,4 @@
-"""Screen power for the Panel (ticket 11): dim after 30 s without touch, sleep after 2 minutes.
+"""Screen power for the Panel: dim after 30 s without touch, sleep after 2 minutes.
 
 Holds the pure timing and brightness logic (power_logic.h, unit tested on a computer) so the YAML can use it
 from lambdas. The display, the touch handling and the Quick settings strip are in the YAML.

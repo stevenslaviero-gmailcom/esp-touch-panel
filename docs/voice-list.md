@@ -27,5 +27,5 @@ Home Assistant's own to-do sentences already accept, once a list carries the ali
 
 Open questions from the spec, answered:
 
-- **Which phrasings work?** Those above, with `{name}` as `list`. The Ticket 28 checklist in `testing.md` has you confirm them on the device.
-- **Does Assist need a reload after the alias is added?** Expected no: Home Assistant reads entity aliases and exposures when it matches a spoken name, so choosing the Voice list should work at once. Copying the sentences file does need a restart or `conversation.reload`. The Ticket 28 checklist has you confirm this, and a note belongs here if the device disagrees.
+- **Which phrasings work?** Those above, with `{name}` as `list`. The "Voice list: say put milk on the list" checklist in `testing.md` has you confirm them on the device.
+- **Does Assist need a reload after the alias is added?** Expected no: Home Assistant reads entity aliases and exposures when it matches a spoken name, so choosing the Voice list should work at once. Copying the sentences file does need a restart or `conversation.reload`. That checklist has you confirm this, and a note belongs here if the device disagrees.

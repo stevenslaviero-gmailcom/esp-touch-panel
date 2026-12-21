@@ -1,4 +1,4 @@
-"""Ticket 36: the Touch Panel Editor's websocket commands for Dashboards (ADR 0008).
+"""The Touch Panel Editor's websocket commands for Dashboards (ADR 0008).
 
 Add, rename, Room, Layout, reorder and remove, observed through the stored options and what the fake Panel is (or is
 not) pushed. The JavaScript is not tested here; docs/testing.md has its browser checklist.

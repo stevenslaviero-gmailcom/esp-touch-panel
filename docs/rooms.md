@@ -1,4 +1,4 @@
-# Room detection (ticket 12, ADR 0002)
+# Room detection (ADR 0002)
 
 The Panel broadcasts an iBeacon; Bermuda in Home Assistant works out the Room from the Bluetooth proxies that hear it. The Panel never scans.
 

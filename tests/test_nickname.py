@@ -1,4 +1,4 @@
-"""Ticket 30 (tile customisation): a Tile's Nickname replaces the entity's name on the Tile and its Detail view.
+"""A Tile's Nickname replaces the entity's name on the Tile and its Detail view.
 
 Seen only through the fake Panel (what is pushed) and the options flow (what is saved or refused).
 """

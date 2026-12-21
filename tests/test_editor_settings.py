@@ -1,4 +1,4 @@
-"""Ticket 37: the Touch Panel Editor's settings for the whole home (ADR 0008): Weather, Room source, Voice list.
+"""The Touch Panel Editor's settings for the whole home (ADR 0008): Weather, Room source, Voice list.
 
 The Voice list's clash refusals (ADR 0007) are tested in tests/test_voice_list.py through the same command.
 """

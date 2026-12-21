@@ -1,4 +1,4 @@
-"""Text the Panel's font can draw (ticket 30).
+"""Text the Panel's font can draw.
 
 Holds the pure logic (text_logic.h, unit tested on a computer) so the YAML can use it from lambdas: a Nickname may hold
 characters the font has no glyph for, and those are shown as "?" instead of blank.

@@ -1,4 +1,4 @@
-"""Seam (ticket 12): Room detection and Dashboard switching, as seen by the Panel.
+"""Seam: Room detection and Dashboard switching, as seen by the Panel.
 
 A fake Room source (a sensor holding the Room's name, like Bermuda's Area sensor) stands in for
 Bluetooth; the fake Panel reports touches. Each Dashboard can be linked to a Home Assistant area.

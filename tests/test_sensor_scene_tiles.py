@@ -1,4 +1,4 @@
-"""Ticket 07: sensor Tiles show a value, scene/script Tiles run on tap."""
+"""Sensor Tiles show a value, scene/script Tiles run on tap."""
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service

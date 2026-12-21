@@ -1,4 +1,4 @@
-"""Seam (ticket 06): several Dashboards, the Dashboard bar and swiping, as seen by the Panel."""
+"""Seam: several Dashboards, the Dashboard bar and swiping, as seen by the Panel."""
 
 import pytest
 from homeassistant.data_entry_flow import InvalidData

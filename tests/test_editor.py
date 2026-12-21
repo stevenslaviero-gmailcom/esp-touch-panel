@@ -1,4 +1,4 @@
-"""Ticket 33: the Touch Panel Editor's websocket commands, for Tiles (ADR 0008).
+"""The Touch Panel Editor's websocket commands, for Tiles (ADR 0008).
 
 The seam is the websocket API the Editor uses, observed through the stored options and what the fake Panel is (or is
 not) pushed. The JavaScript is not tested here; docs/testing.md has its browser checklist.

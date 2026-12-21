@@ -1,4 +1,4 @@
-"""The curated Tile icons (ticket 32): the one definition the options form, the pushes and the firmware share.
+"""The curated Tile icons: the one definition the options form, the pushes and the firmware share.
 
 Each icon is (name, codepoint): the Home Assistant `mdi:` name without its prefix and the Material Design Icons
 (webfont v7.4.47) codepoint. The firmware keeps the same table in `firmware/components/panel_text/tile_icons.h`

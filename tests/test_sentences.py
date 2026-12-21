@@ -1,4 +1,4 @@
-"""Ticket 28: the shipped sentences file stays generic, so choosing a Voice list never means editing it."""
+"""The shipped sentences file stays generic, so choosing a Voice list never means editing it."""
 
 from pathlib import Path
 
@@ -24,7 +24,7 @@ def test_no_sentence_names_a_list():
         assert "shopping" not in sentence.lower()
 
 
-# Ticket 38: the wider timer wording reaches the timer intents.
+# The wider timer wording reaches the timer intents.
 
 import pytest
 from hassil import Intents, recognize

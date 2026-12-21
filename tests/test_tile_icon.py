@@ -1,4 +1,4 @@
-"""Ticket 32 (tile customisation): every Tile shows an icon, chosen or resolved by the integration.
+"""Every Tile shows an icon, chosen or resolved by the integration.
 
 Seen only through the fake Panel (what is pushed) and the options flow (what is saved or refused); the icon table is
 also checked against the firmware's copies (header and font subset), as the three must not drift.

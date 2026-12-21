@@ -3,7 +3,7 @@
 DOMAIN = "esp_touch_panel"
 
 CONF_PANEL_NAME = "panel_name"  # ESPHome node name of the Panel
-CONF_ENTITY_ID = "entity_id"  # legacy (ticket 01): entity shown on Tile 1
+CONF_ENTITY_ID = "entity_id"  # legacy: entity shown on Tile 1
 CONF_LAYOUT = "layout"  # option: Layout preset name
 CONF_WEATHER = "weather"  # option: weather entity shown in the Status bar (optional)
 CONF_DASHBOARDS = "dashboards"  # option: [{name, layout, tiles}], Home first, up to 8
@@ -22,7 +22,7 @@ NO_ROOM_STATES = ("", "unknown", "unavailable", "not_home")  # a Room source sta
 DEFAULT_PANEL_NAME = "esp-touch-panel"
 HOME_NAME = "Home"  # name of the Home dashboard, always the first Dashboard
 
-# The Timer tile (ticket 15) is not an entity: the countdowns come to the Panel from the voice pipeline. It sits in a
+# The Timer tile is not an entity: the countdowns come to the Panel from the voice pipeline. It sits in a
 # Tile slot as this placeholder id, which no entity can have (the integration's own domain).
 TIMER_TILE = f"{DOMAIN}.timers"
 CONF_TIMER_TILE = "timer_tile"  # options-flow field: which Tile number is the Timer tile ("none" for no Tile)

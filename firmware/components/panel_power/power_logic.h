@@ -1,4 +1,4 @@
-// Screen power logic (ticket 11): when the screen dims and sleeps, how bright each state is, and what
+// Screen power logic: when the screen dims and sleeps, how bright each state is, and what
 // counts as the top-edge swipe that opens Quick settings. No ESPHome or LVGL dependencies, so it is unit
 // tested on a computer (tests/firmware).
 #pragma once

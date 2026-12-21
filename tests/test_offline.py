@@ -1,4 +1,4 @@
-"""Seam (ticket 04): drop, reconnect and the full resend.
+"""Seam: drop, reconnect and the full resend.
 
 The Panel drawing itself greyed out is firmware; what the integration owes it is to
 survive the link going away (no errors, nothing queued) and to resend the complete

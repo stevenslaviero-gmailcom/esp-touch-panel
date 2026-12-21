@@ -1,4 +1,4 @@
-"""Ticket 08: a climate Tile opens a Detail view for setpoint and mode."""
+"""A climate Tile opens a Detail view for setpoint and mode."""
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service

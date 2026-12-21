@@ -1,4 +1,4 @@
-// Listening screen logic (ticket 13): which stage of a voice request the screen shows, when it gives way back to
+// Listening screen logic: which stage of a voice request the screen shows, when it gives way back to
 // the Dashboard, what a tap does, and what mic mute does. No ESPHome or LVGL dependencies, so it is unit tested on
 // a computer (tests/firmware).
 #pragma once
@@ -131,7 +131,7 @@ class VoiceTracker {
   uint32_t since_{0};
 };
 
-// The Status bar's mic icon (ticket 14): a mic while the wake word listens, a grey mic-off on battery (voice starts by
+// The Status bar's mic icon: a mic while the wake word listens, a grey mic-off on battery (voice starts by
 // touch or key), a red mic-off when muted.
 enum class MicIcon { MIC, MIC_OFF, MIC_OFF_MUTED };
 inline MicIcon status_mic_icon(bool muted, bool wake_listening) {

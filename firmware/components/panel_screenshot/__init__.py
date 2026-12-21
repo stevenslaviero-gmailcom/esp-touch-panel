@@ -1,4 +1,4 @@
-"""Screenshot of the Panel's screen, served to Home Assistant as a camera entity (ticket 20).
+"""Screenshot of the Panel's screen, served to Home Assistant as a camera entity.
 
 A software camera: no sensor, no esp32_camera. It implements ESPHome's native camera interface, so Home
 Assistant's ESPHome integration creates the camera entity itself and asks for a picture when it is opened.

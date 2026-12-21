@@ -1,4 +1,4 @@
-"""Ticket 09: a media player Tile opens a Detail view with album art, playback and volume."""
+"""A media player Tile opens a Detail view with album art, playback and volume."""
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
@@ -317,7 +317,7 @@ async def test_seeking_is_ignored_when_the_player_cannot_seek(hass, fake_panel):
     assert calls == []
 
 
-# Ticket 23: the Panel's own player (an ESPHome media player on the Panel's own device).
+# The Panel's own player (an ESPHome media player on the Panel's own device).
 OWN = "media_player.esp_touch_panel_panel_speaker"
 OWN_ATTRS = {
     "friendly_name": "Panel speaker",

@@ -1,4 +1,4 @@
-"""Seam (ticket 03): the Status bar values the integration pushes to the Panel.
+"""Seam: the Status bar values the integration pushes to the Panel.
 
 Time and Wi-Fi strength are read by the Panel itself; the integration pushes the
 Room name and the weather condition and temperature.

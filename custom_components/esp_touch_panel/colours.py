@@ -1,4 +1,4 @@
-"""The 16 named Tile colours (ticket 31): the one definition the options form, the pushes and the firmware share.
+"""The 16 named Tile colours: the one definition the options form, the pushes and the firmware share.
 
 Each colour is (name, fill, text): the Tile's background and the text colour readable on it (light text on dark
 colours, dark text on light ones), as 0xRRGGBB. The firmware keeps the same table in

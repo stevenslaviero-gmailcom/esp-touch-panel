@@ -1,4 +1,4 @@
-"""Seam 1 (ticket 02): Layout presets and per-Tile entities, as seen by the Panel."""
+"""Seam 1: Layout presets and per-Tile entities, as seen by the Panel."""
 
 import pytest
 from homeassistant.core import HomeAssistant

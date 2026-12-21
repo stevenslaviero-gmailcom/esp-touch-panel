@@ -18,4 +18,4 @@ Any change to the integration (`custom_components/`) or the firmware (`firmware/
 
 ## On-device test checklists
 
-Whenever a ticket needs checking on the device, add its checklist to `docs/testing.md` (a `## Ticket NN checklist (...)` section, in the same commit as the change), stating which firmware and integration versions to install. Do not wait to be asked, and do it for every ticket that ends in "Verified on the device".
+Whenever a ticket needs checking on the device, add its checklist to `docs/testing.md` (a `## <Feature name> checklist` section named by the feature, not the ticket number, in the same commit as the change), stating which firmware and integration versions to install. Do not wait to be asked, and do it for every ticket that ends in "Verified on the device".

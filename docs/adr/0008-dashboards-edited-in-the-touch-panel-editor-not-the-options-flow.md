@@ -17,4 +17,4 @@ Everything the owner configures (Dashboards, Tiles, Nickname, Tile icon, Tile co
 - Stored options keep their shape (`dashboards`, `tile_options`; colour and icon as names, absent meaning the default), so there is no migration, "Clear" removes the key, and the firmware and push protocol are untouched.
 - Each Dashboard is saved explicitly, and the Panel only receives it after a successful save.
 - Every swatch and icon has its name as a hover text and an accessible label, the selected one shows its name, and the grids work from the keyboard.
-- The options flow's editing steps are removed as the Editor takes them over (tickets 33, 36, 37), so the tests that go through the options flow are rewritten to go through the websocket commands.
+- The options flow's editing steps are removed as the Editor takes them over, so the tests that go through the options flow are rewritten to go through the websocket commands.

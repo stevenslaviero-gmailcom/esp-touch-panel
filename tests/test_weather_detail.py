@@ -1,4 +1,4 @@
-"""Ticket 10: a weather Tile opens a Detail view with the forecast."""
+"""A weather Tile opens a Detail view with the forecast."""
 
 import pytest
 from homeassistant.core import ServiceCall, SupportsResponse

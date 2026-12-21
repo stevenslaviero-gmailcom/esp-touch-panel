@@ -42,7 +42,7 @@ Capture the log from power-on until you've done all of the following:
 | Debug report | Reset reason, free heap, PSRAM size, so memory headroom is known before adding voice |
 | Boot errors | Display or touch init failures |
 
-## Ticket 01 checklist (walking skeleton: one toggle Tile)
+## Walking skeleton: one toggle Tile
 
 Install the integration (copy `custom_components/esp_touch_panel/` into Home Assistant's `config/custom_components/`, restart, then **Add integration → ESP Touch Panel** with the Panel's ESPHome name and a light). The Panel must already be added in the ESPHome integration, which exposes its actions to Home Assistant. Flash the new firmware, then with the Logs view open:
 
@@ -53,7 +53,7 @@ Install the integration (copy `custom_components/esp_touch_panel/` into Home Ass
 
 Bring back the log lines for these steps.
 
-## Ticket 02 checklist (Layouts configured in Home Assistant)
+## Layouts configured in Home Assistant
 
 Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart. An existing Panel entry keeps working (it shows as the four-Tile Layout with its one entity on Tile 1). Flash the new firmware, then with the Logs view open:
 
@@ -61,10 +61,10 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Repeat for each Layout (two side by side, two stacked, large Tile left/right/top/bottom, one Tile filling the screen). Check each Tile sits where described, nothing overlaps the Status bar, and no stray Tile is left showing from the previous Layout.
 - [x] Tap every Tile in a few Layouts: each toggles its own entity.
 - [x] Submitting a Layout with no entities is refused with an error.
-- [x] Memory: in the log, each Layout change prints `set_layout N tiles ... free_internal=... min_free_ever=...`. Bring back those lines for a reset (first push) and for a switch between two Layouts, plus the 60-second diagnostics report. Record the numbers in the ticket.
+- [x] Memory: in the log, each Layout change prints `set_layout N tiles ... free_internal=... min_free_ever=...`. Bring back those lines for a reset (first push) and for a switch between two Layouts, plus the 60-second diagnostics report. Record the numbers here.
 - [x] Wi-Fi power-save: with the Panel idle for a minute, tap a Tile and watch how long the light takes to change. Note anything that feels slow (the decision is in ADR 0003).
 
-## Ticket 03 checklist (Status bar inside the Safe area)
+## Status bar inside the Safe area
 
 Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart. Under **Configure**, pick a weather entity (the new optional field on the first page), submit, then flash the new firmware and, with the Logs view open:
 
@@ -74,7 +74,7 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Look at the bottom Tiles in the four-Tile Layout: no Tile corner is clipped by the rounded display corners. If one is, increase `grid_x` / reduce the Cell size and record the fix.
 - [x] Tap the very bottom edge at the left, centre and right (as low as you can, on the screen edge, not just the Tiles). Bring back the `touch x=... y=...` lines and note which taps registered; the highest y seen is the answer.
 
-## Ticket 04 checklist (Offline state and reconnect)
+## Offline state and reconnect
 
 Flash the new firmware (the integration is unchanged). With the Logs view open:
 
@@ -87,7 +87,7 @@ Flash the new firmware (the integration is unchanged). With the Logs view open:
 
 Bring back the log lines for these steps.
 
-## Ticket 05 checklist (Battery indicator)
+## Battery indicator
 
 First copy `firmware/components/axp2101_battery/` (all four files) to `/config/esphome/components/axp2101_battery/` on the Home Assistant server; the Device Builder refuses to save the YAML without it ("Could not find directory '/config/esphome/components'"). Then flash the new firmware (the integration is unchanged). The Panel must be added in the ESPHome integration, which exposes its sensors. With the Logs view open and a battery fitted:
 
@@ -99,7 +99,7 @@ First copy `firmware/components/axp2101_battery/` (all four files) to `/config/e
 - [x] Rail setup: were the readings sane with no rail setup? Record the answer in `docs/hardware.md`.
 - [x] In Home Assistant, the Panel's device page shows Battery, Battery voltage, Battery charging and USB power, and the Battery value matches the screen.
 
-## Ticket 06 checklist (Several Dashboards and the Dashboard bar)
+## Several Dashboards and the Dashboard bar
 
 Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart, then flash the new firmware. An existing Panel keeps its Layout as the Home dashboard. With the Logs view open:
 
@@ -113,7 +113,7 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Change a light on another Dashboard: the Panel does not flicker; the new state shows when you reach that Dashboard.
 - [x] Bring back the log lines for a few swipes and taps.
 
-## Ticket 07 checklist (Sensor and scene/script Tiles)
+## Sensor and scene/script Tiles
 
 Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.7.0`). The firmware is unchanged: no reflash. Under **Configure**, set a Dashboard (for example "Four Tiles") with a sensor, a scene, a script and a light. With the Logs view open:
 
@@ -125,7 +125,7 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Disable or remove a sensor, scene or script entity (or point a Tile at a missing one): the Tile shows "Unavailable".
 - [x] A light Tile on the same Dashboard still toggles.
 
-## Ticket 08 checklist (Detail view and the climate Tile)
+## Detail view and the climate Tile
 
 Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.8.0`), then flash the new firmware (0.7.0; the boot log shows `ESP Touch Panel firmware 0.7.0`). Under **Configure**, put a climate entity on a Dashboard next to a light. With the Logs view open:
 
@@ -139,7 +139,7 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Reset the Panel with a Detail view open: it comes back showing the same Detail view (the integration keeps it open), and `< Back` still works.
 - [x] A light Tile on the same Dashboard still toggles.
 
-## Ticket 19 checklist (arc control and climate dial)
+## Arc control and climate dial
 
 Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and restart (the log shows `ESP Touch Panel integration 0.9.0`), then flash firmware 0.8.6. Open a climate Detail view with the Logs view open:
 
@@ -150,7 +150,7 @@ Copy the updated `custom_components/esp_touch_panel/` into Home Assistant and re
 - [x] Change the setpoint in Home Assistant: the handle and text move. Do it while holding the handle: the handle and text stay under your finger.
 - [x] Nothing is clipped at the rounded corners (ring, `Back`, the second row of mode buttons). If it is, inset it and record the fix.
 
-## Ticket 09 checklist (media player view with album art)
+## Media player view with album art
 
 Preview of the layout: `docs/mockups/media-player-detail.html` (a mock, not a screenshot). Check first that Settings, System, Network has an **internal URL** in Home Assistant that the Panel can reach (an `http://` one is best). Install **integration 0.11.0** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.11.0`) and **firmware 0.13.6** (the boot log shows `ESP Touch Panel firmware 0.13.6`; also recopy `firmware/components/` as usual). Both parts must be updated together (`set_detail` gained fields). The art path (`http_request`, `online_image`) and the new view have never run on the device, and the Panel also plays music (about 58 KB internal heap free), so watch memory. First check the build: if it fails, bring back the error. Put a media player that has artwork and a known length (Spotify, Sonos, Cast, Music Assistant...) on a Dashboard. With the Logs view open:
 
@@ -166,10 +166,10 @@ Preview of the layout: `docs/mockups/media-player-detail.html` (a mock, not a sc
 - [x] Only if you have a player that can be switched off (a TV, a Chromecast or a speaker in standby; skip it if not): while it is off its Tile says `Off`; opening it shows its name, `Off` under it and one white power button that turns it on. Music Assistant's players usually go `idle` instead, which is also fine.
 - [x] Back to the Dashboard and open it again: art shows again quickly; the log shows no repeated downloads of the same URL.
 - [x] Optional, skip if you do not come across it: if some track's art ever fails to show, note the log line `Album art download failed` (very large or progressive JPEGs are the likely cause; the fallback is in ADR 0005). Otherwise nothing to do here.
-- [x] While the Panel plays music from Music Assistant (ticket 22), open another player's view: art loads, music does not stutter. Note the free heap in the log (music alone leaves about 58 KB).
+- [x] While the Panel plays music from Music Assistant (the Sendspin player), open another player's view: art loads, music does not stutter. Note the free heap in the log (music alone leaves about 58 KB).
 - [x] The climate Detail view (arc) and the Screenshot still work, and the Screenshot of the media view matches the screen. (On 0.13.0 to 0.13.3 a Screenshot while music played crashed the Panel for lack of memory; from 0.13.6 it should log `Not enough free memory for the JPEG` and serve the last one instead.)
 
-## Ticket 20 checklist (Screenshot)
+## Screenshot
 
 First copy `firmware/components/panel_screenshot/` (all four files) to `/config/esphome/components/panel_screenshot/` on the Home Assistant server, next to `axp2101_battery`; the Device Builder refuses to save the YAML without it ("Could not find `__init__.py` for component panel_screenshot"). Copy the folder again on every firmware update that touches `firmware/components/` (the YAML carries the version number, the folder carries the code, so a stale folder runs old code under a new version number; the log line `Screenshot taken in N ms (B bytes)` with a byte count means 0.9.1 or later). Then flash firmware 0.9.3 (the integration is unchanged). This is its first compile, so first check the build: if it fails, bring back the error. Then, with the Logs view open:
 
@@ -181,10 +181,10 @@ First copy `firmware/components/panel_screenshot/` (all four files) to `/config/
 - [x] Opening it again gives a fresh picture (change something on the Panel between opens).
 - [x] The Panel is unaffected while the picture is taken (touch still works afterwards). Note any visible stall.
 - [x] If it fails (no entity, no picture, build error), bring back the log: the fallback is the webhook route in ADR 0004.
-- [x] Panel asleep: not testable yet (no sleep state until ticket 11; tracked there). Use the entity's download button for all of the above, not the open view.
-- [x] Panel asleep, tested with the ticket 11 firmware (0.17.2): see the last box of the ticket 11 checklist; tick this one when that passes.
+- [x] Panel asleep: not testable at first (no sleep state yet; see Screen power and Quick settings). Use the entity's download button for all of the above, not the open view.
+- [x] Panel asleep, tested with firmware 0.17.2: see the last box of the Screen power and Quick settings checklist; tick this one when that passes.
 
-## Ticket 21 checklist (audio bring-up and chime)
+## Audio bring-up and chime
 
 Copy `firmware/components/` as usual, then flash firmware 0.11.2 (the boot log shows `ESP Touch Panel firmware 0.11.2`; the integration is unchanged at 0.10.0). This is the first compile with `i2s_audio`, `es8311`, `es7210` and a speaker: first check the build, and if it fails bring back the error. With the Logs view open:
 
@@ -194,7 +194,7 @@ Copy `firmware/components/` as usual, then flash firmware 0.11.2 (the boot log s
 - [x] Display, touch, swiping, Wi-Fi and the Screenshot still work with audio configured, including while the chime plays; no visible stall.
 - [x] Note anything odd at boot (a strapping pin warning is expected at build, but the Panel must still boot and not fall into download mode).
 
-## Ticket 22 checklist (the Panel as a Sendspin media player)
+## The Panel as a Sendspin media player
 
 Copy `firmware/components/` as usual, then flash firmware 0.12.4 (the boot log shows `ESP Touch Panel firmware 0.12.4`; the integration is unchanged at 0.10.0). You need Music Assistant 2.11.0b4 or newer (record the exact version). This is the first compile with `sendspin`, `media_source`, `speaker_source` and a `mixer`: check the build first, and if it fails bring back the error. Sendspin is experimental in ESPHome 2026.11.1: if anything misbehaves, say so. With the Logs view open:
 
@@ -202,25 +202,25 @@ Copy `firmware/components/` as usual, then flash firmware 0.12.4 (the boot log s
 - [x] Music Assistant lists the Panel as a player (Sendspin). Start a track on it: music plays from the Panel's speaker (16 kHz mono, so thin sound is expected). The log shows `music: free_internal=N min_free_ever=M playing`.
 - [x] Pause, resume, next track and volume from Music Assistant, then from Home Assistant's entity, take effect on the Panel. The amplifier is quiet (no hiss) after stopping.
 - [x] While music plays, touch, swiping and the Dashboard stay smooth; no reboot over several minutes. Note free internal heap from the `debug` line and `min_free_ever`, and record them in `docs/hardware.md`.
-- [x] Press `Play chime` during music: the music dips while the chime plays and returns to the level it had (press it five times: no drift), and the chime is clearly audible over it; the chime is clearly audible, the music is not cut, and the amplifier stays on afterwards. Say if the dip is too little or too much (`decibel_reduction` in `duck_music`). Press it with no music: it still works as in ticket 21.
+- [x] Press `Play chime` during music: the music dips while the chime plays and returns to the level it had (press it five times: no drift), and the chime is clearly audible over it; the chime is clearly audible, the music is not cut, and the amplifier stays on afterwards. Say if the dip is too little or too much (`decibel_reduction` in `duck_music`). Press it with no music: it still works as in the audio bring-up checklist.
 - [x] Set the volume to 100% in Home Assistant: the loudest it gets is clean, with no break-up (the player's `volume_max` is 0.8; if it is still too loud or can go higher, tell me). At 0% the music is just audible (`volume_min` is 0.3, the quietest level you can hear), and the slider feels even from there to 100%.
 - [x] Record anything odd (drop-outs, Wi-Fi power-save problems, the Panel not appearing in Music Assistant).
 
-## Ticket 23 checklist (Detail view for the Panel's own player)
+## Detail view for the Panel's own player
 
 Install **integration 0.12.0** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.12.0`) and **firmware 0.14.0** (boot log `ESP Touch Panel firmware 0.14.0`; recopy `firmware/components/` as usual). Both together: `set_detail` gained `own`. The firmware now has Sendspin's artwork image (about 113 KB reserved for two 168 x 168 pictures) and text sensors, and heap was already tight (about 58 KB free while music plays), so watch the build and the log. First check the build: if it fails, bring back the error (the Sendspin `image` / `text_sensor` options were checked with `esphome config` only, not compiled). Put the `Panel speaker` media player on a Dashboard as a Tile. Home Assistant must know the Panel's device by the name `esp-touch-panel` (the integration tells the player apart by that device).
 
 - [x] The Panel boots and reconnects as before; note free internal heap while idle and while music plays (`music: free_internal=...`) and record it in `docs/hardware.md`. If music now stutters or the Panel reboots, say so: the picture size (`resize: 168x168`) is the first thing to shrink.
-- [x] Stream a track from Music Assistant to the Panel and tap the `Panel speaker` Tile: the view shows the track's title and artist at the top and its album art in the middle, in the same layout as ticket 09's.
+- [x] Stream a track from Music Assistant to the Panel and tap the `Panel speaker` Tile: the view shows the track's title and artist at the top and its album art in the middle, in the same layout as the media player view's.
 - [x] Skip to the next track (on the Panel or in Music Assistant): title, artist and art all change.
 - [x] A track with no artwork (or stopping the stream) shows the music note, not an error or the previous track's picture.
 - [x] Open the view before starting the music, then start it: the text and picture appear without closing the view.
 - [x] Play, pause, skip and the volume `-` / `+` act on the Panel's player (check by ear and in Music Assistant).
-- [x] Another media player's view (Sonos, Cast...) still shows its art and text as in ticket 09, also right after viewing the Panel's own (no leftover picture).
+- [x] Another media player's view (Sonos, Cast...) still shows its art and text as in the media player view checklist, also right after viewing the Panel's own (no leftover picture).
 - [x] Back to the Dashboard and the Screenshot still work with the view open.
 - [x] Record anything odd (art arriving late or never, text out of step with the music, Sendspin errors in the log).
 
-## Ticket 10 checklist (weather Tile and forecast Detail view)
+## Weather Tile and forecast Detail view
 
 Install **integration 0.14.0** (copy `custom_components/esp_touch_panel/` into Home Assistant and restart; the log shows `ESP Touch Panel integration 0.14.0`) and **firmware 0.16.0** (boot log `ESP Touch Panel firmware 0.16.0`). Both together: `set_detail` gained `forecast` and `condition`. The first five boxes were ticked on 0.13.0 / 0.15.0 and need only a quick re-look; the background box is new. The firmware change was checked with `esphome config` only, not compiled: if the build fails, bring back the error. Under **Configure**, set a Tile to a `weather` entity (ideally the same one as the Status bar's weather).
 
@@ -232,9 +232,9 @@ Install **integration 0.14.0** (copy `custom_components/esp_touch_panel/` into H
 - [x] Climate and media player views still look as before (plain dark background, no leftover shapes or forecast text) after visiting the weather view. Recheck this one with the backgrounds.
 - [x] Record anything odd (line spacing, long condition names, days in the wrong time zone).
 
-## Ticket 11 checklist (screen power and Quick settings)
+## Screen power and Quick settings
 
-Install **firmware 0.17.2** (boot log `ESP Touch Panel firmware 0.17.2`; 0.17.0 and 0.17.1 did not keep the brightness across a reboot); the integration is unchanged (0.14.0). Copy `firmware/components/panel_power/` (all three files) to `/config/esphome/components/panel_power/` next to the other components, as for ticket 20. The firmware was checked with `esphome config` and a code generation only, not compiled: if the build fails, bring back the error. Open the Logs view; each state change logs `power: state=N brightness=B` (0 awake, 1 dim, 2 asleep). Home Assistant gets a new switch `Wake on pickup` (on by default).
+Install **firmware 0.17.2** (boot log `ESP Touch Panel firmware 0.17.2`; 0.17.0 and 0.17.1 did not keep the brightness across a reboot); the integration is unchanged (0.14.0). Copy `firmware/components/panel_power/` (all three files) to `/config/esphome/components/panel_power/` next to the other components, as for the Screenshot. The firmware was checked with `esphome config` and a code generation only, not compiled: if the build fails, bring back the error. Open the Logs view; each state change logs `power: state=N brightness=B` (0 awake, 1 dim, 2 asleep). Home Assistant gets a new switch `Wake on pickup` (on by default).
 
 - [x] Leave the Panel alone: after 30 seconds the screen dims to about a quarter of its brightness, after 2 minutes it goes dark. Note the times from the log.
 - [x] A touch on the dimmed screen brightens it again at once. A touch on the dark screen wakes it and does **not** press the Tile under your finger (try it on a toggle Tile). The user key (the side button, GPIO18) wakes it too; note which key it was.
@@ -245,31 +245,31 @@ Install **firmware 0.17.2** (boot log `ESP Touch Panel firmware 0.17.2`; 0.17.0 
 - [x] Quick settings close by themselves when the Panel dims.
 - [x] Pickup: let the Panel sleep (or dim) on a table, then pick it up. It wakes (log `Picked up: waking`). If it never does, or wakes without being touched, note what happened: that decides whether the motion sensor stays. Turning `Wake on pickup` off in Home Assistant stops it.
 - [x] Battery: on battery, compare the `Battery` readings over about 10 minutes awake with 10 minutes asleep (the AXP2101 gives no current figure; use the percentage or voltage falling): it should fall clearly slower while asleep.
-- [x] Screenshot while asleep (ticket 20): with the Panel dark, the download button on the `Screenshot` entity gives a picture of the awake view (no Quick settings, no dimming), and the Panel is still dark afterwards.
+- [x] Screenshot while asleep: with the Panel dark, the download button on the `Screenshot` entity gives a picture of the awake view (no Quick settings, no dimming), and the Panel is still dark afterwards.
 
-## Ticket 13 checklist (voice on demand and the Listening screen)
+## Voice on demand and the Listening screen
 
-Install **firmware 0.18.3** (boot log `ESP Touch Panel firmware 0.18.3`; 0.18.3 draws the Status bar mic plain unless muted; 0.18.1 started the voice speaker early, 0.18.2 shows the error 5 s after a tap when Home Assistant never starts the pipeline; 0.18.0 lost the first part of spoken replies: the log showed `Cannot receive audio, buffer is full`); the integration is unchanged (0.14.0). Copy `firmware/components/panel_voice/` (all three files) to `/config/esphome/components/panel_voice/` next to the other components, as for ticket 11. The firmware was checked with `esphome config` and the unit tests only, not compiled: if the build fails, bring back the error. In Home Assistant, Settings, Devices, the Panel: the device must be adopted as a voice assistant, with an **Assist pipeline** chosen (Whisper, Piper, built-in intents). A new switch `Mic mute` appears. Open the Logs view: each stage logs `voice: stage=N muted=M free_internal=B` (0 idle, 1 listening, 2 thinking, 3 speaking, 4 error). Voice on a Panel with no speaker volume set may be quiet: use the `Panel speaker` volume.
+Install **firmware 0.18.3** (boot log `ESP Touch Panel firmware 0.18.3`; 0.18.3 draws the Status bar mic plain unless muted; 0.18.1 started the voice speaker early, 0.18.2 shows the error 5 s after a tap when Home Assistant never starts the pipeline; 0.18.0 lost the first part of spoken replies: the log showed `Cannot receive audio, buffer is full`); the integration is unchanged (0.14.0). Copy `firmware/components/panel_voice/` (all three files) to `/config/esphome/components/panel_voice/` next to the other components, as for panel_power. The firmware was checked with `esphome config` and the unit tests only, not compiled: if the build fails, bring back the error. In Home Assistant, Settings, Devices, the Panel: the device must be adopted as a voice assistant, with an **Assist pipeline** chosen (Whisper, Piper, built-in intents). A new switch `Mic mute` appears. Open the Logs view: each stage logs `voice: stage=N muted=M free_internal=B` (0 idle, 1 listening, 2 thinking, 3 speaking, 4 error). Voice on a Panel with no speaker volume set may be quiet: use the `Panel speaker` volume.
 
 - [x] Tap the Status bar (or a gap between Tiles): the whole screen becomes a blue microphone. Say "turn on the <light>" (a light you have): it happens, the icon goes yellow dots (thinking), green speaker (speaking) with the spoken answer through the speaker, and the Dashboard returns about 2 seconds after the answer ends. Note the log times.
 - [x] Tapping a **Tile** still toggles it and does not start voice; a swipe left or right still changes Dashboard; the swipe down from the top still opens Quick settings.
 - [x] The key (GPIO18) on an awake Panel starts voice too (one request, not two: the release must not cancel or restart it). On a sleeping Panel the key only wakes it.
 - [x] Tap the Listening screen while listening, then while thinking, then while it speaks: each time voice stops at once, the speech stops, and the Dashboard returns.
 - [x] Error: turn Home Assistant off (or its Wi-Fi) and tap: a red alert icon appears at once and goes back to the Dashboard after about 3 seconds. (If the Panel stays connected, for example the device is only disabled in Home Assistant, the alert comes after about 5 seconds instead.) Also try with Home Assistant on but Whisper stopped: an error icon should come (within 30 seconds at most). Say what you saw.
-- [x] Music playing (ticket 22): the music dips while voice listens and speaks and comes back to its level afterwards; the amplifier is silent (no hiss) afterwards.
+- [x] Music playing: the music dips while voice listens and speaks and comes back to its level afterwards; the amplifier is silent (no hiss) afterwards.
 - [x] Mic mute: swipe down for Quick settings, tap `Mic on` (it becomes `Mic muted`): the Status bar mic shows red mic-off; tapping the Status bar now does nothing (no Listening screen) and the key does not start voice. Turn it back: voice works. The `Mic mute` switch in Home Assistant follows and is kept across a reboot. Muting during a request ends it.
-- [x] The Status bar mic icon sits left of the time, clear of the Room name and the corner (tune `x: -92` if it collides with a long Room name). It is a plain white mic while the mic is on and a red mic-off only when muted (ticket 14 later made it a grey mic-off on battery).
+- [x] The Status bar mic icon sits left of the time, clear of the Room name and the corner (tune `x: -92` if it collides with a long Room name). It is a plain white mic while the mic is on and a red mic-off only when muted (firmware 0.19.0 later made it a grey mic-off on battery).
 - [x] The Panel does not dim during a long reply, and still dims 30 s after the screen returns.
 - [x] **Microphone channel:** if the first test is not heard (stops at Thinking with nothing recognised), change `mic_channel: left` to `right`, reflash and retry. Say which one works, and record it in `docs/hardware.md`.
 - [x] **Memory:** note the lowest `free_internal` in the voice stage log lines over several requests, and `Battery`/Wi-Fi staying normal. Record it in `docs/hardware.md`.
 - [x] Touch, the Dashboards, the Screenshot (it does not show the Listening screen) and music still work after several voice requests; no reboot.
 - [x] **Screenshot during voice (firmware 0.18.5; copy `firmware/components/panel_screenshot/` again, both files, or the old code stays in the build: 0.18.4 crashed identically for that reason):** 0.18.3 crashed (`std::bad_alloc` in the Screenshot, on battery, after many requests, with the `Screenshot` entity open so Home Assistant asked every 2 s). Install 0.18.4, leave the entity open, and make a dozen voice requests, also while one is speaking. No reboot (no `CRASH DETECTED ON PREVIOUS BOOT`); the picture keeps updating; while the Listening screen is up no picture is taken (the Screenshot waits and updates right after), and the reply is never clipped (no `Cannot receive audio, buffer is full`); if memory is short the log says `Not enough free memory for the JPEG` and the last picture is served again.
 
-## Ticket 14 checklist (wake word while charging)
+## Wake word while charging
 
 Install **firmware 0.19.2** (boot log `ESP Touch Panel firmware 0.19.2`; 0.19.2 ducks music by 30 dB (was 8) while voice runs; 0.19.1 lets the key or a tap start voice while the red error icon is up, which 0.19.0 ignored for 3 s after "no text recognised"); the integration is unchanged (0.14.0). Copy `firmware/components/panel_voice/` again (all three files) to `/config/esphome/components/panel_voice/`. The first build downloads the four stock wake word models (`okay_nabu`, `hey_jarvis`, `hey_mycroft`, `alexa`) from GitHub, so the Device Builder needs internet. The firmware was checked with `esphome config` and the unit tests, not run on the device: if the build fails or the Panel restarts, bring back the log. A new `Wake word` dropdown appears on the Panel's device in Home Assistant (under Configuration). In the Logs view `voice: usb power=N free_internal=B` appears when the cable goes in or out, `voice: wake word: <name>` when the dropdown changes, and `Wake word: <name>` when one is heard.
 
-- [x] **Charging:** with the cable in, the Status bar mic is a white microphone. Say "okay nabu", then "turn on the <light>": the Listening screen comes up at once (blue microphone), the request goes through as in ticket 13, and the Dashboard returns. Say "okay nabu" again straight afterwards: it works again (the wake word listens again once the screen has gone).
+- [x] **Charging:** with the cable in, the Status bar mic is a white microphone. Say "okay nabu", then "turn on the <light>": the Listening screen comes up at once (blue microphone), the request goes through as in the voice on demand checklist, and the Dashboard returns. Say "okay nabu" again straight afterwards: it works again (the wake word listens again once the screen has gone).
 - [x] **On battery:** unplug the cable (the bolt goes). Within a few seconds the Status bar mic becomes a grey mic-off (not red). Saying "okay nabu" does nothing; a tap on the Status bar or a gap, or the key, still starts voice.
 - [x] **No reboot:** plug in and unplug three times: each time the icon and the behaviour follow within a few seconds, with no restart (no `CRASH DETECTED ON PREVIOUS BOOT`, uptime keeps going).
 - [x] **Mic mute:** with the cable in, mute from Quick settings: the icon is a red mic-off and the wake word does nothing. Unmute: the white mic and the wake word are back.
@@ -280,7 +280,7 @@ Install **firmware 0.19.2** (boot log `ESP Touch Panel firmware 0.19.2`; 0.19.2 
 - [x] **30 minutes, everything on:** with the cable in, Wi-Fi, the Bluetooth beacon, the screen, music playing for part of it, a few voice requests (by wake word and by tap) and the Screenshot entity open, leave the Panel for at least 30 minutes: no restart. Bring back the log lines `voice: stage=...` and `usb power=...` (they carry `free_internal`) from the start, middle and end, and say whether memory trended down. Also unplug for a minute in the middle and plug back in.
 - [x] Touch, the Dashboards, the Screenshot and music still work afterwards.
 
-## Ticket 24 checklist (volume slider and icons in Quick settings)
+## Volume slider and icons in Quick settings
 
 Install **firmware 0.20.0** (boot log `ESP Touch Panel firmware 0.20.0`); the integration is unchanged (0.14.0).
 
@@ -292,9 +292,9 @@ Install **firmware 0.20.0** (boot log `ESP Touch Panel firmware 0.20.0`); the in
 - [x] **Shared level:** the chime and spoken replies get quieter and louder with the slider too, as they share the speaker (expected). Volume kept across a reboot.
 - [x] **Closing:** tapping the scrim closes Quick settings; the Panel dimming closes it.
 
-## Ticket 15 checklist (Timer tile, chime and alert)
+## Timer tile, chime and alert
 
-Install **firmware 0.21.0** (boot log `ESP Touch Panel firmware 0.21.0`) **and integration 0.15.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.15.0`). Copy `firmware/components/panel_timers/` (all three files) to `/config/esphome/components/panel_timers/` next to the other components, as for ticket 13. The firmware was checked with `esphome config` and the unit tests only, not compiled: if the build fails, bring back the error. In Home Assistant, Settings, Devices, ESP Touch Panel, Configure, edit a Dashboard (for example Home): the Tile form now ends with `Timer tile`; choose a Tile (say Tile 2) and save. The Panel needs the Assist pipeline from ticket 13. The log shows `timers: set_timer_tile N` when the Dashboard is pushed, and `timers: alert up: '<name>'` / `timers: alert dismissed`.
+Install **firmware 0.21.0** (boot log `ESP Touch Panel firmware 0.21.0`) **and integration 0.15.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.15.0`). Copy `firmware/components/panel_timers/` (all three files) to `/config/esphome/components/panel_timers/` next to the other components, as for panel_voice. The firmware was checked with `esphome config` and the unit tests only, not compiled: if the build fails, bring back the error. In Home Assistant, Settings, Devices, ESP Touch Panel, Configure, edit a Dashboard (for example Home): the Tile form now ends with `Timer tile`; choose a Tile (say Tile 2) and save. The Panel needs the Assist pipeline from the voice on demand checklist. The log shows `timers: set_timer_tile N` when the Dashboard is pushed, and `timers: alert up: '<name>'` / `timers: alert dismissed`.
 
 - [x] **Placing it:** that Tile shows `Timers` and `No timers`. Choose it for a Tile on another Dashboard too (and on a `One Tile filling the screen` Dashboard): it works on any Dashboard, and swiping between Dashboards shows `No timers` only on the Dashboards that have the Tile (the other Tiles are unchanged). Tapping the Timer tile does nothing.
 - [x] **Set a timer by voice:** say "set a timer for 2 minutes" (tap the Status bar first). The reply is spoken, and the Timer tile shows `Timer  1:59`, counting down every second, on the Dashboard you are looking at (also when voice was started from another Dashboard: swipe over to it). Try a name: "set a pasta timer for 5 minutes" shows `Pasta  4:5x`.
@@ -308,9 +308,9 @@ Install **firmware 0.21.0** (boot log `ESP Touch Panel firmware 0.21.0`) **and i
 - [x] Touch, the Dashboards, the Screenshot and voice still work afterwards; no reboot.
 - [x] Record anything odd (long timer names on the alert, how the Tile looks with three timers, the chime volume).
 
-## Ticket 16 checklist (List tile and to-do list view)
+## List tile and to-do list view
 
-Install **firmware 0.22.0** (boot log `ESP Touch Panel firmware 0.22.0`) **and integration 0.16.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.16.0`). Both together: `set_detail` gained `items` and the Panel sends a new `tick` action. The firmware was checked with `esphome config` only, not compiled: if the build fails, bring back the error. You need a to-do list in Home Assistant with a few open items (Settings, Devices & services, Add integration, Shopping list gives `todo.shopping_list`). In Settings, Devices, ESP Touch Panel, Configure, edit a Dashboard and choose that `todo` entity for a Tile. Adding items by voice is the separate Voice list work (tickets 25 to 28), not checked here.
+Install **firmware 0.22.0** (boot log `ESP Touch Panel firmware 0.22.0`) **and integration 0.16.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.16.0`). Both together: `set_detail` gained `items` and the Panel sends a new `tick` action. The firmware was checked with `esphome config` only, not compiled: if the build fails, bring back the error. You need a to-do list in Home Assistant with a few open items (Settings, Devices & services, Add integration, Shopping list gives `todo.shopping_list`). In Settings, Devices, ESP Touch Panel, Configure, edit a Dashboard and choose that `todo` entity for a Tile. Adding items by voice is the separate Voice list work (see the Voice list checklists below), not checked here.
 
 - [x] **The Tile:** it shows the list's name and up to three open items, one per line, then `+N more`. A list with nothing open shows `All done`.
 - [x] **Opening:** tapping the Tile opens the list view: `Back` top left, the list name, `N to do` top right, one row per open item (a box and the text, long text cut with dots), and `+N more` under the rows when more than six are open.
@@ -320,7 +320,7 @@ Install **firmware 0.22.0** (boot log `ESP Touch Panel firmware 0.22.0`) **and i
 - [x] **Offline:** stop Home Assistant or the Panel's connection while the list is open: the view dims and ticks do nothing; they work again after reconnect.
 - [x] Record anything odd (row text size, how the Tile looks with three items on a small Tile, a long list).
 
-## Ticket 12 checklist (Room detection and Dashboard switching)
+## Room detection and Dashboard switching
 
 Install **firmware 0.23.6** (boot log `ESP Touch Panel firmware 0.23.6`; 0.23.6 moves the LVGL draw buffer to PSRAM and turns the iBeacon back on; 0.23.0 to 0.23.3 ran out of internal RAM with Bluetooth, and 0.23.4 and 0.23.5 had it off. Check first that it boots, stays up past 60 s, voice and the wake word work, and the screen still redraws smoothly (the draw buffer is now in PSRAM); 0.23.0 crashed at boot with the beacon, `pthread: Failed to create task!`, and the OTA rolled back to 0.22.0) **and integration 0.20.0** (copy `custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.20.0`). Both together: `set_dashboards` gained `pinned`, and the Panel sends new `touch` and `pin` events. The firmware compiled but has not run on the Panel. Set up Bluetooth and Bermuda first, following `docs/rooms.md`: two proxies in two areas, Bermuda tracking the iBeacon, and two Dashboards besides Home each linked to one of those areas. With the Logs view open:
 
@@ -338,9 +338,9 @@ Install **firmware 0.23.6** (boot log `ESP Touch Panel firmware 0.23.6`; 0.23.6 
 
 - [x] **Heap report (firmware 0.23.5, for the Bluetooth memory problem):** install 0.23.5 (the beacon is still off) and keep the USB log open from reset. Save the whole log. It holds `heap:` lines: `boot p800 ...` through `boot p-100 (all started)` (the drop between two lines is what started in between), then `t+20s` and `t+60s` with one line per FreeRTOS task, then `every 5 min`. Each line gives `internal: free / min_free / largest / allocated`, `dma free` and `psram free`. The firmware was checked with `esphome config` only, not compiled: if the build fails, bring back the error.
 
-## Ticket 25 checklist (Voice list: pick it and the integration applies it)
+## Voice list: pick it and the integration applies it
 
-Install **integration 0.17.1** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.17.1`). The firmware is unchanged (0.22.0). You need a to-do list in Home Assistant (for example `todo.shopping_list`). Saying "put milk on the list" is tickets 27 and 28, not checked here; releasing the list again is ticket 26.
+Install **integration 0.17.1** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.17.1`). The firmware is unchanged (0.22.0). You need a to-do list in Home Assistant (for example `todo.shopping_list`). Saying "put milk on the list" is covered by the later Voice list checklists, not checked here; releasing the list again is the next one.
 
 - [x] **The menu:** Settings, Devices, ESP Touch Panel, Configure now lists `Voice list (the to-do list "list" means)` after the weather entry. Its picker offers only to-do lists, and saving it empty is fine.
 - [x] **Choosing:** pick your to-do list and save. In Settings, Voice assistants, Expose, the list is exposed to Assist; in the entity's settings, Voice assistants, Aliases, it has the alias `list` next to any aliases it had before. It does not have `shopping list`.
@@ -350,7 +350,7 @@ Install **integration 0.17.1** (copy `custom_components/esp_touch_panel/` and re
 - [x] **A deleted list:** choose a list, then remove that to-do integration and restart: the Panel still loads and the log says `Voice list todo.... is not in the entity registry`.
 - [x] Record anything odd.
 
-## Ticket 26 checklist (Voice list: release it on change, clear and delete)
+## Voice list: release it on change, clear and delete
 
 Install **integration 0.18.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.18.0`). The firmware is unchanged (0.22.0). You need two to-do lists (for example `todo.shopping_list` and a second one from the Local To-do integration) and the Voice list set to the first.
 
@@ -361,7 +361,7 @@ Install **integration 0.18.0** (copy `custom_components/esp_touch_panel/` and re
 - [x] **A vanished list:** choose a list, remove that to-do integration, then clear the Voice list: no error in the log.
 - [x] Record anything odd.
 
-## Ticket 27 checklist (Voice list: refuse a clash, naming the entity)
+## Voice list: refuse a clash, naming the entity
 
 Install **integration 0.19.0** (copy `custom_components/esp_touch_panel/` and restart Home Assistant; the log says `ESP Touch Panel integration 0.19.0`). The firmware is unchanged (0.22.0). You need two to-do lists, and ideally a second Panel entry (or skip that item).
 
@@ -371,9 +371,9 @@ Install **integration 0.19.0** (copy `custom_components/esp_touch_panel/` and re
 - [x] **Another Panel:** with a second Panel entry on a different list, choosing a different list shows an error naming the first Panel's list; nothing changed. Skipped on the device (needs a second Panel); covered by the automated test.
 - [x] Record anything odd.
 
-## Voice list ticket 28 checklist (say "put milk on the list")
+## Voice list: say "put milk on the list"
 
-Install **integration 0.19.0** (already installed if you did the Ticket 27 checklist). The firmware is unchanged (0.22.0). Copy `custom_sentences/en/voice_list.yaml` to `/config/custom_sentences/en/voice_list.yaml` and restart Home Assistant (see `docs/voice-list.md`). You need two to-do lists (for example `todo.shopping_list` and a second one) and a List tile on a Dashboard bound to the first.
+Install **integration 0.19.0** (already installed if you did the Voice list clash checklist). The firmware is unchanged (0.22.0). Copy `custom_sentences/en/voice_list.yaml` to `/config/custom_sentences/en/voice_list.yaml` and restart Home Assistant (see `docs/voice-list.md`). You need two to-do lists (for example `todo.shopping_list` and a second one) and a List tile on a Dashboard bound to the first.
 
 - [x] **Saying it:** with the Voice list set to the first list, say "put milk on the list". The Panel answers and `milk` is added to that list. Note whether you needed to reload Assist after choosing the list (the docs expect not).
 - [x] **Other phrasings:** "add eggs to the list", "add bread to my list", "we need butter on the list", "please put rice on the list": each adds the item. Note any that fail.
@@ -384,20 +384,20 @@ Install **integration 0.19.0** (already installed if you did the Ticket 27 check
 - [x] **A refusal:** add the alias `list` yourself to a list and choose another as the Voice list: the picker shows the error naming the entity.
 - [x] Record anything odd, and the answers to the two open questions in `docs/voice-list.md` (phrasings, reload).
 
-## Ticket 29 checklist (second Room Bluetooth proxy)
+## Second Room Bluetooth proxy
 
-Install **proxy firmware 0.1.0** (`firmware/ble_proxy.yaml` on the spare Elegoo ESP32; steps in `docs/rooms.md`). The Panel's firmware (0.23.0) and the integration (0.20.0) are unchanged. You need Bermuda set up for the Panel's beacon and the first Room's proxy (ticket 12).
+Install **proxy firmware 0.1.0** (`firmware/ble_proxy.yaml` on the spare Elegoo ESP32; steps in `docs/rooms.md`). The Panel's firmware (0.23.0) and the integration (0.20.0) are unchanged. You need Bermuda set up for the Panel's beacon and the first Room's proxy (see Room detection and Dashboard switching).
 
 - [x] **Flashing:** `esphome run ble_proxy.yaml` from the personal computer builds and flashes the board over USB; the log says `Bluetooth proxy firmware 0.1.0`.
 - [x] **Home Assistant:** the device `Bluetooth Proxy 2` appears under ESPHome with firmware version 0.1.0, and you can give it an area.
 - [x] **Area:** with the area set to the second Room, the proxy shows in that area and Bluetooth proxying is active on it (note where Home Assistant shows this).
 - [x] **Bermuda:** the Panel's iBeacon (`6f0e5a1c-...`) lists readings from both proxies.
-- [x] **Carrying the Panel:** carry the Panel between the two Rooms: the area sensor, the Status bar's Room name and the Dashboard follow (ticket 12's checklist).
+- [x] **Carrying the Panel:** carry the Panel between the two Rooms: the area sensor, the Status bar's Room name and the Dashboard follow (as in the Room detection and Dashboard switching checklist).
 - [x] Record anything odd (flapping, dropouts, the proxy rebooting, Wi-Fi trouble).
 
-## Ticket 30 checklist (Nickname for a Tile; done 2026-12-11, firmware 0.24.2, integration 0.21.1)
+## Nickname for a Tile; done 2026-12-11, firmware 0.24.2, integration 0.21.1
 
-Install **firmware 0.24.2** (boot log `ESP Touch Panel firmware 0.24.2`; copy `firmware/components/panel_text/` to `/config/esphome/components/panel_text/` next to the other components, as for ticket 13) **and integration 0.21.1** (copy `custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.21.1`). Both together, as the firmware changes how names are drawn and the integration sends the Nicknames. The firmware was checked with the unit tests only, not compiled (`esphome config` could not run here): if the build fails, bring back the error. In Settings, Devices, ESP Touch Panel, Configure, edit a Dashboard, the Tiles step now has a `Nickname N (optional)` box under each Tile. No reflash or restart after saving.
+Install **firmware 0.24.2** (boot log `ESP Touch Panel firmware 0.24.2`; copy `firmware/components/panel_text/` to `/config/esphome/components/panel_text/` next to the other components, as for panel_voice) **and integration 0.21.1** (copy `custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.21.1`). Both together, as the firmware changes how names are drawn and the integration sends the Nicknames. The firmware was checked with the unit tests only, not compiled (`esphome config` could not run here): if the build fails, bring back the error. In Settings, Devices, ESP Touch Panel, Configure, edit a Dashboard, the Tiles step now has a `Nickname N (optional)` box under each Tile. No reflash or restart after saving.
 
 - [x] **Setting one:** give Tile 1 (a light) the Nickname `Ceiling` and save: within a second the Panel's Tile 1 reads `Ceiling` instead of the entity's name. The value (`On` or `Off`) and the colour still follow the light.
 - [x] **Fit:** type a long entity name's worth, 20 ordinary characters (`Living room lamp 123`) on a one-Cell Tile (Four Tiles Layout): it fits with no cut-off or wrap; a Nickname too wide for the Tile (`Living room ceiling` with capitals, or 20 W's) wraps onto a second line at a space, staying inside the Tile with the value still below it, and a long word with no space breaks rather than runs off; check this on a one-Cell Tile and a Tile on a Layout with a wide Tile. The box takes no return: the split is always at a space. Try 21 characters: the form refuses it, with `A Nickname can have at most 20 characters.` under that box, and nothing is saved.
@@ -412,7 +412,7 @@ Install **firmware 0.24.2** (boot log `ESP Touch Panel firmware 0.24.2`; copy `f
 - [x] Touch, swiping, the Timer alert and voice still work; no reboot. Check the free internal heap line in the log has not dropped.
 - [x] Record anything odd (a Nickname that does not fit, a character that drew blank instead of `?`).
 
-## Ticket 31 checklist (Tile colour; done 2026-12-11, firmware 0.25.0, integration 0.22.0)
+## Tile colour; done 2026-12-11, firmware 0.25.0, integration 0.22.0
 
 Install **firmware 0.25.0** (boot log `ESP Touch Panel firmware 0.25.0`; copy `firmware/components/panel_text/` to `/config/esphome/components/panel_text/`, as it gains `tile_colours.h`) **and integration 0.22.0** (copy `custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.22.0`). Both together: the integration sends `colour` and `fill` in every Tile push, which an old firmware refuses. The firmware was checked with `esphome config` and the unit tests only, not compiled on a device build: if the build fails, bring back the error. In the Tiles step each Tile now has a `Colour N (optional)` dropdown of 16 names. No reflash or restart after saving.
 
@@ -423,13 +423,13 @@ Install **firmware 0.25.0** (boot log `ESP Touch Panel firmware 0.25.0`; copy `f
 - [x] **Unavailable:** with a coloured light on, make it unavailable (unplug it, or disable the entity): the Tile goes grey and says `Unavailable`.
 - [x] **Text readability:** give a Tile each of the 16 colours in turn (a never-on Tile such as a sensor shows the fill without switching anything): the label and value are light on Red, Green, Teal, Blue, Indigo, Purple, Magenta and Brown, and dark on Orange, Yellow, Lime, Mint, Cyan, Sky, Pink and White, and readable on every one.
 - [x] **Fit:** check a coloured Tile on every Layout (four, side by side, stacked, big left, big right, big top, big bottom, single): the fill covers the whole Tile, the text stays inside it, and the Nickname wrap still works on a colour.
-- [x] **Colour alone and Nickname alone:** a colour with no Nickname keeps the entity's name; a Nickname with no colour looks as ticket 30.
+- [x] **Colour alone and Nickname alone:** a colour with no Nickname keeps the entity's name; a Nickname with no colour looks as in the Nickname checklist.
 - [x] **Kept:** rename the Dashboard, change a Tile's entity, make it the Timer tile, change the Layout to fewer Tiles and back: colours stay on Tiles that remain, are gone for dropped ones. A Tile left empty stays `Not set` and plain.
 - [x] **Survives:** reboot the Panel, then restart Home Assistant: the colours are back each time with no manual step.
 - [x] Touch, swiping, the Timer alert and voice still work; no reboot. Check the free internal heap line in the log has not dropped.
 - [x] Record anything odd (a colour that looks wrong on the screen, text hard to read).
 
-## Ticket 32 checklist (Tile icon; done 2026-12-16, firmware 0.26.5, integration 0.23.0)
+## Tile icon; done 2026-12-16, firmware 0.26.5, integration 0.23.0
 
 Install **firmware 0.26.5** (boot log `ESP Touch Panel firmware 0.26.5`; copy `firmware/components/panel_text/` to `/config/esphome/components/panel_text/`, as it gains `tile_icons.h`) **and integration 0.23.0** (copy `custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.23.0`). Both together: the integration sends `icon` in every Tile push, which an old firmware refuses. 0.26.5 was compiled with ESPHome (app partition 65% free), not run on a device; if your build fails, bring back the error. In the Tiles step each Tile now has an `Icon N (optional)` dropdown of 39 names. No reflash or restart after saving.
 
@@ -446,7 +446,7 @@ Install **firmware 0.26.5** (boot log `ESP Touch Panel firmware 0.26.5`; copy `f
 - [x] Touch, swiping, the Timer alert and voice still work; no reboot.
 - [x] Record anything odd (an icon that looks wrong, blank or overlapping text).
 
-## Ticket 33 checklist (Touch Panel Editor: shell and Tile editing; done 2026-12-16, integration 0.24.2, firmware 0.26.5)
+## Touch Panel Editor: shell and Tile editing; done 2026-12-16, integration 0.24.2, firmware 0.26.5
 
 Install **integration 0.24.2** (0.24.0 and 0.24.1 left "Unsaved changes" stuck after a save; copy `custom_components/esp_touch_panel/`, including the new `frontend/` folder, to `/config/custom_components/esp_touch_panel/`, then restart Home Assistant; the log says `ESP Touch Panel integration 0.24.2`). Firmware stays at **0.26.5**: nothing to flash. Do the browser steps on a desktop browser (hard refresh with Ctrl/Cmd+Shift+R the first time, as Home Assistant caches the page) and again on your phone in the Home Assistant app.
 
@@ -464,7 +464,7 @@ Install **integration 0.24.2** (0.24.0 and 0.24.1 left "Unsaved changes" stuck a
 - [x] **Survives:** restart Home Assistant: the Editor loads with what you saved and the Panel shows it.
 - [x] Record anything odd (a field that does not show, an error shown against the wrong box, a page that does not load).
 
-## Ticket 34 checklist (Touch Panel Editor: colour grid; done 2026-12-16, integration 0.25.1, firmware 0.26.5)
+## Touch Panel Editor: colour grid; done 2026-12-16, integration 0.25.1, firmware 0.26.5
 
 Install **integration 0.25.1** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.25.1`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone.
 
@@ -477,7 +477,7 @@ Install **integration 0.25.1** (copy `custom_components/esp_touch_panel/` to `/c
 - [x] **Phone:** the grid opens, fits the screen and can be tapped; the Nickname box stays usable beside the swatch.
 - [x] Record anything odd (a grid cut off at the screen edge, a colour not matching the Panel).
 
-## Ticket 35 checklist (Touch Panel Editor: icon grid; done 2026-12-18, integration 0.26.1, firmware 0.26.5)
+## Touch Panel Editor: icon grid; done 2026-12-18, integration 0.26.1, firmware 0.26.5
 
 Install **integration 0.26.1** (0.26.0 had no arrow-key route to Clear) (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.26.1`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone.
 
@@ -490,7 +490,7 @@ Install **integration 0.26.1** (0.26.0 had no arrow-key route to Clear) (copy `c
 - [x] **Phone:** the grid opens, fits the screen and can be tapped; the Nickname box stays usable beside the two swatches.
 - [x] Record anything odd (a grid cut off at the screen edge, an icon that draws in the Editor but not on the Panel, or the reverse).
 
-## Ticket 36 checklist (Touch Panel Editor: Dashboard management; done 2026-12-18, integration 0.28.4, firmware 0.26.5)
+## Touch Panel Editor: Dashboard management; done 2026-12-18, integration 0.28.4, firmware 0.26.5
 
 Install **integration 0.27.0** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.27.0`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone. Have at least two Dashboards besides Home, with some Tiles that have a Nickname, colour and icon.
 
@@ -508,14 +508,14 @@ Install **integration 0.27.0** (copy `custom_components/esp_touch_panel/` to `/c
 - [x] **Phone:** the card, its buttons and the add form fit the screen and can be tapped.
 - [x] Record anything odd (a button in the wrong state, an error shown against the wrong box, a tab order that does not match the Panel).
 
-## Ticket 37 checklist (Touch Panel Editor: settings for the whole home; done 2026-12-18, integration 0.28.4, firmware 0.26.5)
+## Touch Panel Editor: settings for the whole home; done 2026-12-18, integration 0.28.4, firmware 0.26.5
 
 Install **integration 0.28.0** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.28.0`). Firmware stays at **0.26.5**: nothing to flash. Hard refresh the Editor (Ctrl/Cmd+Shift+R) the first time, and repeat the steps on your phone. Have a weather entity, the Room area sensor and two to-do lists.
 
 - [x] **Settings button:** the header has a pill at the top right with a cog and the word Settings; it opens `Settings for the whole home` with Weather entity, Room source and Voice list, each with the entity picker showing what you had saved in Configure; the pill again (or `Back to Dashboards`) returns to the Dashboards with their edits kept.
 - [x] **Pickers:** each picker offers only its kind of entity (weather, sensor, to-do).
 - [x] **Weather:** choose a weather entity and `Save settings`: the Panel's Status bar shows its condition and temperature. Clear it and save: they go.
-- [x] **Room source:** choose the Room sensor and save; carry the Panel between Rooms and the Dashboard follows (ticket 12). Clear it and save: Room switching is off.
+- [x] **Room source:** choose the Room sensor and save; carry the Panel between Rooms and the Dashboard follows. Clear it and save: Room switching is off.
 - [x] **Voice list:** choose the first to-do list and save: it has the Assist name `list` and is exposed (Settings, Voice assistants). Change to the second: only the second has them. Clear: the integration's alias and exposure are gone.
 - [x] **Clash:** give another to-do list the alias `list` yourself, then choose a different list: the Voice list box shows `... already has the name "list" ...` naming that entity, and nothing changed.
 - [x] **Cue:** changing a picker shows `Unsaved changes` and enables Save; after saving it shows `Saved.`.
@@ -524,7 +524,7 @@ Install **integration 0.28.0** (copy `custom_components/esp_touch_panel/` to `/c
 - [x] **Phone:** the gear, the pickers and Save fit the screen and can be tapped.
 - [x] Record anything odd.
 
-## Ticket 38 checklist (wider timer vocabulary and timers doc; done 2026-12-18, integration 0.28.4, firmware 0.26.5)
+## Wider timer vocabulary and timers doc; done 2026-12-18, integration 0.28.4, firmware 0.26.5
 
 **No firmware or integration version needs installing:** neither part changes (integration stays 0.28.4, firmware 0.26.5). Copy `custom_sentences/en/timers.yaml` to `/config/custom_sentences/en/timers.yaml` in Home Assistant and reload Assist (Developer tools, Actions, `conversation.reload`). Say each request to the Panel by voice.
 
@@ -537,9 +537,9 @@ Install **integration 0.28.0** (copy `custom_components/esp_touch_panel/` to `/c
 - [x] Read `docs/timers.md` once: the setup steps work as written and the links open.
 - [x] Record anything odd.
 
-## v1 acceptance checklist (the finished Panel, run once)
+## V1 acceptance checklist (the finished Panel, run once)
 
-Run this once on the finished Panel from the personal computer, instead of re-reading the per-ticket checklists above (they stay as history). Install the pair being accepted:
+Run this once on the finished Panel from the personal computer, instead of re-reading the per-feature checklists above (they stay as history). Install the pair being accepted:
 
 - **Firmware 0.26.5** (boot log `ESP Touch Panel firmware 0.26.5`). Copy all of `firmware/components/` to `/config/esphome/components/` first, so no component is stale, and make sure the secrets include `esp_touch_panel__encryption_key` (see `docs/flashing.md`).
 - **Integration 0.28.4** (copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/`, restart Home Assistant; the log says `ESP Touch Panel integration 0.28.4`). Hard refresh the Touch Panel Editor (Ctrl/Cmd+Shift+R) the first time.

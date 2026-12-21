@@ -1,4 +1,4 @@
-"""Ticket 31 (tile customisation): a Tile's colour fills it while on (switchable) or always (never on).
+"""A Tile's colour fills it while on (switchable) or always (never on).
 
 Seen only through the fake Panel (what is pushed) and the options flow (what is saved or refused); the colour table
 is also checked against the firmware's copy, as the two must not drift.

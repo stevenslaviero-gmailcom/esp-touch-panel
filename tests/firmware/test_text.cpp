@@ -28,14 +28,14 @@ int main() {
   CHECK(drawable("ab\xC3") == "ab?");
   CHECK(drawable("\x80z") == "?z");
 
-  // Tile colours (ticket 31): found by name; "" and unknown names are not colours.
+  // Tile colours: found by name; "" and unknown names are not colours.
   CHECK(find_tile_colour("blue") != nullptr && find_tile_colour("blue")->fill == 0x1565C0);
   CHECK(find_tile_colour("yellow")->text == 0x15181C);  // dark text on a light colour
   CHECK(find_tile_colour("") == nullptr);
   CHECK(find_tile_colour("chartreuse") == nullptr);
   CHECK(find_tile_colour("Blue") == nullptr);
 
-  // Tile icons (ticket 32): found by name, as the UTF-8 of their Material Design Icons character; "" and unknown names draw nothing.
+  // Tile icons: found by name, as the UTF-8 of their Material Design Icons character; "" and unknown names draw nothing.
   CHECK(std::strcmp(find_tile_icon("lightbulb"), "\xF3\xB0\x8C\xB5") == 0);  // U+F0335
   CHECK(std::strcmp(find_tile_icon(""), "") == 0);
   CHECK(std::strcmp(find_tile_icon("rocket-launch"), "") == 0);

@@ -1,4 +1,4 @@
-"""Seam (ticket 15): the Timer tile can sit on any Dashboard; the Panel is told which Tile it is.
+"""Seam: the Timer tile can sit on any Dashboard; the Panel is told which Tile it is.
 
 The countdowns themselves come to the Panel from Home Assistant's voice pipeline (the voice_assistant timer
 events), not through the integration: the integration only places the Tile.
@@ -80,7 +80,7 @@ async def test_tapping_the_timer_tile_does_nothing(hass, fake_panel):
 
 
 async def test_a_panel_without_timer_support_still_gets_its_tiles(hass, fake_panel):
-    """Firmware older than ticket 15 has no set_timer_tile: its Tiles must not wait for it."""
+    """Firmware older than the Timer tile has no set_timer_tile: its Tiles must not wait for it."""
     await setup_panel(hass, [dash("Home", "four", [LAMP, TIMER_TILE, None, None])])
     await fake_panel.connect_without_timer_tile()
 

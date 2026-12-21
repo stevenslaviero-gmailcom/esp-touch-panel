@@ -1,6 +1,6 @@
 """Fixtures: a fake Panel that speaks the same contract as the real firmware.
 
-Seam (ticket 01): the integration is observed only through what it pushes to the
+Seam: the integration is observed only through what it pushes to the
 Panel (ESPHome user-defined action calls) and what it does after Panel events
 (service calls). Events are what the firmware fires via `homeassistant.event`.
 """
@@ -139,7 +139,7 @@ class FakePanel:
         await self.hass.async_block_till_done(wait_background_tasks=True)
 
     async def connect_without_timer_tile(self) -> None:
-        """Connect a Panel whose firmware has everything but set_timer_tile (before ticket 15)."""
+        """Connect a Panel whose firmware has everything but set_timer_tile (before the Timer tile)."""
         await self.connect(timer_tile=False)
 
     async def ask_for_state(self) -> None:

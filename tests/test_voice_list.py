@@ -1,4 +1,4 @@
-"""Ticket 25: the owner picks a Voice list in the options and the integration gives it the alias "list" and exposure.
+"""The owner picks a Voice list in the options and the integration gives it the alias "list" and exposure.
 
 Seam: the options flow plus the entity registry and Assist exposure settings (real ones, fake to-do entities).
 """
@@ -192,7 +192,7 @@ async def test_a_non_text_alias_marker_is_kept_and_does_not_break_setup(hass):
     assert er.async_get(hass).async_get(shopping).aliases == {marker, "groceries", "list"}
 
 
-# Ticket 26: release what the integration added.
+# Release what the integration added.
 
 
 async def test_changing_the_list_releases_the_old_one_and_claims_the_new(hass):
@@ -324,7 +324,7 @@ async def test_a_legacy_record_is_not_released_by_a_panel_that_is_not_using_that
     assert aliases(hass, shopping) == {"list"}
 
 
-# Ticket 27: a clashing choice is refused, naming the entity, and changes nothing.
+# A clashing choice is refused, naming the entity, and changes nothing.
 
 
 def refused(result):

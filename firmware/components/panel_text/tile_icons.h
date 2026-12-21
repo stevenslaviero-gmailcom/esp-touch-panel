@@ -1,4 +1,4 @@
-// The curated Tile icons (ticket 32): each is {name, glyph}, the glyph being the Material Design Icons character
+// The curated Tile icons: each is {name, glyph}, the glyph being the Material Design Icons character
 // (webfont v7.4.47) as UTF-8. Kept in step with custom_components/esp_touch_panel/icons.py, the one definition, and with
 // the glyphs of the `mdi_tile` font in esp_touch_panel.yaml; tests/test_tile_icon.py checks all three agree. The
 // integration sends an icon by name (already resolved: chosen, the entity's own, or its kind's); the Panel looks it up

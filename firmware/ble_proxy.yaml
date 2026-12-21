@@ -1,4 +1,4 @@
-# Bluetooth proxy for a second Room (ticket 29, ADR 0002).
+# Bluetooth proxy for a second Room (ADR 0002).
 # A spare ESP32 (the Elegoo ESP32 DevKit V1, original ESP32 ESP32-D0WD-V3, 4 MB flash) that only listens for Bluetooth
 # advertisements and passes them to Home Assistant, so Bermuda can tell which proxy hears the Panel's iBeacon loudest.
 # Nothing here is shared with esp_touch_panel.yaml except the secrets. Steps: docs/rooms.md.
@@ -6,7 +6,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every change to this file; see docs/versioning.md.
-  fw_version: "0.1.0"
+  fw_version: "0.1.1"
   name: ble-proxy-2
   friendly_name: Bluetooth Proxy 2
 

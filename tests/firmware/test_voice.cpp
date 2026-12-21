@@ -174,7 +174,7 @@ int main() {
     v.start(0);
     CHECK(v.speaking(1));
     CHECK(v.stage() == Stage::SPEAKING); }
-  // Wake word (ticket 14): listened for only while USB power is connected, the mic is not muted and no request is on
+  // Wake word: listened for only while USB power is connected, the mic is not muted and no request is on
   // screen (the pipeline is using the microphone then).
   CHECK(wake_word_wanted(true, false, false));
   CHECK(!wake_word_wanted(false, false, false));   // on battery: off

@@ -103,7 +103,7 @@ class PanelController:
         # quick taps on + / - build on it instead of repeating the same step.
         self._requested_setpoint: float | None = None
         self.weather: str | None = entry.options.get(CONF_WEATHER)
-        # Room detection (ticket 12): a sensor holding the Panel's Room, and whether the owner has Pinned the Dashboard.
+        # Room detection: a sensor holding the Panel's Room, and whether the owner has Pinned the Dashboard.
         self.room_entity: str | None = entry.options.get(CONF_ROOM_ENTITY)
         self.pinned = False
         self._switch_timer: Callable[[], None] | None = None  # the pending switch to the Room's Dashboard
@@ -203,13 +203,13 @@ class PanelController:
 
     async def _push_all(self) -> bool:
         """Push the Layout then every Tile; False if the Panel is offline."""
-        # Firmware older than ticket 03 has no set_status: skip it rather than block the Tiles.
+        # Firmware from before the Status bar has no set_status: skip it rather than block the Tiles.
         await self._call("set_status", self._status_payload())
         rects = [n for rect in PRESETS[self.layout] for n in rect]
         if not await self._call("set_layout", {"rects": rects}):
             return False
-        # Before the Tiles, so the Panel never shows another Dashboard's countdowns in a Tile. Firmware older than
-        # ticket 15 has no set_timer_tile: its Tiles still work (the Timer tile is then a plain "Timers" Tile).
+        # Before the Tiles, so the Panel never shows another Dashboard's countdowns in a Tile. Firmware from
+        # before the Timer tile has no set_timer_tile: its Tiles still work (the Timer tile is then a plain "Timers" Tile).
         await self._call("set_timer_tile", {"index": self._timer_tile_number()})
         await self._refresh_todo()
         for number, entity_id in enumerate(self.tiles, start=1):
@@ -217,7 +217,7 @@ class PanelController:
                 return False
         # Last: the Panel tags taps with this index, so it must not change before the Tiles do.
         await self._call("set_dashboards", self._dashboards_payload())
-        # Firmware older than ticket 08 has no set_detail: its Tiles still work without one.
+        # Firmware from before the Detail view has no set_detail: its Tiles still work without one.
         await self._call("set_detail", await self._detail_payload())
         return True
 
@@ -434,7 +434,7 @@ class PanelController:
         """The Dashboard list for the Dashboard bar, which one the Panel is showing, and whether it is Pinned."""
         return {"names": [d[CONF_NAME] for d in self.dashboards], "current": self.current, "pinned": self.pinned}
 
-    # --- Rooms (ticket 12) ---------------------------------------------------------------------------
+    # --- Rooms ---------------------------------------------------------------------------
 
     def _room_name(self) -> str | None:
         """The detected Room's name, or None when there is no source or it cannot say where the Panel is."""
@@ -520,7 +520,7 @@ class PanelController:
         return {"room": self._room_name() or HOME_NAME, "condition": condition, "temperature": temperature}
 
     def _tile_payload(self, number: int, entity_id: str | None) -> dict:
-        """What the Panel is told about a Tile; the icon (ticket 32) and colour (ticket 31) are added to its content here.
+        """What the Panel is told about a Tile; the icon and colour are added to its content here.
 
         `colour` is the name chosen ("" for none) and `fill` says whether to draw it filled: while on for a switchable
         Tile, always for a never-on one, never while unavailable. The Panel draws what it is told.
@@ -532,7 +532,7 @@ class PanelController:
         return {**payload, "colour": colour, "fill": payload["is_on"] or self._never_on(entity_id)}
 
     def _tile_icon(self, number: int, entity_id: str | None) -> str:
-        """The icon name the Tile shows (ticket 32): the chosen one, else the entity's own if drawable, else its kind's."""
+        """The icon name the Tile shows: the chosen one, else the entity's own if drawable, else its kind's."""
         if entity_id is None:
             return ""
         chosen = icon_of(self.dashboards[self.current], number - 1)

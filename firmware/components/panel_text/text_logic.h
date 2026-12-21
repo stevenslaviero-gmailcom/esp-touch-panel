@@ -1,4 +1,4 @@
-// Text the Panel's font can draw (ticket 30). The Tile and Detail view fonts are LVGL's built-in Montserrat, which has
+// Text the Panel's font can draw. The Tile and Detail view fonts are LVGL's built-in Montserrat, which has
 // the ASCII characters and the degree sign but no accented letters or emoji; LVGL would leave such a character blank.
 // A name the owner types (a Nickname) can hold any character, so each one the font lacks is shown as "?".
 // No ESPHome or LVGL dependencies, so it is unit tested on a computer (tests/firmware).

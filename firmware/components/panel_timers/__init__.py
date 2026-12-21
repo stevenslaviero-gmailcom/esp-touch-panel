@@ -1,4 +1,4 @@
-"""Timer tile and finished-timer alert for the Panel (ticket 15).
+"""Timer tile and finished-timer alert for the Panel.
 
 Holds the pure logic (timer_logic.h, unit tested on a computer) so the YAML can use it from lambdas. The
 voice_assistant's timer triggers, the Timer tile's text and the alert screen are in the YAML.

@@ -1,6 +1,6 @@
 # Tile options
 
-Set in the **Touch Panel Editor** (sidebar, admins only; ticket 33): open a Dashboard, change its Tiles, press **Save**. (Before ticket 33 they were on the options flow's Tiles step, which is gone.) The colour and the icon are each chosen from a grid (see Colour and Icon). They belong to the Tile on its Dashboard, not to the entity, so nothing else in Home Assistant changes.
+Set in the **Touch Panel Editor** (sidebar, admins only): open a Dashboard, change its Tiles, press **Save**. (They used to be on the options flow's Tiles step, which is gone.) The colour and the icon are each chosen from a grid (see Colour and Icon). They belong to the Tile on its Dashboard, not to the entity, so nothing else in Home Assistant changes.
 
 ## Nickname
 

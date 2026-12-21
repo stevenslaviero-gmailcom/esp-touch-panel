@@ -1,4 +1,4 @@
-// The 16 named Tile colours (ticket 31): each is {name, fill, text}, the text colour being the one readable on the fill.
+// The 16 named Tile colours: each is {name, fill, text}, the text colour being the one readable on the fill.
 // Kept in step with custom_components/esp_touch_panel/colours.py, the one definition; tests/test_tile_colour.py checks
 // the two are the same. The integration sends a colour by name; the Panel looks it up here and draws what it is told.
 // No ESPHome or LVGL dependencies, so it is unit tested on a computer (tests/firmware).

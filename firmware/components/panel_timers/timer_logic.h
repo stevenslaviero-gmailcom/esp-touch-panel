@@ -1,4 +1,4 @@
-// Timer tile and alert logic (ticket 15): the Tile's countdown text, and the full-screen alert that a finished timer
+// Timer tile and alert logic: the Tile's countdown text, and the full-screen alert that a finished timer
 // raises until touched. No ESPHome or LVGL dependencies, so it is unit tested on a computer (tests/firmware).
 #pragma once
 
