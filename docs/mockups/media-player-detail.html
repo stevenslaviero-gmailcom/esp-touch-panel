@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Media player Detail view mockup</title>
+<style>
+body{margin:0;background:#fff;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;font-family:Montserrat,system-ui,sans-serif;color:#fff}
+.note{max-width:480px;font-size:13px;color:#555;line-height:1.5}
+.screen{position:relative;width:480px;height:480px;border-radius:44px;overflow:hidden;background:#15181c}
+.bar{position:absolute;top:0;left:0;right:0;height:48px;font-size:15px}
+.bar span{position:absolute;top:13px}
+.card{position:absolute;left:8px;right:8px;top:48px;bottom:40px;border-radius:22px;overflow:hidden;background:#1a1d22}
+.bg{position:absolute;inset:-30px;background:linear-gradient(135deg,#3a4a8c,#c94f7c) center/cover;filter:blur(26px) saturate(1.2)}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.52)}
+.back{position:absolute;left:12px;top:10px;width:44px;height:36px;border-radius:12px;background:rgba(20,22,26,.55);display:flex;align-items:center;justify-content:center;font-size:20px}
+.title{position:absolute;left:64px;right:64px;top:10px;text-align:center;font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist{position:absolute;left:64px;right:64px;top:40px;text-align:center;font-size:15px;color:#c9cfd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.art{position:absolute;left:156px;top:76px;width:168px;height:168px;border-radius:14px;background:linear-gradient(135deg,#3a4a8c,#c94f7c) center/cover;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.track{position:absolute;left:40px;right:40px;top:258px;height:6px;border-radius:3px;background:rgba(255,255,255,.28)}
+.track i{position:absolute;left:0;top:0;bottom:0;width:4%;border-radius:3px;background:#fff}
+.track b{position:absolute;left:4%;top:-7px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff}
+.t{position:absolute;top:276px;font-size:13px;color:#c9cfd6}
+.ctl{position:absolute;left:0;right:0;top:278px;height:70px}
+.ctl div{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center}
+.play{left:200px;width:64px;height:64px;border-radius:50%;background:#fff}
+.play svg{margin-left:4px}
+.vol{position:absolute;left:40px;right:40px;top:344px;height:44px;display:flex;align-items:center;gap:12px;font-size:13px;color:#c9cfd6}
+.vol .btn{width:52px;height:36px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600;color:#15181c;flex:none}
+.vol .v{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.28);position:relative}
+.vol .v i{position:absolute;left:0;top:0;bottom:0;width:82%;border-radius:2px;background:#fff}
+.dots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:12px}
+.dots u{width:10px;height:10px;border-radius:50%;background:#6b7280}
+</style></head><body>
+<div class="note"><b>Mockup, not a screenshot.</b> 480 x 480, with the album art from your screenshot and the track from Music Assistant (Shivver, Agnelli &amp; Nelson). The background is plain dark: the blurred cover was dropped.</div>
+<div class="screen">
+ <div class="bar"><span style="left:44px">Home</span><span style="left:222px">15:30</span><span style="right:44px">11° ☁ 87▮</span></div>
+ <div class="card">
+  <div class="back">‹</div>
+  <div class="title">Shivver</div>
+  <div class="artist">Agnelli &amp; Nelson/John O'Callaghan/The Burn</div>
+  <div class="art"></div>
+  <div class="track"><i></i><b></b></div>
+  <div class="t" style="left:40px;top:278px">0:18</div><div class="t" style="right:40px;top:278px">8:47</div>
+  <div class="ctl">
+   <div style="left:100px;width:64px;height:64px;border-radius:50%;background:#fff"><svg width="38" height="38" viewBox="0 0 24 24" fill="#15181c"><path d="M6 6h2.5v12H6zM9.5 12 18 6v12z"/></svg></div>
+   <div class="play"><svg width="30" height="30" viewBox="0 0 24 24" fill="#15181c"><path d="M8 5v14l11-7z"/></svg></div>
+   <div style="left:300px;width:64px;height:64px;border-radius:50%;background:#fff"><svg width="38" height="38" viewBox="0 0 24 24" fill="#15181c"><path d="M15.5 6H18v12h-2.5zM6 18V6l8.5 6z"/></svg></div>
+  </div>
+  <div class="vol"><div class="btn">−</div><div class="v"><i></i></div><span>82%</span><div class="btn">+</div></div>
+ </div>
+ <div class="dots"><u></u><u style="background:#fff"></u></div>
+</div>
+</body></html>
