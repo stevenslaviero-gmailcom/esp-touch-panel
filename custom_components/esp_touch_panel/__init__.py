@@ -12,6 +12,7 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 
 from homeassistant.helpers.typing import ConfigType
@@ -23,6 +24,7 @@ from .sentences import async_install_sentences, async_remove_sentences
 from .voice_list import async_apply_voice_list, async_release_voice_list
 
 PLATFORMS: list[str] = []
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 _LOGGER = logging.getLogger(__name__)
 
 
