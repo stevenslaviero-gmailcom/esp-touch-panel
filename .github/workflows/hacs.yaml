@@ -13,5 +13,3 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Issues are off on purpose: the project is unsupported (docs/adr/0009-distributed-from-github-as-is.md).
-          ignore: issues
