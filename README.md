@@ -2,7 +2,7 @@
 
 A battery-powered touch and voice device for Home Assistant, built on the **Waveshare ESP32-S3-Touch-AMOLED-2.16**. Its screen shows dashboards of controllable tiles, it switches dashboards as it moves between rooms, and you can talk to it through Home Assistant's Assist.
 
-> **Unsupported, fork it.** Most of this project was written with Claude (Anthropic's AI coding assistant). The author does not maintain it and has no time to answer questions. The Issues tab is open only because HACS expects one: **nobody reads or answers issues or pull requests**. It is offered **as it was at the time of publishing**: if you want changes, fork it.
+> **Unsupported, fork it.** Most of this project was written with Claude (Anthropic's AI coding assistant). The author does not maintain it and has no time to answer questions. The Issues tab exists only because HACS expects one, and only collaborators can open issues there, so please don't expect any reply: **nobody reads or answers pull requests either**. It is offered **as it was at the time of publishing**: if you want changes, fork it.
 
 ## What it is
 
