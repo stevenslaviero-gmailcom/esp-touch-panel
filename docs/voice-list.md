@@ -4,8 +4,8 @@ The **Voice list** is the one to-do list that the spoken word "list" means. Choo
 
 ## Set up
 
-1. Copy [`custom_sentences/en/voice_list.yaml`](../custom_sentences/en/voice_list.yaml) to `/config/custom_sentences/en/voice_list.yaml` in Home Assistant (create the folders if they are missing), then restart Home Assistant or reload Assist (Developer tools, Actions, `conversation.reload`).
-2. Choose your to-do list as the Voice list in the Panel's options.
+1. Nothing to copy: when the integration starts it installs the wording as `/config/custom_sentences/en/voice_list.yaml` (source: [`custom_sentences/en/voice_list.yaml`](../custom_components/esp_touch_panel/custom_sentences/en/voice_list.yaml) in the integration) and reloads Assist. The file's first line is a marker that says the integration manages it (refreshed on every start, removed with the last Panel); delete that line to take the file over and the integration leaves it alone. A copy made by hand, without the marker, is never touched.
+2. Choose your to-do list as the Voice list in the Touch Panel Editor.
 3. Say "put milk on the list" (or "add eggs to the list") to the Panel.
 
 The file has an `{item}` wildcard and a `{name}` slot and no list name, so choosing another Voice list never means editing it. "The shopping list" keeps meaning Home Assistant's built-in shopping list.

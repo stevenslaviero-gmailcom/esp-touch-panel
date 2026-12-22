@@ -7,8 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 # Raise these when a version is bumped. A lower value in the code means a bump was undone.
-FLOOR_INTEGRATION = (0, 28, 6)
-FLOOR_FIRMWARE = (0, 26, 6)
+FLOOR_INTEGRATION = (1, 0, 0)
+FLOOR_FIRMWARE = (1, 0, 0)
 FLOOR_BLE_PROXY = (0, 1, 1)
 
 
@@ -38,3 +38,12 @@ def test_ble_proxy_firmware_version_is_semver_and_not_lower_than_the_floor():
     assert _parse(match.group(1)) >= FLOOR_BLE_PROXY
     assert "version: ${fw_version}" in yaml  # reported to Home Assistant
     assert re.search(r"^bluetooth_proxy:", yaml, re.M)
+
+
+def test_hacs_installs_the_integration_from_the_release_tag_so_the_manifest_names_the_repository():
+    """HACS needs hacs.json with a name, and the manifest's links must not be the placeholder host alone."""
+    hacs = json.loads((ROOT / "hacs.json").read_text())
+    assert hacs["name"]
+    manifest = json.loads((ROOT / "custom_components/esp_touch_panel/manifest.json").read_text())
+    for key in ("documentation", "issue_tracker"):
+        assert manifest[key].rstrip("/") != "https://github.com", key

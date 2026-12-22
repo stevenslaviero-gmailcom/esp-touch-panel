@@ -5,7 +5,7 @@
 
 substitutions:
   # Firmware version (semver). Bump on every firmware change; see docs/versioning.md.
-  fw_version: "0.26.6"
+  fw_version: "1.0.0"
   name: esp-touch-panel
   friendly_name: ESP Touch Panel
   status_bar_h: "40"
@@ -41,12 +41,10 @@ substitutions:
   pin_x: "396"
   pin_y: "444"
 
-# The AXP2101 battery readout lives in this repository (not in core ESPHome).
-external_components:
-  - source:
-      type: local
-      path: components
-    components: [axp2101_battery, panel_screenshot, panel_power, panel_voice, panel_timers, panel_text]
+# This file is a package: the config you flash includes it (see firmware/example/esp-touch-panel.yaml and
+# docs/flashing.md). That config also loads this repository's components from firmware/components/
+# (axp2101_battery, panel_screenshot, panel_power, panel_voice, panel_timers, panel_text), because a
+# package cannot point at a folder beside itself.
 
 esphome:
   name: ${name}
@@ -110,6 +108,10 @@ psram:
 
 logger:
   level: DEBUG
+  logs:
+    # These two log the album art's URL, which carries an access token, at DEBUG and on errors.
+    online_image: INFO
+    http_request: NONE
 
 # Boot diagnostics for remote testing: reset reason, heap, PSRAM, ESPHome version.
 debug:

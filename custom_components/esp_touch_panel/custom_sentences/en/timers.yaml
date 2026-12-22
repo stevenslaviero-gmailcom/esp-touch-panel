@@ -1,5 +1,5 @@
 # Wider wording for timers: "create/make/begin a timer" and "stop/end/delete/remove the timer".
-# Copy this file to /config/custom_sentences/en/ and reload Assist (see docs/timers.md).
+# The integration installs this file into /config/custom_sentences/en/ (see docs/timers.md).
 #
 # These sit beside Home Assistant's own "set/start/create a timer" and "cancel/stop the timer"
 # sentences; nothing built in is redefined. The slot names (minutes, hours, seconds, name) and the

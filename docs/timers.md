@@ -4,8 +4,7 @@ The Panel's Timer tile shows the timers Home Assistant holds for the Panel. This
 
 ## Set up
 
-1. Copy [`custom_sentences/en/timers.yaml`](../custom_sentences/en/timers.yaml) to `/config/custom_sentences/en/timers.yaml` in Home Assistant (create the folders if they are missing).
-2. Reload Assist: Developer tools, Actions, `conversation.reload` (or restart Home Assistant).
+Nothing to do: when the integration starts it installs the wording as `/config/custom_sentences/en/timers.yaml` (the source is [`custom_sentences/en/timers.yaml`](../custom_components/esp_touch_panel/custom_sentences/en/timers.yaml) in the integration) and reloads Assist. The file's first line is a marker that says the integration manages it: it is refreshed on every start and removed when you delete the last Panel. If you want to change the wording, delete that first line and the integration leaves the file alone from then on (so it also stops getting updates). A copy you made by hand, without the marker, is never touched.
 
 The file adds wording beside Home Assistant's own; nothing built in is changed. English only.
 

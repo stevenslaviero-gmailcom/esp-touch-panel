@@ -40,7 +40,10 @@ TILE_DOMAINS = (*TOGGLE_DOMAINS, *SENSOR_DOMAINS, *RUN_DOMAINS, *DETAIL_DOMAINS)
 
 def entity_supported(entity: str) -> bool:
     """Whether a Tile can show this entity (the Timer tile's placeholder included)."""
-    return entity == TIMER_TILE or entity.split(".", 1)[0] in TILE_DOMAINS
+    if entity == TIMER_TILE:
+        return True
+    domain, dot, object_id = entity.partition(".")
+    return bool(dot and object_id) and domain in TILE_DOMAINS
 
 
 def validate(layout: str, tiles: list[str | None]) -> str | None:

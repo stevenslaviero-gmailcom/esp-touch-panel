@@ -125,3 +125,11 @@ def test_every_preset_covers_the_four_cells_exactly_once():
             for r in range(row, row + rows)
         ]
         assert sorted(cells) == [(0, 0), (0, 1), (1, 0), (1, 1)], name
+
+
+def test_an_entity_id_without_an_object_id_is_not_supported():
+    from custom_components.esp_touch_panel.layout import entity_supported
+
+    for bad in ("switch", "light", "switch.", ".kitchen", ""):
+        assert not entity_supported(bad), bad
+    assert entity_supported("switch.kitchen")

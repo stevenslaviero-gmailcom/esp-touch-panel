@@ -1,0 +1,20 @@
+# Your Panel's ESPHome config. Copy this file to your ESPHome configuration folder (on the Home Assistant
+# add-on, /config/esphome/) and install it. Steps: docs/flashing.md.
+#
+# It pulls the firmware and its components from the GitHub repository, pinned to a release, so the firmware
+# always matches the integration of the same release. To move to another release, change both `@1.0.0` and
+# `ref: 1.0.0` (they must be the same) and install again.
+#
+# The secrets it needs (wifi_ssid, wifi_password, fallback_password, esp_touch_panel__encryption_key) go in
+# the ESPHome Secrets editor; see firmware/secrets.example.yaml.
+
+packages:
+  esp_touch_panel: github://stevenslaviero-gmailcom/esp-touch-panel/firmware/esp_touch_panel.yaml@1.0.0
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/stevenslaviero-gmailcom/esp-touch-panel
+      ref: 1.0.0
+      path: firmware/components
+    components: [axp2101_battery, panel_screenshot, panel_power, panel_voice, panel_timers, panel_text]

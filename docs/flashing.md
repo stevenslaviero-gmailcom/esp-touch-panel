@@ -1,15 +1,19 @@
 # Building and flashing the Panel
 
-Firmware: `firmware/esp_touch_panel.yaml` plus the local components in `firmware/components/`. It needs ESPHome 2026.10 or newer (checked on 2026.11.1) and internet access on the first build (it downloads the weather and Tile icon fonts). The version is `fw_version` at the top of the file (`docs/versioning.md`).
+Firmware: `firmware/esp_touch_panel.yaml` plus the local components in `firmware/components/`. It needs ESPHome 2026.10 or newer (checked on 2026.11.1) and internet access on the first build (it downloads the weather and Tile icon fonts and the repository itself). The version is `fw_version` at the top of the file (`docs/versioning.md`).
 
-## What to copy
+## What to install
 
-The YAML refers to local components (`external_components`, `path: components`), so they must sit beside it in the ESPHome configuration folder:
+You do not copy the firmware files. Your config is a short stub that pulls the firmware and its components from this repository, pinned to a release so the firmware matches the integration of the same release:
 
-- `esp_touch_panel.yaml`
-- `components/` with all six folders: `axp2101_battery`, `panel_power`, `panel_screenshot`, `panel_text`, `panel_timers`, `panel_voice`
+- Copy [`firmware/example/esp-touch-panel.yaml`](../firmware/example/esp-touch-panel.yaml) to your ESPHome configuration folder (on the Home Assistant add-on, `/config/esphome/`) (if you forked the repository, change the owner in the stub's GitHub addresses to your own). The repository must be public: ESPHome fetches it without a login. Leave `@1.0.0` and `ref: 1.0.0` as they are (they must be the same release).
+- The integration is separate: install it with HACS (see the README), not by copying files.
 
-On the Home Assistant add-on that folder is `/config/esphome/`. The integration is separate: copy `custom_components/esp_touch_panel/` to `/config/custom_components/esp_touch_panel/` and restart Home Assistant (see `docs/testing.md`).
+Keep `name: esp-touch-panel` as it is (do not set another `name` in the stub): the events the Panel sends to Home Assistant are named after it, and the integration listens for those.
+
+To move to a new release later, change both the `@` and the `ref:` to the new release and install again.
+
+**Working on the firmware yourself:** in the stub, replace the `packages:` line with a local include of your clone's `firmware/esp_touch_panel.yaml` and the `external_components:` source with `type: local` and the path of your clone's `firmware/components`.
 
 ## Secrets
 
@@ -27,7 +31,7 @@ Generate each key with `openssl rand -base64 32`. The Panel and the proxy use di
 ## With the ESPHome Device Builder (Home Assistant add-on)
 
 1. Add the secrets above.
-2. Copy the files from "What to copy" into the add-on's configuration folder and open `esp_touch_panel.yaml`.
+2. Copy the stub from "What to install" into the add-on's configuration folder and open it.
 3. Plug the Panel into your computer with USB-C. If it isn't detected, hold **BOOT** while plugging in.
 4. Choose **Install → Plug into this computer** (Chrome or Edge; the dashboard must be served over HTTPS or localhost for browser USB flashing, otherwise it redirects to web.esphome.io).
 5. After the first flash, updates go over Wi-Fi.

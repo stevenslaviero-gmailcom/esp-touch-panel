@@ -211,3 +211,9 @@ def _enable_custom_integrations(enable_custom_integrations):
 @pytest.fixture
 def fake_panel(hass: HomeAssistant) -> FakePanel:
     return FakePanel(hass)
+
+
+@pytest.fixture(autouse=True)
+def _own_config_folder(hass: HomeAssistant, tmp_path) -> None:
+    """Each test gets its own config folder, so installed sentence files never leak between tests."""
+    hass.config.config_dir = str(tmp_path)

@@ -1,5 +1,5 @@
 # Generic sentences for adding to a to-do list by voice.
-# Copy this file to /config/custom_sentences/en/ (see docs/voice-list.md).
+# The integration installs this file into /config/custom_sentences/en/ (see docs/voice-list.md).
 #
 # {name} is whichever to-do list the spoken name matches. There is no list
 # name in this file: the Panel's "Voice list" option gives one to-do list the

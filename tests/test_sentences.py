@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-FILE = Path(__file__).parent.parent / "custom_sentences" / "en" / "voice_list.yaml"
+FILE = Path(__file__).parent.parent / "custom_components" / "esp_touch_panel" / "custom_sentences" / "en" / "voice_list.yaml"
 
 
 def _sentences() -> list[str]:
@@ -29,7 +29,7 @@ def test_no_sentence_names_a_list():
 import pytest
 from hassil import Intents, recognize
 
-TIMERS = Path(__file__).parent.parent / "custom_sentences" / "en" / "timers.yaml"
+TIMERS = Path(__file__).parent.parent / "custom_components" / "esp_touch_panel" / "custom_sentences" / "en" / "timers.yaml"
 
 
 def _match(text: str):

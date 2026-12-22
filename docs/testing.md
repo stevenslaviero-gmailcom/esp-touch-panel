@@ -1,27 +1,25 @@
-# Testing without the work computer
+# Testing and flashing
 
-The work computer blocks some USB devices, so the Panel never needs to touch it. Flash and test from a personal computer, and bring back only log text.
+These checklists were written for an AI-assisted workflow: Claude edited the firmware and the integration, and the owner flashed the Panel, ran the checklist for the change and reported what they saw. Read "I" as that assistant and "you" as the person running the Panel. A different workflow works as well: the checklists are plain steps with expected results.
 
 ## Who does what
 
 | Step | Where |
 |---|---|
-| Edit firmware, validate config (`esphome config`) | Work computer (this repo) |
-| Compile and first USB flash | Personal computer or Home Assistant's ESPHome Device Builder (Chrome or Edge) |
+| Edit firmware, validate config (`esphome config`) | Your development machine (this repo) |
+| Compile and first USB flash | A computer with USB access, or Home Assistant's ESPHome Device Builder (Chrome or Edge) |
 | Later updates | Over Wi-Fi from the Device Builder (no USB) |
 | Read logs | Device Builder "Logs" view, over Wi-Fi |
 
-A compile on the work computer is not needed. The Device Builder add-on compiles on the Home Assistant server.
+A compile on your development machine is not needed. The Device Builder add-on compiles on the Home Assistant server.
 
 ## Round trip
 
 1. I update `firmware/esp_touch_panel.yaml` and tell you what to test.
-2. On the personal computer, paste the YAML into the Device Builder, add your secrets there (never in this repo), and install. Only the first install needs USB.
+2. In the Device Builder, install the firmware (the stub in `firmware/example/`, with your secrets added in the Device Builder, never in this repo). Only the first install needs USB.
 3. Run the checklist for that milestone (below) while the Device Builder **Logs** view is open. Logs run at DEBUG level and include a 60-second diagnostics report.
-4. Copy the log into a text file and bring it back. Check it first and remove anything you consider sensitive. A log can contain your Wi-Fi name and the device's IP address. It should not contain passwords or the API key, but check.
-5. Save it in `docs/test-logs/YYYY-MM-DD-<milestone>.log`, or paste the relevant lines into the chat. Add one or two sentences on what you saw on screen, and a photo description if the screen looked wrong.
-
-Whether moving logs between computers is allowed is your employer's policy to apply. Plain log text is the smallest thing to carry. If even that isn't permitted, describe what you see and I'll work from that.
+4. Copy the log into a text file. Check it first and remove anything you consider sensitive. A log can contain your Wi-Fi name and the device's IP address. It should not contain passwords or the API key, but check.
+5. Paste the relevant lines to the assistant, or keep the file for yourself, with one or two sentences on what you saw on screen and a description of the screen if it looked wrong.
 
 ## Milestone 2 checklist (bring-up)
 
@@ -649,6 +647,28 @@ Pass criteria, all of them:
 Result (2026-12-21, owner log): all five criteria met. Lowest `internal free` at a report 77,100 bytes (music playing); lowest `min_free` 32,924 bytes; PSRAM free 6,018,224 bytes at the end. Two `Cannot receive audio, buffer is full` lines, both replies heard in full. Odd: Screenshot captures took 400 to 1000 ms and the wake word's ring buffer was reset twice when music started. Figures are in `docs/hardware.md`.
 
 Record anything odd (a screen that stalled, a tap that missed, a Room that flapped, a reply that was clipped).
+
+## Install from the repository checklist
+
+**Install firmware 1.0.0 and integration 1.0.0** (proxy firmware 0.1.1 is unchanged). This checks the new way of installing, not the Panel's features (the v1 acceptance checklist above did that). Do it once the repository is public, before cutting the `1.0.0` release.
+
+Before you start: in your clone, for this test replace the release `1.0.0` with `main` in both places in each stub (the `@` and the `ref:`), so you test what is on the branch. ESPHome keeps a fetched branch for a day: if you changed the repository since, use the Device Builder's **Clean Build Files**.
+
+**Integration through HACS**
+
+- [ ] **Add it:** in Home Assistant, HACS (or the Marketplace), "Add from a GitHub link" or Custom repositories, paste the repository's address, type Integration. It is found and offers an install. Say what version it shows.
+- [ ] **Install and restart:** install it, restart Home Assistant. The log says `ESP Touch Panel integration 1.0.0`. (Until the `1.0.0` release exists, HACS may offer the default branch, which also reads 1.0.0.)
+- [ ] **Sentences installed:** `/config/custom_sentences/en/` now holds `timers.yaml` and `voice_list.yaml`, each starting with `# Managed by ESP Touch Panel`. (If you copied them by hand earlier, delete those first so the integration can manage them.) Say "create a six minute timer" to the Panel: the Timer tile counts down.
+- [ ] **Changed file is not overwritten:** delete the first line of `timers.yaml`, restart Home Assistant: the file is unchanged. Put the line back or delete the file and restart to get the managed copy again.
+- [ ] **Removal:** remove the integration's entry and the two managed files are gone (do this last, then add the Panel again).
+
+**Firmware through the stub**
+
+- [ ] **Compiles from the repository:** with the secrets in place and your old copies of `esp_touch_panel.yaml` and `components/` out of the ESPHome folder, install the stub. It builds (the first build fetches the repository and the fonts), with no "component not found" error.
+- [ ] **Boots the right firmware:** the boot log's first line says `ESP Touch Panel firmware 1.0.0`, and the Panel behaves as before: the Dashboard with its Tiles, a tap, a voice request.
+- [ ] **Proxy stub:** install `ble-proxy.yaml` the same way on the proxy (or a spare ESP32); its boot log says `Bluetooth proxy firmware 0.1.1`.
+
+Put the stubs back to the release (`@1.0.0`, `ref: 1.0.0`) before tagging.
 
 ## Running the automated tests
 

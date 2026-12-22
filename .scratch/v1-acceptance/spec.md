@@ -34,7 +34,7 @@ One final pass that I run on the Panel from my personal computer, from a single 
 18. As the owner, I want a 60-minute run with everything enabled and in use, so that a slow leak or periodic crash shows up.
 19. As the owner, I want the run to log the internal heap every five minutes, its lowest value and PSRAM free, so that the memory headroom is a number I can read and compare with earlier figures.
 20. As the owner, I want the run to show no restart, no `CRASH DETECTED ON PREVIOUS BOOT` and no error lines, so that "stable" means something checkable.
-21. As the owner, I want the run's log returned as text only, so that nothing has to touch the work computer.
+21. As the owner, I want the run's log returned as text only, so that nothing has to touch my development machine.
 22. As the owner, I want every item in the original spec's unverified list to be marked answered or moved out of v1, so that nothing is left hanging.
 23. As the owner, I want the Wi-Fi power-saving against battery question answered with a measured battery drain or a clear decision to leave it, so that I know the standby cost.
 24. As the owner, I want the pins read only from the wiki (41, 17, 21, 13, 18) marked as proved by use or left flagged, so that the hardware notes are honest.

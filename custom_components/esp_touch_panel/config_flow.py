@@ -36,11 +36,13 @@ class EspTouchPanelConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
-            await self.async_set_unique_id(user_input[CONF_PANEL_NAME])
+            # ESPHome node names are lower case, and the event and service names are built from this one.
+            name = user_input[CONF_PANEL_NAME].strip().lower()
+            await self.async_set_unique_id(name)
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
-                title=user_input[CONF_PANEL_NAME],
-                data=user_input,
+                title=name,
+                data={**user_input, CONF_PANEL_NAME: name},
                 options={CONF_DASHBOARDS: [{CONF_NAME: HOME_NAME, CONF_LAYOUT: DEFAULT_LAYOUT, CONF_TILES: [None] * 4}]},
             )
         return self.async_show_form(

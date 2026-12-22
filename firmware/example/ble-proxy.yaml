@@ -1,0 +1,12 @@
+# The second Room's Bluetooth proxy (optional; see docs/rooms.md). Copy this file to your ESPHome
+# configuration folder and install it onto an ESP32. Change the name below for each extra proxy.
+# Its secret `api_key` goes in the ESPHome Secrets editor; see firmware/secrets.example.yaml.
+#
+# Pinned to a release: to move to another, change `@1.0.0` and install again.
+
+substitutions:
+  name: ble-proxy-2
+  friendly_name: Bluetooth Proxy 2
+
+packages:
+  ble_proxy: github://stevenslaviero-gmailcom/esp-touch-panel/firmware/ble_proxy.yaml@1.0.0

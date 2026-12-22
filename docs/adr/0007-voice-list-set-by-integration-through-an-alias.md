@@ -5,7 +5,7 @@ The owner picks the Voice list in a Panel's options, and the integration gives t
 ## Considered Options
 
 - **Docs only**: the owner adds the alias and exposure by hand in Home Assistant. Nothing in the integration touches an entity it does not own, but the setup is easy to get wrong and invisible from the Panel's options.
-- **Hardcode a list name in the sentences**: simplest, but wrong for an owner whose list is not the built-in one (for example a list synced with a Gmail account).
+- **Hardcode a list name in the sentences**: simplest, but wrong for an owner whose list is not the built-in one (for example a list synced from an online account).
 
 ## Consequences
 

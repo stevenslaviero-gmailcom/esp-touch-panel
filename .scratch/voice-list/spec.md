@@ -6,7 +6,7 @@ Vocabulary follows `GLOSSARY.md` (see **Voice list**, **List tile**, **Panel**).
 
 ## Problem Statement
 
-I want to say "put milk on the list" to the Panel and have it land on my to-do list. Home Assistant's built-in voice only understands "the shopping list", and my list is not always that one (it may be a list synced with a Gmail account, or a list I named myself). Today I would have to add an Assist alias and an exposure to my to-do entity by hand in Home Assistant, which is easy to get wrong and is invisible from the Panel's own settings. I also do not want to edit sentence files every time I change which list I mean.
+I want to say "put milk on the list" to the Panel and have it land on my to-do list. Home Assistant's built-in voice only understands "the shopping list", and my list is not always that one (it may be a list synced from an online account, or a list I named myself). Today I would have to add an Assist alias and an exposure to my to-do entity by hand in Home Assistant, which is easy to get wrong and is invisible from the Panel's own settings. I also do not want to edit sentence files every time I change which list I mean.
 
 ## Solution
 

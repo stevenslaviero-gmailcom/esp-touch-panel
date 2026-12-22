@@ -8,6 +8,10 @@ A battery-powered touch and voice device for Home Assistant. Its screen shows da
 The physical device: touch screen, microphones, speaker and battery.
 _Avoid_: Satellite, display, gadget
 
+**Owner**:
+The person who owns the Panel and runs Home Assistant: they set it up, build its Dashboards and use it.
+_Avoid_: User, admin, you
+
 **Dashboard**:
 A named, user-configured screen of Tiles, built in Home Assistant and shown on the Panel.
 _Avoid_: Page, view, screen
@@ -39,6 +43,10 @@ _Avoid_: Glyph, symbol, image
 **Tile colour**:
 One of 16 named colours the owner gives a Tile. On a Tile that can be switched on, it fills the Tile while on and the Tile is grey when off; on a Tile that is never on (a Timer tile, List tile, sensor, scene, script or weather), it fills the Tile always. Without one, a switchable Tile is amber while on and a never-on Tile stays grey.
 _Avoid_: Theme, accent, skin
+
+**Touch Panel Editor**:
+The Home Assistant sidebar page where the owner edits everything about the Panel: its Dashboards (Layout, Room, order), their Tiles (entity, Nickname, Tile icon, Tile colour) and the settings that apply to the whole home. It is the one place to edit; Home Assistant's own "Configure" dialog does not edit.
+_Avoid_: Custom panel, config panel, options flow, Configure (a Panel is the device, not this page)
 
 **Detail view**:
 A full-Dashboard-area view that opens from a Tile for fine control, such as heating.

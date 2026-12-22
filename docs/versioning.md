@@ -18,11 +18,22 @@ Firmware and integration may differ; when a protocol change needs both, note it 
 
 The proxy firmware is independent of the other two: bump it only when `ble_proxy.yaml` changes, and its floor is `FLOOR_BLE_PROXY` in `tests/test_versions.py`. Currently proxy firmware 0.1.0.
 
-Current: integration 0.28.6, firmware 0.26.6, proxy firmware 0.1.1.
+Current: integration 1.0.0, firmware 1.0.0, proxy firmware 0.1.1.
 
 ## v1 release
 
-v1 is the pair **integration 0.28.5 and firmware 0.26.6** (with proxy firmware 0.1.1), accepted on 2026-12-21. The acceptance pass (see "v1 acceptance checklist" in `testing.md`) was run on integration 0.28.4, firmware 0.26.5 and proxy firmware 0.1.0; the step to the v1 versions changed only comments (the wording of the notes in the code and documents), no behaviour, so the pass stands. The known gaps accepted for v1 are in [known-gaps.md](known-gaps.md).
+v1 is the pair **integration 1.0.0 and firmware 1.0.0** (with proxy firmware 0.1.1), published as the GitHub release `1.0.0`. The acceptance pass (see "v1 acceptance checklist" in `testing.md`) was run on integration 0.28.4, firmware 0.26.5 and proxy firmware 0.1.0 and accepted on 2026-12-21; the steps to 0.28.6 and 0.26.6 changed only comments and the integration's picture. 1.0.0 then changed how the parts are installed (the firmware as a package from the repository, the integration installing its own sentence files), checked by "Install from the repository" in `testing.md`. The known gaps accepted for v1 are in [known-gaps.md](known-gaps.md).
+
+## Releasing
+
+A release is one tag for a tested pair, and the tag is the integration's version with no `v` (HACS reads the tag, and the integration's `manifest.json` `version` must equal it). The firmware stubs in `firmware/example/` pin the same tag (`@1.0.0` and `ref: 1.0.0`), so the firmware a user builds always matches their integration. To release:
+
+1. Bump whatever changed (this page's rules) and update "Current" above.
+2. Check the stubs in `firmware/example/` name the tag you are about to cut.
+3. Run the on-device checklist for the pair.
+4. Tag the commit and publish a GitHub release with the same number; say which firmware versions it holds.
+
+Only a pair that passed on the device gets a tag.
 
 ## History
 
@@ -32,6 +43,7 @@ Newest first. "Both" means the change needs the other part updated at the same t
 
 | Version | Change |
 |---|---|
+| 1.0.0 | Installs its own custom sentence files (`custom_sentences/`, now inside the integration) into `/config/custom_sentences/en/`, marked, refreshed on setup and removed with the last Panel; the manifest names the repository; `hacs.json`. Stored options and push protocol unchanged |
 | 0.28.6 | The integration's icon and logo (`brand/`), the Panel's picture; no behaviour change |
 | 0.28.5 | Comment-only tidy for v1; no behaviour change |
 | 0.28.4 | Removes "Saved." from the Settings view as soon as a picker changes; page only |
@@ -60,6 +72,7 @@ Newest first. "Both" means the change needs the other part updated at the same t
 
 | Version | Change |
 |---|---|
+| 1.0.0 | `esp_touch_panel.yaml` is a package: its local `external_components` entry is gone, and the config you flash (`firmware/example/esp-touch-panel.yaml`) loads the components from the repository; the album art's URL (it carries a token) is no longer logged; no other behaviour change |
 | 0.26.6 | Comment-only tidy for v1; no behaviour change |
 | 0.26.5 | Fixes Tile 1 keeping the big icon and text after a change from the single Layout; firmware only |
 | 0.26.4 | Icon and text twice the size (112 px, 36 px) on a Tile as big as the single Layout's, with a second icon font `mdi_tile_big` |

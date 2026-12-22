@@ -134,3 +134,12 @@ async def test_panel_asking_for_state_gets_a_push(hass, fake_panel):
 
     assert len(fake_panel.layout_pushes) == 1
     assert fake_panel.tiles[1]["is_on"] is True
+
+
+async def test_the_panel_name_is_stored_trimmed_and_in_lower_case(hass):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"panel_name": "  ESP-Touch-Panel "})
+    await hass.async_block_till_done()
+
+    assert result["data"]["panel_name"] == "esp-touch-panel"
+    assert result["title"] == "esp-touch-panel"

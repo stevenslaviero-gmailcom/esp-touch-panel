@@ -19,6 +19,7 @@ from homeassistant.helpers.typing import ConfigType
 from .const import CONF_PANEL_NAME, DOMAIN
 from .editor import async_setup_editor
 from .panel import PanelController
+from .sentences import async_install_sentences, async_remove_sentences
 from .voice_list import async_apply_voice_list, async_release_voice_list
 
 PLATFORMS: list[str] = []
@@ -39,6 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         model="Waveshare ESP32-S3 Touch AMOLED 2.16",
     )
     _LOGGER.info("ESP Touch Panel integration %s", await _version(hass))
+    await async_install_sentences(hass)
     await async_apply_voice_list(hass, entry)
     controller = PanelController(hass, entry)
     controller.start()
@@ -59,8 +61,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Deleting the Panel takes back the alias and exposure the integration added."""
+    """Deleting the Panel takes back the alias and exposure the integration added, and with the last Panel the sentence files."""
     await async_release_voice_list(hass, entry)
+    if not any(e.entry_id != entry.entry_id for e in hass.config_entries.async_entries(DOMAIN)):
+        await async_remove_sentences(hass)
 
 
 async def _version(hass: HomeAssistant) -> str:

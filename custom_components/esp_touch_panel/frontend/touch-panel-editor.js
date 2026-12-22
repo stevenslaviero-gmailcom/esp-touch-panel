@@ -206,23 +206,30 @@ class EspTouchPanelEditor extends HTMLElement {
   }
 
   // One Dashboard command; on success reload, on a refusal show its errors against the field.
+  // Commands go by Dashboard index, so only one runs at a time: a double click must not act on a shifted index.
   async _manage(command, fields, { errorsFor, from, selected, done }) {
-    let result;
+    if (this._managing) return;
+    this._managing = true;
     try {
-      result = await this._hass.callWS({ type: `esp_touch_panel/editor/${command}`, entry_id: this._data.entry_id, ...fields });
-    } catch (e) {
-      errorsFor({ base: e.message || String(e) });
+      let result;
+      try {
+        result = await this._hass.callWS({ type: `esp_touch_panel/editor/${command}`, entry_id: this._data.entry_id, ...fields });
+      } catch (e) {
+        errorsFor({ base: e.message || String(e) });
+        this._render();
+        return;
+      }
+      if (!result.saved) {
+        errorsFor(result.errors);
+        this._render();
+        return;
+      }
+      try { await this._refresh(from(result), selected(result)); } catch (e) { this._loadError = e.message || String(e); }
+      if (done) done(result);
       this._render();
-      return;
+    } finally {
+      this._managing = false;
     }
-    if (!result.saved) {
-      errorsFor(result.errors);
-      this._render();
-      return;
-    }
-    try { await this._refresh(from(result), selected(result)); } catch (e) { this._loadError = e.message || String(e); }
-    if (done) done(result);
-    this._render();
   }
 
   _snapshot(draft) {
@@ -316,7 +323,8 @@ class EspTouchPanelEditor extends HTMLElement {
     };
     const cards = SETTINGS.map(([key, label, help]) => {
       const code = this._settingsErrors[key];
-      const picker = this._entityControl({ entity: this._settings[key] }, { tile_domains: [domains[key]] },
+      const live = this; // the picker compares against the current value, so a change back to the original is an edit
+      const picker = this._entityControl({ get entity() { return live._settings[key]; } }, { tile_domains: [domains[key]] },
         (value) => { this._settings[key] = value || null; delete this._settingsErrors[key]; refresh(); });
       return this._el("div", { class: "card" }, this._el("h2", { textContent: label }),
         this._el("label", { class: code ? "invalid" : "" }, picker,

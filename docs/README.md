@@ -4,7 +4,7 @@ Start with `GLOSSARY.md` at the repository root for the words used everywhere (P
 
 | Document | What it covers |
 |---|---|
-| [flashing.md](flashing.md) | What to copy, the secrets, flashing the Panel and the first-boot checks |
+| [flashing.md](flashing.md) | The firmware stub, the secrets, flashing the Panel and the first-boot checks |
 | [hardware.md](hardware.md) | Pins, I2C addresses, display, audio, battery, screen power, memory figures and what was measured on the device |
 | [rooms.md](rooms.md) | Room detection: the iBeacon, Bermuda, the Bluetooth proxies and Dashboard switching |
 | [timers.md](timers.md) | Voice timers and the Timer tile |

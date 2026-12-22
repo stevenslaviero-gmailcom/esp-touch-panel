@@ -99,7 +99,7 @@ The Panel works offline-gracefully, saves battery by only listening for the wake
 61. As a user, I want the Panel to reconnect by itself and refresh every Tile when Home Assistant returns, so that nothing needs resetting.
 62. As the owner, I want the integration to resend the full Layout and current state every time the Panel connects, so that a Panel reboot never leaves a blank or stale screen.
 63. As the owner, I want to build and flash the Panel with the ESPHome Device Builder, with a first install over USB from the browser and updates over Wi-Fi after, so that setup is easy.
-64. As the owner, I want to test new firmware from a personal computer and bring back only log text, so that I can develop on a locked-down work computer.
+64. As the owner, I want to test new firmware from a personal computer and bring back only log text, so that I can develop without the Panel needing to touch my development machine.
 65. As the owner, I want diagnostic logging and a periodic health report on the Panel, so that remote testing finds problems quickly.
 
 ## Implementation Decisions
