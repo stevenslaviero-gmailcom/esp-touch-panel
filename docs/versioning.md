@@ -18,7 +18,7 @@ Firmware and integration may differ; when a protocol change needs both, note it 
 
 The proxy firmware is independent of the other two: bump it only when `ble_proxy.yaml` changes, and its floor is `FLOOR_BLE_PROXY` in `tests/test_versions.py`. Currently proxy firmware 0.1.0.
 
-Current: integration 0.28.5, firmware 0.26.6, proxy firmware 0.1.1.
+Current: integration 0.28.6, firmware 0.26.6, proxy firmware 0.1.1.
 
 ## v1 release
 
@@ -32,6 +32,7 @@ Newest first. "Both" means the change needs the other part updated at the same t
 
 | Version | Change |
 |---|---|
+| 0.28.6 | The integration's icon and logo (`brand/`), the Panel's picture; no behaviour change |
 | 0.28.5 | Comment-only tidy for v1; no behaviour change |
 | 0.28.4 | Removes "Saved." from the Settings view as soon as a picker changes; page only |
 | 0.28.3 | Settings pill in the theme's primary colour with a ring while open; page only |
